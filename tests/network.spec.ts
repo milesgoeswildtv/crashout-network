@@ -1,7 +1,6 @@
-import { createHmac, randomUUID } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
+import { seedNetworkSession } from './helpers/networkSession';
 
 test('uses a test-only Network session, records a launch, and enforces administration', async ({ page }) => {
   test.setTimeout(60_000);
@@ -18,32 +17,7 @@ test('uses a test-only Network session, records a launch, and enforces administr
   expect(seedError).toBeNull();
   await page.route(target, route => route.fulfill({ body: 'Test destination' }));
 
-  const userId = randomUUID();
-  const username = `network_${userId.slice(0, 8)}`;
-  const jwtSecret = process.env.JWT_SECRET;
-  if (!jwtSecret) throw new Error('The local Supabase JWT secret is required for the browser fixture.');
-  const seedUser = `insert into auth.users(id, raw_app_meta_data, raw_user_meta_data)
-    values ('${userId}', '{"provider":"discord","providers":["discord"]}',
-    '{"username":"${username}","display_name":"Network QA"}');`;
-  execFileSync('docker', ['exec', 'supabase_db_crashout-network', 'psql', '-X', '-v', 'ON_ERROR_STOP=1',
-    '-U', 'postgres', '-d', 'postgres', '-c', seedUser]);
-
-  const expires = Math.floor(Date.now() / 1000) + 1800;
-  const appMetadata = { provider: 'discord', providers: ['discord'] };
-  const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
-  const payload = encode({ sub: userId, role: 'authenticated', aud: 'authenticated', exp: expires, app_metadata: appMetadata });
-  const unsigned = `${encode({ alg: 'HS256', typ: 'JWT' })}.${payload}`;
-  const signed = `${unsigned}.${createHmac('sha256', jwtSecret).update(unsigned).digest('base64url')}`;
-  await page.addInitScript(({ session, storageKey }) => {
-    if (location.hostname === '127.0.0.1') localStorage.setItem(storageKey, JSON.stringify(session));
-  }, {
-    storageKey: `sb-${new URL(url).hostname.split('.')[0]}-auth-token`,
-    session: {
-      access_token: signed, refresh_token: 'fixture-refresh-token', token_type: 'bearer',
-      expires_at: expires, expires_in: 1800,
-      user: { id: userId, aud: 'authenticated', app_metadata: appMetadata, user_metadata: {}, created_at: new Date().toISOString() },
-    },
-  });
+  const userId = await seedNetworkSession(page, 'Network QA');
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');

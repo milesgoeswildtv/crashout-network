@@ -15,9 +15,11 @@ import {
   Bell,
   Settings,
   LayoutDashboard,
+  Newspaper,
 } from 'lucide-react';
 import { supabase, telegramAuthEnabled } from './lib';
 import SocialPanel from './SocialPanel';
+import FeedPanel from './FeedPanel';
 import AccountPanel from './AccountPanel';
 import AdminPanel from './AdminPanel';
 import ShopPanel from './ShopPanel';
@@ -28,6 +30,7 @@ import type { Session } from '@supabase/supabase-js';
 const nav = [
   { id: 'home', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'destinations', label: 'Destinations', icon: Gamepad2 },
+  { id: 'feed', label: 'Feed', icon: Newspaper },
   { id: 'players', label: 'Players', icon: Users },
   { id: 'rankings', label: 'Progression', icon: Trophy },
   { id: 'shop', label: 'Shop', icon: Store },
@@ -36,16 +39,18 @@ const nav = [
   { id: 'admin', label: 'Admin', icon: Shield },
 ] as const;
 
-function currentPage() {
-  const hash = window.location.hash.slice(1);
-  return nav.find((item) => item.id === hash)?.id ?? 'home';
+function currentPage(hash: string) {
+  const page = hash.slice(1).split('/')[0];
+  return nav.find((item) => item.id === page)?.id ?? 'home';
 }
 
 type AuthMode = 'signin' | 'signup';
 type AppRole = 'player' | 'moderator' | 'admin' | 'superadmin';
 
 export default function App() {
-  const [active, setActive] = useState(currentPage);
+  const [hash, setHash] = useState(() => window.location.hash);
+  const active = currentPage(hash);
+  const postId = hash.match(/^#feed\/post\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i)?.[1] ?? null;
   const [menu, setMenu] = useState(false);
   const [notice, setNotice] = useState('');
   const [session, setSession] = useState<Session | null>(null);
@@ -64,7 +69,7 @@ export default function App() {
 
   useEffect(() => {
     const onNavigate = () => {
-      setActive(currentPage());
+      setHash(window.location.hash);
       setMenu(false);
       window.scrollTo(0, 0);
     };
@@ -267,6 +272,9 @@ export default function App() {
               unreadCount={unreadCount}
               onRegister={() => openAuth('signup')}
             />
+          ) : active === 'feed' ? (
+            <FeedPanel key={userId ?? 'guest'} signedIn={!!session} profile={profile}
+              postId={postId} onSignIn={() => openAuth('signin')} />
           ) : active === 'players' || active === 'notifications' ? (
             <SocialPanel
               key={userId ?? 'guest'}

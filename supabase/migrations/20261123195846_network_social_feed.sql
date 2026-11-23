@@ -50,8 +50,7 @@ alter table network_feed.reactions enable row level security;
 alter table network_feed.reports enable row level security;
 revoke all on all tables in schema network_feed from public, anon, authenticated, service_role;
 
-create function network_feed.actor() returns uuid language plpgsql stable set search_path = '' as $$
-declare member uuid := auth.uid();
+create function network_feed.actor(member uuid) returns uuid language plpgsql stable set search_path = '' as $$
 begin
   if member is null or public.data_api_token_audience_allowed() is not true then
     raise exception 'Sign in to use the Network feed' using errcode = '42501';
@@ -110,7 +109,7 @@ create function public.read_network_feed_v1(
   p_before_at timestamptz default null, p_before_id uuid default null
 ) returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare
-  member uuid := network_feed.actor();
+  member uuid := network_feed.actor(auth.uid());
   post network_feed.entries;
   page jsonb;
   has_more boolean;
@@ -149,7 +148,7 @@ $$;
 create function public.publish_feed_entry_v1(p_body text,p_audience text default 'network',p_parent_id uuid default null)
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare
-  member uuid := network_feed.actor();
+  member uuid := network_feed.actor(auth.uid());
   post network_feed.entries;
   entry_uuid uuid;
   recent bigint;
@@ -181,7 +180,7 @@ $$;
 
 create function public.manage_feed_entry_v1(p_entry_id uuid,p_body text default null)
 returns void language plpgsql security definer set search_path = '' as $$
-declare member uuid := network_feed.actor();
+declare member uuid := network_feed.actor(auth.uid());
 begin
   update network_feed.entries as e set
     body=case when p_body is null then body else btrim(p_body) end,
@@ -197,7 +196,7 @@ $$;
 
 create function public.set_feed_reaction_v1(p_post_id uuid,p_active boolean)
 returns void language plpgsql security definer set search_path = '' as $$
-declare member uuid := network_feed.actor();
+declare member uuid := network_feed.actor(auth.uid());
 begin
   perform 1 from network_feed.entries e
   where e.id=p_post_id and e.parent_id is null and network_feed.visible(e,member) for share;
@@ -215,7 +214,7 @@ $$;
 
 create function public.report_feed_entry_v1(p_entry_id uuid,p_reason text,p_details text default '')
 returns void language plpgsql security definer set search_path = '' as $$
-declare member uuid := network_feed.actor();
+declare member uuid := network_feed.actor(auth.uid());
 begin
   perform pg_advisory_xact_lock(hashtextextended('network-feed:'||member::text,0));
   if (select count(*) from network_feed.reports where reporter_id=member and created_at>now()-interval '1 minute')>=6 then
@@ -231,8 +230,8 @@ begin
 end;
 $$;
 
-create function network_feed.staff() returns uuid language plpgsql stable set search_path = '' as $$
-declare member uuid := network_feed.actor();
+create function network_feed.staff(actor_id uuid) returns uuid language plpgsql stable set search_path = '' as $$
+declare member uuid := network_feed.actor(actor_id);
 begin
   if not exists(select from public.user_roles r where r.user_id=member and r.role in ('moderator','admin','superadmin')) then
     raise exception 'Moderator access required' using errcode = '42501';
@@ -244,7 +243,7 @@ $$;
 create function public.list_feed_reports_v1() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 begin
-  perform network_feed.staff();
+  perform network_feed.staff(auth.uid());
   return coalesce((
     select jsonb_agg(jsonb_build_object(
       'id',r.id,'reason',r.reason,'details',r.details,'created_at',r.created_at,
@@ -260,7 +259,7 @@ $$;
 create function public.review_feed_report_v1(p_report_id uuid,p_decision text) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
-  member uuid := network_feed.staff();
+  member uuid := network_feed.staff(auth.uid());
   target uuid;
 begin
   if p_decision is null or p_decision not in ('remove','dismiss') then
