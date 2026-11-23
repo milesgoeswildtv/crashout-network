@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(27);
 
 insert into auth.users(id,raw_app_meta_data,raw_user_meta_data) values
   ('99999999-0000-4000-8000-000000000001','{"provider":"discord"}','{"username":"feed_writer"}'),
@@ -80,5 +80,25 @@ select throws_ok(
 
 reset role;
 select is((select count(*) from public.audit_log where action='feed.report_reviewed'),1::bigint,'Moderation writes a single audit event');
+insert into network_feed.entries(author_id,audience,body,created_at)
+select '99999999-0000-4000-8000-000000000001','network','Pagination fixture '|| n, now()
+from generate_series(1,22) n;
+
+set local role authenticated;
+select set_config('request.jwt.claims','{"role":"authenticated","aud":"authenticated","sub":"99999999-0000-4000-8000-000000000001"}',true);
+select set_config('test.feed.first_page',public.read_network_feed_v1()::text,true);
+select is(jsonb_array_length(current_setting('test.feed.first_page')::jsonb->'items'),20,'Feed enforces the page size');
+select is(current_setting('test.feed.first_page')::jsonb->>'has_more','true','A full page indicates more entries');
+select is(jsonb_array_length(public.read_network_feed_v1(
+  p_before_at=>(current_setting('test.feed.first_page')::jsonb->'items'->19->>'created_at')::timestamptz,
+  p_before_id=>(current_setting('test.feed.first_page')::jsonb->'items'->19->>'id')::uuid
+)->'items'),2,'The cursor accounts for tied timestamps');
+select throws_ok(
+  $$select public.publish_feed_entry_v1('Rate limited post')$$,
+  '22023','Wait a minute before posting again','The server rejects bursts of new posts');
+select lives_ok(
+  $$select public.manage_feed_entry_v1(current_setting('test.feed.post')::uuid,'Edited friends-only post')$$,
+  'An author can edit the text of an existing friends-only post');
+reset role;
 select * from finish();
 rollback;

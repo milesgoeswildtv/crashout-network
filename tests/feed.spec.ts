@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { localSql, seedNetworkSession } from './helpers/networkSession';
 
-test('players publish, reply, react and report while moderators can remove content', async ({ page, browser }) => {
+test('players publish, reply, react and report while moderators can remove content', async ({ page, browser }, testInfo) => {
   test.setTimeout(60_000);
   const visitor = await browser.newPage();
   const moderator = await browser.newPage();
@@ -19,6 +19,10 @@ test('players publish, reply, react and report while moderators can remove conte
   await page.getByRole('button', { name: 'Publish' }).click();
   const publicCard = page.locator('article').filter({ hasText: post });
   await expect(publicCard).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('feed-mobile.png'), fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.screenshot({ path: testInfo.outputPath('feed-desktop.png'), fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
   const publicLink = await publicCard.getByRole('link', { name: '0 replies' }).getAttribute('href');
   expect(publicLink).toMatch(/^#feed\/post\//);
 

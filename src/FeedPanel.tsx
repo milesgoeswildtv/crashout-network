@@ -238,13 +238,14 @@ function FeedStream({ view, postId, profile, onPublish }: {
 
   async function loadMore() {
     const cursor = page?.items.at(-1);
-    if (!cursor || loadingMore) return;
+    if (!page || !cursor || loadingMore) return;
     setError('');
     setLoadingMore(true);
     try {
       const next = await read(cursor);
-      setPage(current => current && { ...next, items: [...current.items, ...next.items] });
+      setPage(current => current === page ? { ...next, items: [...page.items, ...next.items] } : current);
     } catch (cause) {
+      if (postId) setPage(null);
       setError(errorMessage(cause));
     } finally {
       setLoadingMore(false);

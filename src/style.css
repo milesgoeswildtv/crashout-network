@@ -80,7 +80,7 @@
 }
 .hub-hero h1 span, .hub-directory h1 span { color: var(--acid); }
 .hub-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
-.hub-actions .primary, .hub-actions button { text-decoration: none; min-height: 44px; }
+.hub-actions a, .hub-actions button { text-decoration: none; min-height: 44px; }
 .hub-emblem { display: none; }
 .hub-pass, .hub-module, .destination-card { background: #161614; border: 1px solid var(--line); min-width: 0; }
 .hub-pass { padding: 22px; overflow-wrap: anywhere; }
