@@ -17,3 +17,5 @@
 - Removed manual sign-up, password login, and email/password account controls from the hub. Added server-side guards for the Discord and Telegram identity policy. Listed the live Guest Łist as standalone access while the destination SSO exchange is pending. See [Network social authentication cutover](SOCIAL_AUTH_CUTOVER.md).
 
 - Built the Network and Friends feed with text posts, audience selection, reply threads, reactions, reports and audited moderation. The feed uses the existing Network login, friendships, blocks, announcements, and notification system. See [Network and Friends feed](SOCIAL_FEED.md).
+
+- Updated the Network to its four-game lineup. The directory advertises Killeя Amøng Us in development, and the Account screen points to game-led Network sign-in. See [Four-game cutover](FOUR_GAME_CUTOVER.md).
