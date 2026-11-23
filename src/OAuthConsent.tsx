@@ -40,13 +40,16 @@ export default function OAuthConsent() {
         setError('Your CRASHOUT session could not be verified. Please sign in again.');
         return;
       }
+      const returnPath = `/oauth/consent?authorization_id=${encodeURIComponent(authorizationId)}`;
       if (!sessionData.session) {
-        const returnPath = `/oauth/consent?authorization_id=${encodeURIComponent(authorizationId)}`;
         sessionStorage.setItem('crashout.oauth.return', returnPath);
         window.location.replace('/?oauth=signin');
         return;
       }
 
+      if (sessionStorage.getItem('crashout.oauth.return') === returnPath) {
+        sessionStorage.removeItem('crashout.oauth.return');
+      }
       const { data, error: detailsError } = await supabase.auth.oauth.getAuthorizationDetails(authorizationId);
       if (!active) return;
       if (detailsError) {

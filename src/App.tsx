@@ -142,11 +142,11 @@ export default function App() {
     setAuthOpen(true);
   }
   function getOAuthReturnPath() {
+    if (new URLSearchParams(window.location.search).get('oauth') !== 'signin') return null;
     const value = sessionStorage.getItem('crashout.oauth.return');
     return value && value.startsWith('/oauth/consent?authorization_id=') ? value : null;
   }
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('oauth') !== 'signin') return;
     const returnPath = getOAuthReturnPath();
     if (!returnPath) return;
     if (!supabase) {

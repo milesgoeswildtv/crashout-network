@@ -86,6 +86,7 @@ test('uses a test-only Network session, records a launch, and enforces administr
 
 test('signup offers Discord and starts the provider PKCE flow', async ({ page }) => {
   let authorize: URL | undefined;
+  await page.addInitScript(() => sessionStorage.setItem('crashout.oauth.return', '/oauth/consent?authorization_id=stale'));
   await page.route('**/auth/v1/authorize?**', route => {
     authorize = new URL(route.request().url());
     return route.fulfill({ body: 'Provider redirect fixture' });
@@ -99,4 +100,18 @@ test('signup offers Discord and starts the provider PKCE flow', async ({ page })
   await expect.poll(() => authorize?.searchParams.get('provider')).toBe('discord');
   expect(authorize?.searchParams.get('code_challenge_method')?.toLowerCase()).toBe('s256');
   expect(authorize?.searchParams.get('code_challenge')).toBeTruthy();
+  expect(authorize?.searchParams.get('redirect_to')).toBe('http://127.0.0.1:5173/');
+});
+
+test('destination consent carries a fresh return through provider sign-in', async ({ page }) => {
+  let authorize: URL | undefined;
+  await page.route('**/auth/v1/authorize?**', route => {
+    authorize = new URL(route.request().url());
+    return route.fulfill({ body: 'Provider redirect fixture' });
+  });
+  await page.goto('/oauth/consent?authorization_id=guest-list-request');
+  await page.getByRole('dialog', { name: 'Sign in to CRASHØUT' })
+    .getByRole('button', { name: 'Continue with Discord' }).click();
+  await expect.poll(() => authorize?.searchParams.get('redirect_to'))
+    .toBe('http://127.0.0.1:5173/oauth/consent?authorization_id=guest-list-request');
 });
