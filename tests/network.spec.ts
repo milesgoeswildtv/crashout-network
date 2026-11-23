@@ -1,8 +1,9 @@
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 
-test('registers, signs in, records a launch, and enforces administration', async ({ page }) => {
+test('uses a test-only Network session, records a launch, and enforces administration', async ({ page }) => {
   test.setTimeout(60_000);
   const url = process.env.VITE_SUPABASE_URL;
   const serviceKey = process.env.SERVICE_ROLE_KEY;
@@ -17,66 +18,49 @@ test('registers, signs in, records a launch, and enforces administration', async
   expect(seedError).toBeNull();
   await page.route(target, route => route.fulfill({ body: 'Test destination' }));
 
-  const profileRequests: string[] = [];
-  page.on('response', response => {
-    const path = new URL(response.url()).pathname;
-    if (path.endsWith('/rest/v1/profiles') || path.endsWith('/rest/v1/user_roles')) {
-      profileRequests.push(`${response.status()} ${path}`);
-    }
+  const userId = randomUUID();
+  const username = `network_${userId.slice(0, 8)}`;
+  const jwtSecret = process.env.JWT_SECRET;
+  if (!jwtSecret) throw new Error('The local Supabase JWT secret is required for the browser fixture.');
+  const seedUser = `insert into auth.users(id, raw_app_meta_data, raw_user_meta_data)
+    values ('${userId}', '{"provider":"discord","providers":["discord"]}',
+    '{"username":"${username}","display_name":"Network QA"}');`;
+  execFileSync('docker', ['exec', 'supabase_db_crashout-network', 'psql', '-X', '-v', 'ON_ERROR_STOP=1',
+    '-U', 'postgres', '-d', 'postgres', '-c', seedUser]);
+
+  const expires = Math.floor(Date.now() / 1000) + 1800;
+  const appMetadata = { provider: 'discord', providers: ['discord'] };
+  const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  const payload = encode({ sub: userId, role: 'authenticated', aud: 'authenticated', exp: expires, app_metadata: appMetadata });
+  const unsigned = `${encode({ alg: 'HS256', typ: 'JWT' })}.${payload}`;
+  const signed = `${unsigned}.${createHmac('sha256', jwtSecret).update(unsigned).digest('base64url')}`;
+  await page.addInitScript(({ session, storageKey }) => {
+    if (location.hostname === '127.0.0.1') localStorage.setItem(storageKey, JSON.stringify(session));
+  }, {
+    storageKey: `sb-${new URL(url).hostname.split('.')[0]}-auth-token`,
+    session: {
+      access_token: signed, refresh_token: 'fixture-refresh-token', token_type: 'bearer',
+      expires_at: expires, expires_in: 1800,
+      user: { id: userId, aud: 'authenticated', app_metadata: appMetadata, user_metadata: {}, created_at: new Date().toISOString() },
+    },
   });
-  const suffix = randomUUID().slice(0, 8);
-  const email = `network_${suffix}@example.com`;
-  const password = `PlayerQA_${suffix}!`;
+
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  await page.getByRole('main').getByRole('button', { name: 'Create account' }).click();
-  const auth = page.getByRole('dialog');
-  await auth.getByLabel('DISPLAY NAME').fill('Network QA');
-  await auth.getByLabel('USERNAME').fill(`network_${suffix}`);
-  await auth.getByLabel('EMAIL ADDRESS').fill(email);
-  await auth.getByLabel('PASSWORD', { exact: true }).fill(password);
-  const [signup] = await Promise.all([
-    page.waitForResponse(response => new URL(response.url()).pathname.endsWith('/auth/v1/signup')),
-    auth.getByRole('button', { name: 'CREATE PLAYER ACCOUNT' }).click(),
-  ]);
-  const signupResult = await signup.json();
-  expect(signup.ok(), `Registration failed: ${signupResult.error_code ?? 'unknown'} ${signupResult.msg ?? ''}`).toBe(true);
-  expect(Boolean(signupResult.access_token), 'Local signup must return a session').toBe(true);
-  try {
-    await expect(page.getByRole('heading', { name: 'Network QA' })).toBeVisible({ timeout: 10000 });
-  } catch (error) {
-    const claims = JSON.parse(Buffer.from(signupResult.access_token.split('.')[1], 'base64url').toString());
-    console.error('Session claim shape:', { audience: claims.aud, role: claims.role, clientBound: Boolean(claims.client_id) });
-    console.error('Profile requests:', profileRequests);
-    console.error('Rendered dashboard:', await page.getByRole('main').innerText());
-    const alerts = await page.getByRole('alert').allTextContents();
-    console.error('Rendered alerts:', alerts);
-    throw error;
-  }
+  await expect(page.getByRole('heading', { name: 'Network QA' })).toBeVisible();
   await expect(page.locator('.hub-player-id')).toHaveText(/PLAYER ID\s+[A-Z0-9]{6}/);
 
   await page.goto('/#admin');
   await expect(page.getByText('Staff access is required.')).toBeVisible();
   await page.goto('/#destinations');
-  await expect(page.getByRole('heading', { name: 'CRASHØUT GUEST ŁIST' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Guest Łist' })).toBeVisible();
   await page.getByRole('link', { name: 'Enter SHYST' }).click();
   await expect(page).toHaveURL(target);
   await page.goto('/');
   await expect(page.locator('.hub-stats dd').first()).toHaveText('1');
   await expect(page.getByText('Recently visited')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Open navigation' }).click();
-  await page.getByRole('button', { name: 'Sign out' }).click();
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await auth.getByLabel('EMAIL ADDRESS').fill(email);
-  await auth.getByLabel('PASSWORD', { exact: true }).fill(password);
-  await auth.getByRole('button', { name: 'SIGN IN', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Network QA' })).toBeVisible({ timeout: 10000 });
-
-  const { data: profile, error: profileError } = await service.from('profiles').select('id')
-    .eq('username', `network_${suffix}`).single();
-  expect(profileError).toBeNull();
-  const { error: roleError } = await service.from('user_roles').update({ role: 'admin' }).eq('user_id', profile!.id);
+  const { error: roleError } = await service.from('user_roles').update({ role: 'admin' }).eq('user_id', userId);
   expect(roleError).toBeNull();
 
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -98,4 +82,21 @@ test('registers, signs in, records a launch, and enforces administration', async
   await expect(page.getByText('Announcement withdrawn.')).toBeVisible();
   await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
   await expect(page.getByText('No announcements have been published.')).toBeVisible();
+});
+
+test('signup offers Discord and starts the provider PKCE flow', async ({ page }) => {
+  let authorize: URL | undefined;
+  await page.route('**/auth/v1/authorize?**', route => {
+    authorize = new URL(route.request().url());
+    return route.fulfill({ body: 'Provider redirect fixture' });
+  });
+  await page.goto('/');
+  await page.getByRole('main').getByRole('button', { name: 'Create account' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Join the network' });
+  await expect(dialog.getByText('Telegram sign-in is pending setup.')).toBeVisible();
+  await expect(dialog.locator('input')).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Continue with Discord' }).click();
+  await expect.poll(() => authorize?.searchParams.get('provider')).toBe('discord');
+  expect(authorize?.searchParams.get('code_challenge_method')?.toLowerCase()).toBe('s256');
+  expect(authorize?.searchParams.get('code_challenge')).toBeTruthy();
 });

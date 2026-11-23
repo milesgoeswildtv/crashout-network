@@ -14,6 +14,7 @@ export type DestinationCard = {
   integration_state: 'ready' | 'adapter_required' | 'maintenance' | 'disabled' | 'unconfigured';
   availability_override: 'automatic' | 'maintenance' | 'private' | 'disabled';
   launch_url: string | null;
+  launch_mode: 'network' | 'standalone' | null;
 };
 
 export type Announcement = { id: string; title: string; body: string; published_at: string };
@@ -151,7 +152,7 @@ export default function NetworkHub({ directory, session, profile, unreadCount, o
                   <span className="destination-status" data-available={destination.availability === 'available'}>{availabilityLabels[destination.availability]}</span>
                   <h2>{destination.name}</h2>
                   <p>{destination.description}</p>
-                  <small>{integrationLabels[destination.integration_state]}</small>
+                  <small>{destination.launch_mode === 'standalone' ? 'Network sign-in pending' : integrationLabels[destination.integration_state]}</small>
                   {visit && <small>{visit.launch_count} hub {visit.launch_count === 1 ? 'launch' : 'launches'}</small>}
                   <small>Game statistics unavailable</small>
                   {openDestination(destination)}
