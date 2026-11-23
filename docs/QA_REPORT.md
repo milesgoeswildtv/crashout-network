@@ -17,3 +17,7 @@
 The release is deployed and publicly verified on [Cloudflare Pages](https://crashout-network.pages.dev/). The application revision was `6b450d8`, merged through [PR #18](https://github.com/milesgoeswildtv/crashout-network/pull/18). The [main CI run](https://github.com/milesgoeswildtv/crashout-network/actions/runs/45108908459) passed. See [Deployment](DEPLOYMENT.md).
 
 Telegram's provider was absent in hosted Auth. Its controls are gated pending configuration. Gameplay telemetry and the other destination account exchanges await their owning applications. The previous local Docker attempt hit a registry throttle and insufficient storage. GitHub CI supplied the isolated database and browser runtime.
+
+## Poker identity pilot
+
+The database suite exercises the exact account pair, expiry, maintenance, disabled state, legacy link isolation, audit logging, repeat claims, and ordinary ready-destination claims. The approved Poker adapter source passed an isolated existing-account flow with fixtures. The live Worker smoke check found HTTP 200 HTML on each bridge route. The hosted migration is installed with zero approvals and Poker remains unavailable. See [Poker identity pilot](POKER_IDENTITY_PILOT.md).
