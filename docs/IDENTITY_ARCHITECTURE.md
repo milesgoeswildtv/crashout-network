@@ -1,5 +1,7 @@
 # CRASHOUT Identity Platform — Architecture Decision Record
 
+The [Social authentication cutover](SOCIAL_AUTH_CUTOVER.md) records the current provider policy and destination rollout. This document also contains historical implementation decisions.
+
 **Status:** Proposed foundation; implementation is gated on review and verification.  
 **Owner:** CRASHOUT Network  
 **Scope:** CRASHOUT hub, SHYST, REALMS, Poker, DEGEN, RITUALS, MMO and future first-party destinations.
