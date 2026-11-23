@@ -68,7 +68,7 @@ test('uses a test-only Network session, records a launch, and enforces administr
   const availability = page.getByRole('combobox', { name: 'Availability for SHYST', exact: true });
   await availability.selectOption('maintenance');
   await expect(page.getByText('Availability updated.')).toBeVisible();
-  const title = `Network notice ${suffix}`;
+  const title = `Network notice ${userId.slice(0, 8)}`;
   await page.getByLabel('Title', { exact: true }).fill(title);
   await page.getByLabel('Message', { exact: true }).fill('The arcade is undergoing scheduled maintenance.');
   await page.getByRole('button', { name: 'Publish announcement' }).click();
