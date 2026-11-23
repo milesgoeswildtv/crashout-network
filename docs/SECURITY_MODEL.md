@@ -10,4 +10,4 @@ Hub availability controls its own launch surface. Third-party authentication and
 
 See [Security implementation notes](SECURITY.md) and [Administrator bootstrap](ADMIN_BOOTSTRAP.md).
 
-The guest audience policy accepts Supabase’s database `anon` role with no user subject or client ID. Legacy public project keys retain their original claim check. Signed-in requests continue to require the hub audience.
+The guest audience policy accepts Supabase’s database `anon` role with no user subject or client ID. Legacy public project keys retain their original claim check. Signed-in requests continue to require the exact hub audience as a string or a singleton array.

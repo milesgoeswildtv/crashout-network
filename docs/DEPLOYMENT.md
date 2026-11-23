@@ -12,4 +12,4 @@ The Pages build needs `VITE_SUPABASE_URL` and a browser-safe `VITE_SUPABASE_ANON
 
 The hosted Auth endpoint currently accepts Discord and email. Enable `VITE_TELEGRAM_AUTH_ENABLED` after registering the hosted `custom:telegram` provider and verifying its callback. Keep the provider credentials in Supabase.
 
-The 2026-11-23 release applied `20261123034100_network_hub` and `20261123034515_support_publishable_guest_key` through the connected Supabase API. GitHub’s hosted migration workflow returned `Invalid access token` for its stored `SUPABASE_ACCESS_TOKEN`. Update that repository secret before using the workflow for a future release.
+The 2026-11-23 release applied `20261123034100_network_hub`, `20261123034515_support_publishable_guest_key`, and `20261123035214_support_hub_audience_claim_formats` through the connected Supabase API. GitHub’s hosted migration workflow returned `Invalid access token` for its stored `SUPABASE_ACCESS_TOKEN`. Update that repository secret before using the workflow for a future release.

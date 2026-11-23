@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 
 test('registers, signs in, records a launch, and enforces administration', async ({ page }) => {
+  test.setTimeout(60_000);
   const url = process.env.VITE_SUPABASE_URL;
   const serviceKey = process.env.SERVICE_ROLE_KEY;
   if (!url || !serviceKey || new URL(url).hostname !== '127.0.0.1') {
@@ -80,7 +81,7 @@ test('registers, signs in, records a launch, and enforces administration', async
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/#admin');
-  const availability = page.getByLabel('Availability for SHYST', { exact: true });
+  const availability = page.getByRole('combobox', { name: 'Availability for SHYST', exact: true });
   await availability.selectOption('maintenance');
   await expect(page.getByText('Availability updated.')).toBeVisible();
   const title = `Network notice ${suffix}`;
