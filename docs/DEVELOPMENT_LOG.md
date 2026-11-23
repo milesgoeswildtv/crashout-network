@@ -9,3 +9,5 @@
 - Verified production’s email and Discord Auth configuration. Telegram’s custom provider is absent, so the build flag keeps its controls unavailable until provisioning and callback verification.
 - Restored catalog access with Supabase’s modern publishable key while retaining the authenticated audience and destination-client checks. The hosted migration workflow’s stored access token was invalid, so the tested additions were applied through the connected Supabase API and their repository filenames were aligned to hosted history.
 - Fixed the native hub JWT audience check to accept the exact authenticated audience in string and singleton-array form. Mixed audiences and destination client IDs remain isolated.
+
+- Merged PR #18 and verified Cloudflare Pages deployment `6b450d8`. Main CI passed the database and authenticated browser suites. Production Chromium checks passed on desktop and mobile, and the hub opened the existing SHYST application.
