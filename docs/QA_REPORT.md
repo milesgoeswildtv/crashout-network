@@ -21,3 +21,7 @@ Telegram's provider was absent in hosted Auth. Its controls are gated pending co
 ## Poker identity pilot
 
 The database suite exercises the exact account pair, expiry, maintenance, disabled state, legacy link isolation, audit logging, repeat claims, and ordinary ready-destination claims. The approved Poker adapter source passed an isolated existing-account flow with fixtures. The live Worker smoke check found HTTP 200 HTML on each bridge route. The hosted migration is installed with zero approvals and Poker remains unavailable. See [Poker identity pilot](POKER_IDENTITY_PILOT.md).
+
+## Social authentication and Guest Łist
+
+The hosted API rejected a direct email signup after installing the social-account migration. The running directory reports Guest Łist as available through standalone access. Discord's authorization start is live. Telegram's hosted provider is pending setup. The new Guest Łist Worker exchange passed signed-token fixture tests and a Worker dry build. Hosted Guest Łist SSO is pending its OAuth client and Worker release. See [Social authentication cutover](SOCIAL_AUTH_CUTOVER.md).
