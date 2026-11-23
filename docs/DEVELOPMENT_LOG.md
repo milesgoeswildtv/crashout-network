@@ -13,3 +13,5 @@
 - Merged PR #18 and verified Cloudflare Pages deployment `6b450d8`. Main CI passed the database and authenticated browser suites. Production Chromium checks passed on desktop and mobile, and the hub opened the existing SHYST application.
 
 - Rechecked Poker production. The rollback Worker serves the app shell for all three OIDC routes. Confirmed the confidential OAuth client and exact registered callback. Added a scoped, expiring hub claim pilot and a deployment smoke check. See [Poker identity pilot](POKER_IDENTITY_PILOT.md).
+
+- Removed manual sign-up, password login, and email/password account controls from the hub. Added server-side guards for the Discord and Telegram identity policy. Listed the live Guest Łist as standalone access while the destination SSO exchange is pending. See [Network social authentication cutover](SOCIAL_AUTH_CUTOVER.md).

@@ -62,28 +62,28 @@ select ok(
 
 select is(
   public.custom_access_token_hook(
-    '{"claims":{"role":"authenticated","aud":"authenticated","sub":"11111111-1111-1111-1111-111111111111"}}'::jsonb
+    '{"authentication_method":"oauth","claims":{"app_metadata":{"provider":"discord"},"role":"authenticated","aud":"authenticated","sub":"11111111-1111-1111-1111-111111111111"}}'::jsonb
   )->'claims'->>'role',
   'authenticated',
   'ordinary CRASHOUT user sessions keep their existing database role'
 );
 select is(
   public.custom_access_token_hook(
-    '{"claims":{"role":"authenticated","aud":"authenticated","sub":"11111111-1111-1111-1111-111111111111","client_id":"shyst-staging-client"}}'::jsonb
+    '{"authentication_method":"oauth","claims":{"app_metadata":{"provider":"discord"},"role":"authenticated","aud":"authenticated","sub":"11111111-1111-1111-1111-111111111111","client_id":"shyst-staging-client"}}'::jsonb
   )->'claims'->>'role',
   'crashout_oauth_client',
   'OAuth client access tokens are switched to the isolated database role'
 );
 select is(
   public.custom_access_token_hook(
-    '{"claims":{"role":"authenticated","aud":"authenticated","sub":"11111111-1111-1111-1111-111111111111","client_id":"shyst-staging-client"}}'::jsonb
+    '{"authentication_method":"oauth","claims":{"app_metadata":{"provider":"discord"},"role":"authenticated","aud":"authenticated","sub":"11111111-1111-1111-1111-111111111111","client_id":"shyst-staging-client"}}'::jsonb
   )->'claims'->>'sub',
   '11111111-1111-1111-1111-111111111111',
   'OAuth client role isolation preserves the canonical user subject'
 );
 select is(
   public.custom_access_token_hook(
-    '{"claims":{"role":"authenticated","aud":"authenticated","sub":"11111111-1111-1111-1111-111111111111","client_id":"shyst-staging-client"}}'::jsonb
+    '{"authentication_method":"oauth","claims":{"app_metadata":{"provider":"discord"},"role":"authenticated","aud":"authenticated","sub":"11111111-1111-1111-1111-111111111111","client_id":"shyst-staging-client"}}'::jsonb
   )->'claims'->>'client_id',
   'shyst-staging-client',
   'OAuth client role isolation preserves the registered client id'

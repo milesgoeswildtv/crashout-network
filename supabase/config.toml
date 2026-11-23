@@ -29,7 +29,7 @@ enabled = true
 uri = "pg-functions://postgres/public/custom_access_token_hook"
 
 [auth.email]
-enable_signup = true
+enable_signup = false
 double_confirm_changes = true
 enable_confirmations = false
 

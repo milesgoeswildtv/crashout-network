@@ -2,10 +2,10 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(19);
 
-insert into auth.users(id, email) values
-  ('88888888-0000-4000-8000-000000000001','pilot-one@example.test'),
-  ('88888888-0000-4000-8000-000000000002','pilot-two@example.test'),
-  ('88888888-0000-4000-8000-000000000003','expired-pilot@example.test');
+insert into auth.users(id, email, raw_app_meta_data) values
+  ('88888888-0000-4000-8000-000000000001','pilot-one@example.test','{"provider":"discord"}'),
+  ('88888888-0000-4000-8000-000000000002','pilot-two@example.test','{"provider":"discord"}'),
+  ('88888888-0000-4000-8000-000000000003','expired-pilot@example.test','{"provider":"discord"}');
 
 insert into destination_verification.poker_identity_pilots (user_id, external_player_id, approved_at, expires_at)
 values

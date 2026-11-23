@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   Gamepad2,
@@ -12,7 +12,6 @@ import {
   ChevronRight,
   LogOut,
   UserRound,
-  LoaderCircle,
   Bell,
   Settings,
   LayoutDashboard,
@@ -42,7 +41,7 @@ function currentPage() {
   return nav.find((item) => item.id === hash)?.id ?? 'home';
 }
 
-type AuthMode = 'signin' | 'signup' | 'reset' | 'update';
+type AuthMode = 'signin' | 'signup';
 type AppRole = 'player' | 'moderator' | 'admin' | 'superadmin';
 
 export default function App() {
@@ -54,13 +53,8 @@ export default function App() {
   const [unreadCount, setUnreadCount] = useState<number | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState<AuthMode>('signin');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [username, setUsername] = useState('');
-  const [displayName, setDisplayName] = useState('');
   const [busy, setBusy] = useState(false);
   const [authError, setAuthError] = useState('');
-  const [authMessage, setAuthMessage] = useState('');
   const dialogRef = useRef<HTMLDialogElement>(null);
   const userId = session?.user.id;
   const ownIdentity = identity?.userId === userId ? identity : undefined;
@@ -88,10 +82,7 @@ export default function App() {
     if (!supabase) return;
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, next) => {
-      setSession(next);
-      if (event === 'PASSWORD_RECOVERY') openAuth('update');
-    });
+    } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
     return () => subscription.unsubscribe();
   }, []);
 
@@ -147,21 +138,12 @@ export default function App() {
   }, [userId, active]);
   function openAuth(mode: AuthMode) {
     setAuthMode(mode);
-    setPassword('');
     setAuthError('');
-    setAuthMessage('');
     setAuthOpen(true);
   }
   function getOAuthReturnPath() {
     const value = sessionStorage.getItem('crashout.oauth.return');
     return value && value.startsWith('/oauth/consent?authorization_id=') ? value : null;
-  }
-  function continueOAuthReturn() {
-    const value = getOAuthReturnPath();
-    if (!value) return false;
-    sessionStorage.removeItem('crashout.oauth.return');
-    window.location.assign(value);
-    return true;
   }
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('oauth') !== 'signin') return;
@@ -179,100 +161,26 @@ export default function App() {
       })
       .catch(() => openAuth('signin'));
   }, []);
-  async function submitAuth(e: FormEvent) {
-    e.preventDefault();
+  async function continueWithProvider(provider: 'discord' | 'custom:telegram') {
     if (!supabase) {
-      setAuthError(
-        'Authentication is not connected yet. Configure the Supabase URL and anon key to activate accounts.',
-      );
-      return;
-    }
-    setBusy(true);
-    setAuthError('');
-    setAuthMessage('');
-    try {
-      if (authMode === 'update') {
-        const { error } = await supabase.auth.updateUser({ password });
-        if (error) throw error;
-        setAuthOpen(false);
-        setPassword('');
-        setNotice('Password updated successfully.');
-      } else if (authMode === 'signup') {
-        const oauthReturn = getOAuthReturnPath();
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            data: { username: username.trim(), display_name: displayName.trim() },
-            ...(oauthReturn ? { emailRedirectTo: window.location.origin + oauthReturn } : {}),
-          },
-        });
-        if (error) throw error;
-        if (data.session) {
-          setSession(data.session);
-          setAuthOpen(false);
-          setPassword('');
-          continueOAuthReturn();
-        } else
-          setAuthMessage(
-            'Check your email to confirm your account. Your player profile is provisioned automatically by the database.',
-          );
-      } else if (authMode === 'signin') {
-        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-        setSession(data.session);
-        setAuthOpen(false);
-        setPassword('');
-        continueOAuthReturn();
-      } else {
-        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
-        if (error) throw error;
-        setAuthMessage('If an account exists for that email, a password-reset link is on its way.');
-      }
-    } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
-    } finally {
-      setBusy(false);
-    }
-  }
-  async function signInWithDiscord() {
-    if (!supabase) {
-      setAuthError('Authentication is not connected yet.');
+      setAuthError('Authentication is temporarily unavailable.');
       return;
     }
     setBusy(true);
     setAuthError('');
     try {
       const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'discord',
+        provider,
         options: { redirectTo: window.location.origin + (getOAuthReturnPath() || '/') },
       });
       if (error) throw error;
-    } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Discord sign-in could not start.');
+    } catch (cause) {
+      setAuthError(cause instanceof Error ? cause.message : 'Sign-in could not start.');
     } finally {
       setBusy(false);
     }
   }
-  async function signInWithTelegram() {
-    if (!supabase) {
-      setAuthError('Authentication is not connected yet.');
-      return;
-    }
-    setBusy(true);
-    setAuthError('');
-    try {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'custom:telegram',
-        options: { redirectTo: window.location.origin + (getOAuthReturnPath() || '/') },
-      });
-      if (error) throw error;
-    } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Telegram sign-in could not start.');
-    } finally {
-      setBusy(false);
-    }
-  }
+
   async function signOut() {
     if (!supabase) return;
     const { error } = await supabase.auth.signOut();
@@ -415,8 +323,7 @@ export default function App() {
         aria-labelledby="auth-heading"
         onClose={() => {
           setAuthOpen(false);
-          setPassword('');
-        }}
+              }}
         onCancel={(e) => {
           if (busy) e.preventDefault();
         }}
@@ -424,132 +331,20 @@ export default function App() {
         <button className="modal-close" onClick={() => setAuthOpen(false)} aria-label="Close" disabled={busy}>
           <X />
         </button>
-        <div className="eyebrow">PLAYER ACCESS / {authMode.toUpperCase()}</div>
-        <h2 id="auth-heading">
-          {authMode === 'signup'
-            ? 'JOIN THE NETWORK'
-            : authMode === 'reset'
-              ? 'RESET PASSWORD'
-              : authMode === 'update'
-                ? 'SET NEW PASSWORD'
-                : 'WELCOME BACK.'}
-        </h2>
-        <p className="auth-intro">
-          {authMode === 'signup'
-            ? 'Claim your identity. Your six-character Player ID is generated securely by the database.'
-            : authMode === 'reset'
-              ? 'We will send a secure reset link if the account exists.'
-              : authMode === 'update'
-                ? 'Choose a new password for your CRASHOUT account.'
-                : 'Get back in. Your network identity is waiting.'}
-        </p>
-        <form onSubmit={submitAuth}>
-          {authMode === 'signup' && (
-            <>
-              <label>
-                DISPLAY NAME
-                <input
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                  required
-                  minLength={1}
-                  maxLength={32}
-                  autoComplete="nickname"
-                  placeholder="What players see"
-                />
-              </label>
-              <label>
-                USERNAME
-                <input
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  required
-                  minLength={3}
-                  maxLength={20}
-                  pattern="[A-Za-z0-9_]+"
-                  autoComplete="username"
-                  placeholder="3–20 letters, numbers or _"
-                />
-              </label>
-            </>
-          )}
-          {authMode !== 'update' && (
-            <label>
-              EMAIL ADDRESS
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                autoComplete="email"
-                placeholder="you@example.com"
-              />
-            </label>
-          )}
-          {authMode !== 'reset' && (
-            <label>
-              PASSWORD
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                minLength={authMode === 'signin' ? undefined : 8}
-                autoComplete={authMode === 'signup' || authMode === 'update' ? 'new-password' : 'current-password'}
-                placeholder="At least 8 characters"
-              />
-            </label>
-          )}
-          {authMode !== 'update' && authMode !== 'reset' && (
-            <>
-              <button type="button" className="social-action" onClick={signInWithDiscord} disabled={busy}>
-                CONTINUE WITH DISCORD <ArrowUpRight size={15} />
-              </button>
-              {telegramAuthEnabled && (
-                <button type="button" className="social-action" onClick={signInWithTelegram} disabled={busy}>
-                  CONTINUE WITH TELEGRAM <ArrowUpRight size={15} />
-                </button>
-              )}
-            </>
-          )}
-          {authError && (
-            <div className="auth-error" role="alert">
-              {authError}
-            </div>
-          )}
-          {authMessage && (
-            <div className="auth-message" role="status">
-              {authMessage}
-            </div>
-          )}
-          <button className="primary auth-submit" disabled={busy}>
-            {busy ? (
-              <>
-                <LoaderCircle className="spin" size={16} /> WORKING...
-              </>
-            ) : authMode === 'signup' ? (
-              'CREATE PLAYER ACCOUNT'
-            ) : authMode === 'reset' ? (
-              'SEND RESET LINK'
-            ) : authMode === 'update' ? (
-              'UPDATE PASSWORD'
-            ) : (
-              'SIGN IN'
-            )}{' '}
-            <ArrowUpRight size={16} />
+        <div className="eyebrow">PLAYER ACCESS</div>
+        <h2 id="auth-heading">{authMode === 'signup' ? 'Join the network' : 'Sign in to CRASHØUT'}</h2>
+        <p className="auth-intro">Use Discord or Telegram to access your CRASHØUT Network account.</p>
+        <div className="auth-providers">
+          <button className="primary" onClick={() => void continueWithProvider('discord')} disabled={busy}>
+            Continue with Discord
           </button>
-        </form>
-        <div className="auth-switch">
-          {authMode === 'signin' ? (
-            <>
-              <button onClick={() => openAuth('reset')}>FORGOT PASSWORD?</button>
-              <span>NEW HERE?</span>
-              <button onClick={() => openAuth('signup')}>CREATE ACCOUNT</button>
-            </>
-          ) : (
-            <button onClick={() => openAuth('signin')}>BACK TO SIGN IN</button>
-          )}
+          {telegramAuthEnabled ? (
+            <button className="social-action" onClick={() => void continueWithProvider('custom:telegram')} disabled={busy}>
+              Continue with Telegram
+            </button>
+          ) : <p className="settings-note">Telegram sign-in is pending setup.</p>}
         </div>
+        {authError && <div className="auth-error" role="alert">{authError}</div>}
       </dialog>
     </div>
   );

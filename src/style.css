@@ -134,3 +134,11 @@
 .top .login, .top .menu-btn { min-height: 44px; }
 .top .menu-btn { min-width: 44px; }
 .destination-content .enter, .hub-list .enter { font-size: .875rem; }
+.auth-providers {
+  display: grid;
+  gap: 10px;
+}
+.auth-providers button {
+  min-height: 44px;
+  justify-content: center;
+}

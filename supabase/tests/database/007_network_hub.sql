@@ -2,10 +2,10 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(22);
 
-insert into auth.users(id, email)
-values ('77777777-0000-4000-8000-000000000001','network-test-player@example.test'),
-       ('77777777-0000-4000-8000-000000000002','network-test-admin@example.test'),
-       ('77777777-0000-4000-8000-000000000003','network-test-moderator@example.test');
+insert into auth.users(id, email, raw_app_meta_data)
+values ('77777777-0000-4000-8000-000000000001','network-test-player@example.test','{"provider":"discord"}'),
+       ('77777777-0000-4000-8000-000000000002','network-test-admin@example.test','{"provider":"discord"}'),
+       ('77777777-0000-4000-8000-000000000003','network-test-moderator@example.test','{"provider":"discord"}');
 update public.user_roles set role='admin' where user_id='77777777-0000-4000-8000-000000000002';
 update public.user_roles set role='moderator' where user_id='77777777-0000-4000-8000-000000000003';
 update public.destination_integrations set enabled=true, integration_state='ready', launch_url='https://arcade.example.test/'
@@ -13,7 +13,7 @@ where game_key='shyst';
 
 set local role anon;
 select set_config('request.jwt.claims','{"role":"anon","iss":"supabase","ref":"local-project"}',true);
-select is((select availability from public.network_destination_catalog_v1 where slug='guest-list'),'coming_soon','Guest Łist appears without a destination adapter');
+select is((select availability from public.network_destination_catalog_v1 where slug='guest-list'),'available','Guest Łist is available through its standalone URL');
 select is((select launch_url from public.network_destination_catalog_v1 where slug='shyst'),'https://arcade.example.test/','Verified destination is discoverable on the public catalog');
 select ok((select launch_url is null from public.network_destination_catalog_v1 where slug='poker'),'Unverified destination has no public launch URL');
 select ok(not has_function_privilege('anon','public.launch_network_destination_v1(text)','EXECUTE'),'Guests cannot record private activity');
