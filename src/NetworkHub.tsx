@@ -78,18 +78,18 @@ export default function NetworkHub({ directory, session, profile, unreadCount, o
     const client = supabase;
     if (!client || !userId) return;
     let current = true;
-    async function load() {
+    const load = async () => {
       try {
-        const { data, error } = await client!.from('network_destination_visits')
-          .select('slug,launch_count,last_launched_at').eq('user_id', userId!)
+        const { data, error } = await client.from('network_destination_visits')
+          .select('slug,launch_count,last_launched_at').eq('user_id', userId)
           .order('last_launched_at', { ascending: false });
         if (current) setVisits(error ? null : data);
       } catch {
         if (current) setVisits(null);
       }
-    }
+    };
     void load();
-    const restore = () => { void load(); };
+    const restore = () => { setLaunching(null); void load(); };
     window.addEventListener('pageshow', restore);
     return () => { current = false; window.removeEventListener('pageshow', restore); };
   }, [userId, reload]);
@@ -102,8 +102,9 @@ export default function NetworkHub({ directory, session, profile, unreadCount, o
     setLaunchError('');
     try {
       const { data, error } = await supabase.rpc('launch_network_destination_v1', { p_slug: destination.slug });
-      const target = new URL(data ?? '');
-      if (error || target.protocol !== 'https:') throw new Error();
+      if (error || typeof data !== 'string') throw new Error('No destination URL was returned.');
+      const target = new URL(data);
+      if (target.protocol !== 'https:') throw new Error('The URL is not HTTPS.');
       window.location.assign(target);
     } catch {
       setLaunchError('The destination could not be opened. Refresh its status and try again.');

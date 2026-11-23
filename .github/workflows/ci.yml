@@ -32,4 +32,14 @@ jobs:
       - name: Test destination adapter authentication
         run: deno test --allow-env supabase/functions/_shared/adapter-auth.test.ts
       - name: Type-check destination adapter gateways
-        run: deno check supabase/functions/complete-destination-link/index.ts supabase/functions/resolve-destination-identity/index.ts supabase/functions/claim-destination-identity/index.ts
+        run: deno check --no-lock --node-modules-dir=none supabase/functions/complete-destination-link/index.ts supabase/functions/resolve-destination-identity/index.ts supabase/functions/claim-destination-identity/index.ts
+      - name: Install Chromium for browser verification
+        run: npx playwright install --with-deps chromium
+      - name: Verify identity and administration in the browser
+        shell: bash
+        run: |
+          set -a
+          source <(supabase status -o env)
+          export VITE_SUPABASE_URL="$API_URL"
+          export VITE_SUPABASE_ANON_KEY="$ANON_KEY"
+          npm run test:browser
