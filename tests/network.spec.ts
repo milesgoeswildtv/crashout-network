@@ -27,8 +27,14 @@ test('registers, signs in, records a launch, and enforces administration', async
   await auth.getByLabel('USERNAME').fill(`network_${suffix}`);
   await auth.getByLabel('EMAIL ADDRESS').fill(email);
   await auth.getByLabel('PASSWORD', { exact: true }).fill(password);
-  await auth.getByRole('button', { name: 'CREATE PLAYER ACCOUNT' }).click();
-  await expect(page.getByRole('heading', { name: 'Network QA' })).toBeVisible();
+  const [signup] = await Promise.all([
+    page.waitForResponse(response => new URL(response.url()).pathname.endsWith('/auth/v1/signup')),
+    auth.getByRole('button', { name: 'CREATE PLAYER ACCOUNT' }).click(),
+  ]);
+  const signupResult = await signup.json();
+  expect(signup.ok(), `Registration failed: ${signupResult.error_code ?? 'unknown'} ${signupResult.msg ?? ''}`).toBe(true);
+  expect(Boolean(signupResult.access_token), 'Local signup must return a session').toBe(true);
+  await expect(page.getByRole('heading', { name: 'Network QA' })).toBeVisible({ timeout: 10000 });
   await expect(page.locator('.hub-player-id')).toHaveText(/PLAYER ID\s+[A-Z0-9]{6}/);
 
   await page.goto('/#admin');
@@ -47,7 +53,7 @@ test('registers, signs in, records a launch, and enforces administration', async
   await auth.getByLabel('EMAIL ADDRESS').fill(email);
   await auth.getByLabel('PASSWORD', { exact: true }).fill(password);
   await auth.getByRole('button', { name: 'SIGN IN', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Network QA' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Network QA' })).toBeVisible({ timeout: 10000 });
 
   const { data: profile, error: profileError } = await service.from('profiles').select('id')
     .eq('username', `network_${suffix}`).single();

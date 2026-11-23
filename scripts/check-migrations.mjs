@@ -20,6 +20,7 @@ const migrations = [
   '20261112020253_0016_atomic_destination_sso_claim.sql',
   '20261113232939_unified_destination_identity_claim.sql',
   '20261123034100_network_hub.sql',
+  '20261123034515_support_publishable_guest_key.sql',
 ];
 for (const name of migrations) {
   const path = new URL('../supabase/migrations/' + name, import.meta.url);

@@ -9,3 +9,5 @@ Hub read tables use RLS with restrictive token-audience policies. The discovery 
 Hub availability controls its own launch surface. Third-party authentication and access enforcement run at each destination. Launch counters describe hub activity and do not grant progression or game rewards.
 
 See [Security implementation notes](SECURITY.md) and [Administrator bootstrap](ADMIN_BOOTSTRAP.md).
+
+The guest audience policy accepts Supabase’s database `anon` role with no user subject or client ID. Legacy public project keys retain their original claim check. Signed-in requests continue to require the hub audience.

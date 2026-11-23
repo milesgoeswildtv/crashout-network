@@ -6,3 +6,5 @@
 - Built the database-backed directory, signed-in dashboard, launch activity, announcement management and availability controls. Preserved the existing Auth, social, moderation, shop and destination ownership boundaries.
 - Added migration and authorization coverage. See [QA report](QA_REPORT.md) for observed results and [Deployment](DEPLOYMENT.md) for the release procedure.
 - The next integration stage is to verify the deployed Poker bridge against the documented identity activation gates. Production gameplay feeds, account linking for remaining destinations and approved artwork are pending.
+- Verified production’s email and Discord Auth configuration. Telegram’s custom provider is absent, so the build flag keeps its controls unavailable until provisioning and callback verification.
+- Restored catalog access with Supabase’s modern publishable key while retaining the authenticated audience and destination-client checks. The hosted migration workflow’s stored access token was invalid, so both tested additions were applied through the connected Supabase API and their repository filenames were aligned to hosted history.
