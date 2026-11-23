@@ -1,6 +1,6 @@
 # Security model
 
-Supabase Auth handles password hashing, recovery, PKCE, session issuance and refresh. Supabase Auth configuration controls production rate limits, confirmed email, JWT lifetime and refresh revocation. Existing browser sessions use expiring access tokens. Refresh revocation takes effect on renewal and already issued access tokens can remain valid until expiry.
+Supabase Auth handles provider verification, PKCE, session issuance and refresh. The signup trigger and token hook enforce Discord or Telegram identity, and the provider configuration controls availability. Supabase Auth applies production rate limits, JWT expiry and refresh revocation. Existing browser sessions use expiring access tokens. Refresh revocation takes effect on renewal and already issued access tokens can remain valid until expiry.
 
 The network uses server-checked player, moderator, admin, and superadmin roles. Moderators use scoped moderation RPCs. Admins and superadmins manage the hub catalog and announcement lifecycle. Only superadmins can assign supported lower roles. The database checks privileges for every write and records administrative changes in the audit log.
 

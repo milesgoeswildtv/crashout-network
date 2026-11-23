@@ -22,7 +22,7 @@ First administrator setup is documented in `docs/ADMIN_BOOTSTRAP.md`; the first 
 Apply the SQL files in filename order. The three identity migration filenames match their original hosted timestamp versions. For the hub update, see [Deployment](docs/DEPLOYMENT.md). This includes the destination registry/link gateway, OAuth client isolation, atomic destination identity claims, and unified account-link completion. The CI migration checker verifies required files and selected security invariants, but does not execute SQL or replace a live database migration test. Do not skip migrations or apply them out of order. Back up an existing project before introducing these schema changes.
 
 ## Account setup
-The account screens call Supabase Auth directly. Configure `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the local environment or hosting provider. Configure Supabase email confirmation and allowed redirect URLs for the deployed origin. The database trigger provisions the profile, six-character Player ID, and default player role when an auth user is created. The client cannot set Player IDs or roles. Social actions run through authenticated database functions; direct client writes to friendship and notification tables are revoked.
+The account screens call Supabase Auth directly. Configure `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the local environment or hosting provider. Configure Discord, Telegram, and allowed redirect URLs in Supabase. The [social authentication runbook](docs/SOCIAL_AUTH_CUTOVER.md) records provider configuration and activation status. The database trigger provisions the profile, six-character Player ID, and default player role when an auth user is created. The client cannot set Player IDs or roles. Social actions run through authenticated database functions; direct client writes to friendship and notification tables are revoked.
 
 The project does not contain Supabase project credentials. Until a project is configured and migrations are applied, the interface intentionally reports that account services are not connected.
 
@@ -59,7 +59,7 @@ supabase db reset
 supabase test db
 ```
 
-This starts a local Supabase stack and applies every migration in `supabase/migrations/` to a clean database. The local API URL and anon key are printed by `supabase start`; use those values in `.env.local` to exercise the frontend locally. Local email confirmation is disabled only in this local Supabase configuration; production email confirmation and redirect URLs must be configured in the hosted Supabase project's Auth settings.
+This starts a local Supabase stack and applies every migration in `supabase/migrations/` to a clean database. The local API URL and anon key are printed by `supabase start`; use those values in `.env.local` to exercise the frontend locally. Manual email signup is disabled locally. The browser suite uses an isolated session fixture for authenticated dashboard checks.
 
 Pull-request CI now starts a clean local Supabase database, runs `supabase db reset`, and executes the pgTAP security regression suite with `supabase test db` before the frontend typecheck/build. This catches PostgreSQL migration failures and verifies key database privilege boundaries, not just SQL text. It does not provision or modify a hosted Supabase project.
 
