@@ -38,7 +38,7 @@ The registry is the runtime source of truth. Do not manually mark a row ready to
 ## Backend and verification state
 
 - Hosted Crashout Supabase project: qcmfnkuyinhfdxnuvneb, active/healthy.
-- Hosted migrations are applied through the unified destination identity claim migration (the repository's 0017_unified_destination_identity_claim.sql).
+- Hosted migrations are applied through the unified destination identity claim migration (the repository's 20261113232939_unified_destination_identity_claim.sql).
 - That migration makes the one-time link completion RPC delegate to the same atomic, idempotent claim function used by OIDC. The live function privileges were checked: only service_role can execute it.
 - The live idempotency check for the existing SHYST mapping returned already_linked: true without creating a second mapping.
 - claim-destination-identity, resolve-destination-identity, and complete-destination-link Edge Functions are active.

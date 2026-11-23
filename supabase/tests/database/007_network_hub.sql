@@ -1,0 +1,51 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(22);
+
+insert into auth.users(id, email)
+values ('77777777-0000-4000-8000-000000000001','network-test-player@example.test'),
+       ('77777777-0000-4000-8000-000000000002','network-test-admin@example.test'),
+       ('77777777-0000-4000-8000-000000000003','network-test-moderator@example.test');
+update public.user_roles set role='admin' where user_id='77777777-0000-4000-8000-000000000002';
+update public.user_roles set role='moderator' where user_id='77777777-0000-4000-8000-000000000003';
+update public.destination_integrations set enabled=true, integration_state='ready', launch_url='https://arcade.example.test/'
+where game_key='shyst';
+
+set local role anon;
+select set_config('request.jwt.claims','{"role":"anon","iss":"supabase","ref":"local-project"}',true);
+select is((select availability from public.network_destination_catalog_v1 where slug='guest-list'),'coming_soon','Guest Łist appears without a destination adapter');
+select is((select launch_url from public.network_destination_catalog_v1 where slug='shyst'),'https://arcade.example.test/','Verified destination is discoverable on the public catalog');
+select ok((select launch_url is null from public.network_destination_catalog_v1 where slug='poker'),'Unverified destination has no public launch URL');
+select ok(not has_function_privilege('anon','public.launch_network_destination_v1(text)','EXECUTE'),'Guests cannot record private activity');
+
+set local role authenticated;
+select set_config('request.jwt.claims','{"role":"authenticated","aud":"authenticated","sub":"77777777-0000-4000-8000-000000000001"}',true);
+select throws_ok($$select public.admin_publish_announcement_v1('Test','body')$$,'42501','Administrator access required','Player cannot publish announcements');
+select throws_ok($$select public.admin_set_destination_availability_v1('shyst','private')$$,'42501','Administrator access required','Player cannot change availability');
+select throws_ok($$select public.launch_network_destination_v1('poker')$$,'P0002','This destination is currently unavailable','Unverified launches fail closed');
+select is(public.launch_network_destination_v1('shyst'),'https://arcade.example.test/','Authenticated launch returns the verified URL');
+select lives_ok($$select public.launch_network_destination_v1('shyst')$$,'Repeat launch updates the same destination history entry');
+select is((select launch_count from public.network_destination_visits where slug='shyst'),2::bigint,'Player sees their own recorded launches');
+select ok(not has_table_privilege('authenticated','public.network_destination_visits','INSERT'),'Player cannot write visit rows directly');
+
+select set_config('request.jwt.claims','{"role":"authenticated","aud":"authenticated","sub":"77777777-0000-4000-8000-000000000003"}',true);
+select is((select count(*) from public.network_destination_visits),0::bigint,'Another player cannot read the history');
+select throws_ok($$select public.admin_publish_announcement_v1('Test','body')$$,'42501','Administrator access required','Moderators cannot publish announcements');
+
+select set_config('request.jwt.claims','{"role":"authenticated","aud":"shyst-client","sub":"77777777-0000-4000-8000-000000000002"}',true);
+select throws_ok($$select public.admin_set_destination_availability_v1('shyst','private')$$,'42501','Administrator access required','An OAuth ID token cannot call admin RPCs');
+select throws_ok($$select public.launch_network_destination_v1('shyst')$$,'42501','Sign in to record a destination launch','An OAuth ID token cannot create launch activity');
+
+select set_config('request.jwt.claims','{"role":"authenticated","aud":"authenticated","sub":"77777777-0000-4000-8000-000000000002"}',true);
+select lives_ok($$select public.admin_set_destination_availability_v1('shyst','maintenance')$$,'Administrator can put the hub route in maintenance');
+select ok((select availability='maintenance' and launch_url is null from public.network_destination_catalog_v1 where slug='shyst'),'Maintenance removes the launch from the directory');
+select throws_ok($$select public.launch_network_destination_v1('shyst')$$,'P0002','This destination is currently unavailable','Maintenance also blocks the launch RPC');
+select lives_ok($$select public.admin_publish_announcement_v1('Network QA','Maintenance notice')$$,'Administrator can publish a real announcement');
+select is((select count(*) from public.network_announcements where title='Network QA'),1::bigint,'Published announcements are readable');
+select lives_ok($$select public.admin_withdraw_announcement_v1(id) from public.network_announcements where title='Network QA'$$,'Administrator can withdraw an announcement');
+
+reset role;
+select is((select count(*) from public.audit_log where actor='77777777-0000-4000-8000-000000000002'
+  and action in ('destination_availability_changed','announcement_published','announcement_withdrawn')),3::bigint,'All changes are audited');
+select * from finish();
+rollback;

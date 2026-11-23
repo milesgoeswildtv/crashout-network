@@ -1,7 +1,7 @@
 -- OAuth client isolation regression tests.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(27);
 
 select ok(
   exists(select 1 from pg_roles where rolname='crashout_oauth_client' and not rolcanlogin and not rolbypassrls),
@@ -155,5 +155,18 @@ select ok(
   'OAuth access tokens with client_id are rejected even if their role claim is still authenticated'
 );
 
+select set_config('request.jwt.claims','{"role":"authenticated","aud":["authenticated"],"sub":"11111111-1111-1111-1111-111111111111"}',true);
+select ok(public.data_api_token_audience_allowed(),'a singleton hub audience array is equivalent to its string form');
+select set_config('request.jwt.claims','{"role":"authenticated","aud":["authenticated","shyst-client"],"sub":"11111111-1111-1111-1111-111111111111"}',true);
+select ok(not public.data_api_token_audience_allowed(),'a mixed audience array cannot access hub data');
+select set_config('request.jwt.claims','{"role":"authenticated","aud":["authenticated"],"client_id":"shyst-client","sub":"11111111-1111-1111-1111-111111111111"}',true);
+select ok(not public.data_api_token_audience_allowed(),'a client ID still isolates OAuth tokens with an array audience');
+
+set local role anon;
+select set_config('request.jwt.claims','{}',true);
+select ok(public.data_api_token_audience_allowed(),'the gateway anon role can read with a modern publishable key');
+select set_config('request.jwt.claims','{"role":"anon","aud":"shyst-client","sub":"11111111-1111-1111-1111-111111111111"}',true);
+select ok(public.data_api_token_audience_allowed() is not true,'a player token cannot use the subjectless anon path');
+reset role;
 select * from finish();
 rollback;

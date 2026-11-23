@@ -3,13 +3,15 @@
 Mobile-first React + TypeScript + Vite hub for the CRASHOUT network. CRASHOUT is the shared identity and discovery layer; Poker, SHYST, REALMS, RITUALS, DEGEN and future destinations retain their own gameplay services and economies.
 
 ## Local development
-- Node.js 20+
-- `npm install`
+- Node.js 22+
+- `npm ci`
 - Copy `.env.example` to `.env.local` and set Supabase URL + anon key when configured.
 - `npm run dev`
 - `npm run typecheck` and `npm run build`
 
 ## Status
+The hub dashboard and destination directory read the catalog, account activity, and announcements from Supabase. Administrators can restrict destination availability and manage announcements from the hub. See [architecture](docs/MASTER_ARCHITECTURE.md) and [QA](docs/QA_REPORT.md).
+
 The frontend now includes Supabase authentication flows, server-side profile provisioning, player directory and friend requests, private notifications, public player profile cards, editable identity settings, and a restricted admin overview with audited role management. The shop now has isolated per-game catalogs, atomic purchase processing, private inventory, and purchase receipts. Moderation report submission/review is implemented. Wallet provisioning/top-ups, item redemption/equip flows, and destination integrations are not complete. Role changes are superadministrator-only; superadministrator grants are disabled. No destination is represented as live without a verified integration. See `docs/DESTINATION_STATUS.md` for the current hosted registry snapshot and per-destination activation gates.
 
 Review `supabase/migrations/0001_initial.sql` before applying to a NEW Supabase project. Never expose service-role keys in browser code. Wallet and role mutations must be server-side, atomic, audited, and idempotent. Game currencies remain isolated.
@@ -17,10 +19,10 @@ Review `supabase/migrations/0001_initial.sql` before applying to a NEW Supabase 
 First administrator setup is documented in `docs/ADMIN_BOOTSTRAP.md`; the first superadministrator must be assigned through the trusted Supabase SQL Editor, never from the client.
 
 ## Migration discipline
-Apply the SQL files once, in numeric order, to a new Supabase project: `0001` through `0017` in numeric order. This includes the destination registry/link gateway, OAuth client isolation, atomic destination identity claims, and unified account-link completion. The CI migration checker verifies required files and selected security invariants, but does not execute SQL or replace a live database migration test. Do not skip migrations or apply them out of order. Back up an existing project before introducing these schema changes.
+Apply the SQL files in filename order. The three identity migration filenames match their original hosted timestamp versions. For the hub update, see [Deployment](docs/DEPLOYMENT.md). This includes the destination registry/link gateway, OAuth client isolation, atomic destination identity claims, and unified account-link completion. The CI migration checker verifies required files and selected security invariants, but does not execute SQL or replace a live database migration test. Do not skip migrations or apply them out of order. Back up an existing project before introducing these schema changes.
 
 ## Account setup
-The account screens call Supabase Auth directly. Configure `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the local environment or hosting provider. Apply every migration in order: `0001_initial.sql`, `0002_secure_player_provisioning.sql`, `0003_social_foundation.sql`, `0004_player_identity_settings.sql`, `0005_admin_foundation.sql`, `0006_public_player_profiles.sql`, and `0007_network_indexes.sql`, `0008_player_reporting_moderation.sql`, and `0009_shop_inventory.sql`, and `0010_achievements_progress.sql`, `0011_player_avatars.sql`, `0012_public_profile_avatars.sql`, `0013_destination_registry_linking.sql`, `0014_destination_adapter_gateway.sql`, `0015_oauth_client_isolation.sql`, `0016_atomic_destination_sso_claim.sql`, and `0017_unified_destination_identity_claim.sql`. Configure Supabase email confirmation and allowed redirect URLs for the deployed origin. The database trigger provisions the profile, six-character Player ID, and default player role when an auth user is created. The client cannot set Player IDs or roles. Social actions run through authenticated database functions; direct client writes to friendship and notification tables are revoked.
+The account screens call Supabase Auth directly. Configure `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the local environment or hosting provider. Configure Supabase email confirmation and allowed redirect URLs for the deployed origin. The database trigger provisions the profile, six-character Player ID, and default player role when an auth user is created. The client cannot set Player IDs or roles. Social actions run through authenticated database functions; direct client writes to friendship and notification tables are revoked.
 
 The project does not contain Supabase project credentials. Until a project is configured and migrations are applied, the interface intentionally reports that account services are not connected.
 
@@ -73,5 +75,5 @@ Before using it, add these encrypted repository Actions secrets under **Settings
 
 The workflow uses the Supabase CLI and these secrets only in the hosted runner. The browser application must use only the project's publishable key, configured as `VITE_SUPABASE_ANON_KEY` in the frontend hosting environment. Never put a secret/service-role key in a `VITE_*` variable, browser bundle, repository file, or chat.
 
-Do not run the apply option until the PR containing this workflow has been reviewed and merged, the hosted project is confirmed to be new/empty, and its credentials are stored as GitHub Actions secrets. A dry run previews changes but is not a substitute for reviewing the migration plan. This workflow does not configure Auth redirect URLs, email delivery, Storage runtime behavior, or frontend hosting.
+For an existing project, verify the target and confirm the dry run proposes only the intended additive migration before opting in to apply. A dry run previews changes but is not a substitute for reviewing the migration plan. This workflow does not configure Auth redirect URLs, email delivery, Storage runtime behavior, or frontend hosting.
 
