@@ -11,3 +11,5 @@
 - Fixed the native hub JWT audience check to accept the exact authenticated audience in string and singleton-array form. Mixed audiences and destination client IDs remain isolated.
 
 - Merged PR #18 and verified Cloudflare Pages deployment `6b450d8`. Main CI passed the database and authenticated browser suites. Production Chromium checks passed on desktop and mobile, and the hub opened the existing SHYST application.
+
+- Rechecked Poker production. The rollback Worker serves the app shell for all three OIDC routes. Confirmed the confidential OAuth client and exact registered callback. Added a scoped, expiring hub claim pilot and a deployment smoke check. See [Poker identity pilot](POKER_IDENTITY_PILOT.md).
