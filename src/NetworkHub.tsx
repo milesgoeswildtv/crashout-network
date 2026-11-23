@@ -1,6 +1,6 @@
 import { useEffect, useState, type MouseEvent } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { ArrowUpRight, Bell, Gamepad2, UserRound } from 'lucide-react';
+import { ArrowUpRight, Bell, Gamepad2, Newspaper, UserRound } from 'lucide-react';
 import { supabase } from './lib';
 
 export type DestinationCard = {
@@ -167,6 +167,7 @@ export default function NetworkHub({ directory, session, profile, unreadCount, o
           {!session && <p>Explore the arcade, card room, and independent games in the CRASHØUT network.</p>}
           <div className="hub-actions">
             <a className="primary" href="#destinations"><Gamepad2 size={17} /> Browse destinations</a>
+            <a className="social-action" href="#feed"><Newspaper size={17} /> Open feed</a>
             {!session && <button className="social-action" onClick={onRegister}>Create account</button>}
           </div>
         </div>

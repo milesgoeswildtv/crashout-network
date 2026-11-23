@@ -15,3 +15,5 @@
 - Rechecked Poker production. The rollback Worker serves the app shell for all three OIDC routes. Confirmed the confidential OAuth client and exact registered callback. Added a scoped, expiring hub claim pilot and a deployment smoke check. See [Poker identity pilot](POKER_IDENTITY_PILOT.md).
 
 - Removed manual sign-up, password login, and email/password account controls from the hub. Added server-side guards for the Discord and Telegram identity policy. Listed the live Guest Łist as standalone access while the destination SSO exchange is pending. See [Network social authentication cutover](SOCIAL_AUTH_CUTOVER.md).
+
+- Built the Network and Friends feed with text posts, audience selection, reply threads, reactions, reports and audited moderation. The feed uses the existing Network login, friendships, blocks, announcements, and notification system. See [Network and Friends feed](SOCIAL_FEED.md).

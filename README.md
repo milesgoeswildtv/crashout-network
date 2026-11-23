@@ -10,6 +10,8 @@ Mobile-first React + TypeScript + Vite hub for the CRASHOUT network. CRASHOUT is
 - `npm run typecheck` and `npm run build`
 
 ## Status
+The Network and Friends feed supports posts, replies, reactions, reply notifications, and staff moderation. See [Feed behavior and API](docs/SOCIAL_FEED.md).
+
 The hub dashboard and destination directory read the catalog, account activity, and announcements from Supabase. Administrators can restrict destination availability and manage announcements from the hub. See [architecture](docs/MASTER_ARCHITECTURE.md) and [QA](docs/QA_REPORT.md).
 
 The frontend now includes Supabase authentication flows, server-side profile provisioning, player directory and friend requests, private notifications, public player profile cards, editable identity settings, and a restricted admin overview with audited role management. The shop now has isolated per-game catalogs, atomic purchase processing, private inventory, and purchase receipts. Moderation report submission/review is implemented. Wallet provisioning/top-ups, item redemption/equip flows, and destination integrations are not complete. Role changes are superadministrator-only; superadministrator grants are disabled. No destination is represented as live without a verified integration. See `docs/DESTINATION_STATUS.md` for the current hosted registry snapshot and per-destination activation gates.

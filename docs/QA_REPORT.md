@@ -25,3 +25,7 @@ The database suite exercises the exact account pair, expiry, maintenance, disabl
 ## Social authentication and Guest Łist
 
 The hosted API rejected a direct email signup after installing the social-account migration. The running directory reports Guest Łist as available through standalone access. Discord's authorization start is live. Telegram's hosted provider is pending setup. The new Guest Łist Worker exchange passed signed-token fixture tests and a Worker dry build. Hosted Guest Łist SSO is pending its OAuth client and Worker release. See [Social authentication cutover](SOCIAL_AUTH_CUTOVER.md).
+
+## Network and Friends feed
+
+The feed browser scenario uses distinct author, reader, and moderator sessions against an isolated Supabase stack. It verifies posting, Friends-only direct links before and after friendship, replies, generic reply notifications, reactions, reporting, and moderator removal. The database suite exercises the same permission boundary, OAuth isolation, block behavior, and report deduplication. Hosted migration `20261123200751_network_social_feed` was installed and verified with an empty feed and guest access denied. See [Network and Friends feed](SOCIAL_FEED.md).
