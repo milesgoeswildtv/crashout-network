@@ -209,6 +209,7 @@ export default function App() {
         });
         if (error) throw error;
         if (data.session) {
+          setSession(data.session);
           setAuthOpen(false);
           setPassword('');
           continueOAuthReturn();
@@ -217,8 +218,9 @@ export default function App() {
             'Check your email to confirm your account. Your player profile is provisioned automatically by the database.',
           );
       } else if (authMode === 'signin') {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
+        setSession(data.session);
         setAuthOpen(false);
         setPassword('');
         continueOAuthReturn();

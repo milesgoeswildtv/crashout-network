@@ -16,6 +16,13 @@ test('registers, signs in, records a launch, and enforces administration', async
   expect(seedError).toBeNull();
   await page.route(target, route => route.fulfill({ body: 'Test destination' }));
 
+  const profileRequests: string[] = [];
+  page.on('response', response => {
+    const path = new URL(response.url()).pathname;
+    if (path.endsWith('/rest/v1/profiles') || path.endsWith('/rest/v1/user_roles')) {
+      profileRequests.push(`${response.status()} ${path}`);
+    }
+  });
   const suffix = randomUUID().slice(0, 8);
   const email = `network_${suffix}@example.com`;
   const password = `PlayerQA_${suffix}!`;
@@ -34,7 +41,15 @@ test('registers, signs in, records a launch, and enforces administration', async
   const signupResult = await signup.json();
   expect(signup.ok(), `Registration failed: ${signupResult.error_code ?? 'unknown'} ${signupResult.msg ?? ''}`).toBe(true);
   expect(Boolean(signupResult.access_token), 'Local signup must return a session').toBe(true);
-  await expect(page.getByRole('heading', { name: 'Network QA' })).toBeVisible({ timeout: 10000 });
+  try {
+    await expect(page.getByRole('heading', { name: 'Network QA' })).toBeVisible({ timeout: 10000 });
+  } catch (error) {
+    console.error('Profile requests:', profileRequests);
+    console.error('Rendered dashboard:', await page.getByRole('main').innerText());
+    const alerts = await page.getByRole('alert').allTextContents();
+    console.error('Rendered alerts:', alerts);
+    throw error;
+  }
   await expect(page.locator('.hub-player-id')).toHaveText(/PLAYER ID\s+[A-Z0-9]{6}/);
 
   await page.goto('/#admin');
