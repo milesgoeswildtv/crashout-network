@@ -27,8 +27,13 @@ test('uses a test-only Network session, records a launch, and enforces administr
   await page.goto('/#admin');
   await expect(page.getByText('Staff access is required.')).toBeVisible();
   await page.goto('/#destinations');
-  await expect(page.getByRole('heading', { name: 'Guest Łist' })).toBeVisible();
-  await page.getByRole('link', { name: 'Enter SHYST' }).click();
+  await expect(page.locator('.destination-card h2')).toHaveText(['Guest Łist','Shyst','Pokeя','Killeя Amøng Us']);
+  const development = page.locator('.destination-card').filter({hasText:'Killeя Amøng Us'});
+  await expect(development.getByText(/In development/)).toBeVisible();
+  await expect(development.getByRole('link')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Enter Pokeя' }))
+    .toHaveAttribute('href','https://blackglass-poker-remaster.afterdarklabs.workers.dev');
+  await page.getByRole('link', { name: 'Enter Shyst' }).click();
   await expect(page).toHaveURL(target);
   await page.goto('/');
   await expect(page.locator('.hub-stats dd').first()).toHaveText('1');
@@ -39,7 +44,7 @@ test('uses a test-only Network session, records a launch, and enforces administr
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/#admin');
-  const availability = page.getByRole('combobox', { name: 'Availability for SHYST', exact: true });
+  const availability = page.getByRole('combobox', { name: 'Availability for Shyst', exact: true });
   await availability.selectOption('maintenance');
   await expect(page.getByText('Availability updated.')).toBeVisible();
   const title = `Network notice ${userId.slice(0, 8)}`;
@@ -50,7 +55,7 @@ test('uses a test-only Network session, records a launch, and enforces administr
 
   await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
   await expect(page.getByRole('heading', { name: title })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Enter SHYST' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Enter Shyst' })).toHaveCount(0);
   await page.getByRole('link', { name: 'Admin', exact: true }).click();
   await page.getByRole('button', { name: `Withdraw ${title}` }).click();
   await expect(page.getByText('Announcement withdrawn.')).toBeVisible();

@@ -3,6 +3,7 @@ import { Activity, Search, Shield, Users, Bell, RefreshCw, ShoppingBag } from 'l
 import { supabase } from './lib';
 import NetworkAdmin from './NetworkAdmin';
 import FeedModeration from './FeedModeration';
+import useListedGames from './useListedGames';
 
 type Role='player'|'moderator'|'admin'|'superadmin';
 type AdminPlayer={player_id:string;username:string;display_name:string;role:Role;created_at:string};
@@ -10,6 +11,7 @@ type Overview={players:number;pending_friend_requests:number;unread_notification
 type ShopProduct={id:string;game_key:'shyst'|'poker'|'realms'|'rituals'|'degen'|'mmo';sku:string;name:string;description:string;currency_code:string;price:number;item_type:string;item_key:string;item_metadata:Record<string,unknown>;stock_remaining:number|null;per_user_limit:number|null;active:boolean};
 type Report={id:string;category:string;details:string;status:string;moderator_note:string;created_at:string;reporter_player_id:string;reporter_username:string;target_player_id:string;target_username:string};
 export default function AdminPanel({role}:{role:Role}) {
+ const {games,error:catalogError}=useListedGames();
  const [overview,setOverview]=useState<Overview|null>(null);
  const [players,setPlayers]=useState<AdminPlayer[]>([]);
  const [term,setTerm]=useState('');
@@ -119,8 +121,8 @@ export default function AdminPanel({role}:{role:Role}) {
    {reports.length? <div className="moderation-list">{reports.map(r=><article className="moderation-card" key={r.id}><div className="moderation-head"><b>{r.category.replace('_',' ').toUpperCase()}</b><span>{r.status.toUpperCase()}</span></div><p>REPORTER @{r.reporter_username} ({r.reporter_player_id})</p><p>TARGET @{r.target_username} ({r.target_player_id})</p><div className="moderation-details">{r.details||'No additional details provided.'}</div><small>{new Date(r.created_at).toLocaleString()}</small>{!['resolved','dismissed'].includes(r.status)&&<><textarea rows={2} maxLength={1000} placeholder="Internal moderator note (optional)" value={reviewNotes[r.id]||''} onChange={e=>setReviewNotes(v=>({...v,[r.id]:e.target.value}))}/><div className="player-controls">{r.status==='open'&&<button className="social-muted" disabled={busy} onClick={()=>reviewReport(r,'reviewing')}>TAKE REVIEW</button>}<button className="social-action" disabled={busy} onClick={()=>reviewReport(r,'resolved')}>RESOLVE</button><button className="social-muted danger" disabled={busy} onClick={()=>reviewReport(r,'dismissed')}>DISMISS</button></div></>}</article>)}</div>:<div className="empty-state">NO REPORTS IN THIS QUEUE.</div>}
   </div>
   {(role==='admin'||role==='superadmin')&&<div className="admin-section"><div className="settings-title"><ShoppingBag/><div><b>SHOP CATALOG CONTROL</b><span>Publish products into one destination and one currency only. No wallet funding controls here.</span></div></div>
-   <form className="shop-admin-form" onSubmit={saveShopProduct}>
-    <label>DESTINATION<select value={shopForm.game} onChange={e=>setShopForm(v=>({...v,game:e.target.value}))}>{['shyst','poker','realms','rituals','degen','mmo'].map(g=><option key={g} value={g}>{g.toUpperCase()}</option>)}</select></label>
+   {catalogError&&<p className="auth-error">{catalogError}</p>}<form className="shop-admin-form" onSubmit={saveShopProduct}>
+    <label>DESTINATION<select value={shopForm.game} onChange={e=>setShopForm(v=>({...v,game:e.target.value}))}>{games.map(g=><option key={g.game_key} value={g.game_key}>{g.name}</option>)}</select></label>
     <label>SKU<input required minLength={2} maxLength={48} pattern="[A-Za-z0-9][A-Za-z0-9_-]+" value={shopForm.sku} onChange={e=>setShopForm(v=>({...v,sku:e.target.value.toUpperCase()}))}/></label>
     <label>DISPLAY NAME<input required maxLength={80} value={shopForm.name} onChange={e=>setShopForm(v=>({...v,name:e.target.value}))}/></label>
     <label>DESCRIPTION<input maxLength={500} value={shopForm.description} onChange={e=>setShopForm(v=>({...v,description:e.target.value}))}/></label>
@@ -131,9 +133,9 @@ export default function AdminPanel({role}:{role:Role}) {
     <label>STOCK LIMIT<input type="number" min="0" step="1" placeholder="Blank = unlimited" value={shopForm.stock} onChange={e=>setShopForm(v=>({...v,stock:e.target.value}))}/></label>
     <label>PER-PLAYER LIMIT<input type="number" min="1" step="1" placeholder="Blank = unlimited" value={shopForm.limit} onChange={e=>setShopForm(v=>({...v,limit:e.target.value}))}/></label>
     <label className="shop-admin-check"><input type="checkbox" checked={shopForm.active} onChange={e=>setShopForm(v=>({...v,active:e.target.checked}))}/> PUBLISH IMMEDIATELY</label>
-    <button className="primary" disabled={busy}>SAVE PRODUCT</button>
+    <button className="primary" disabled={busy||!games.some(game=>game.game_key===shopForm.game)}>SAVE PRODUCT</button>
    </form>
-   <div className="shop-admin-list">{shopProducts.map(p=><article key={p.id}><div><b>{p.name}</b><span>{p.game_key.toUpperCase()} / {p.sku} / {p.price} {p.currency_code}</span></div><button className={p.active?'social-muted danger':'social-action'} disabled={busy} onClick={()=>toggleShopProduct(p)}>{p.active?'DEACTIVATE':'PUBLISH'}</button></article>)}</div>
+   <div className="shop-admin-list">{shopProducts.filter(p=>games.some(g=>g.game_key===p.game_key)).map(p=><article key={p.id}><div><b>{p.name}</b><span>{p.game_key.toUpperCase()} / {p.sku} / {p.price} {p.currency_code}</span></div><button className={p.active?'social-muted danger':'social-action'} disabled={busy} onClick={()=>toggleShopProduct(p)}>{p.active?'DEACTIVATE':'PUBLISH'}</button></article>)}</div>
   </div>}
   <FeedModeration/>
   {(role==='admin'||role==='superadmin')&&<NetworkAdmin/>}

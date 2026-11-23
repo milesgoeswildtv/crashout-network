@@ -16,8 +16,9 @@ select ok(not has_schema_privilege('authenticated','destination_verification','U
 select ok(not has_schema_privilege('service_role','destination_verification','USAGE'), 'The claim gateway cannot issue pilot approvals');
 select ok(not has_function_privilege('authenticated','public.claim_destination_identity(public.game_key,uuid,text)','EXECUTE'), 'Players cannot call the claim RPC');
 select is((select availability from public.network_destination_catalog_v1 where slug='poker'),
-  'coming_soon', 'The private approval does not publish the Poker destination');
-select ok((select launch_url is null from public.network_destination_catalog_v1 where slug='poker'), 'The pilot has no public launch URL');
+  'available', 'The Poker site is discoverable through its separate launch URL');
+select is((select launch_mode from public.network_destination_catalog_v1 where slug='poker'),
+  'standalone', 'The pilot does not promote Poker Network sign-in');
 
 insert into public.destination_link_sessions (game_key,user_id,flow,token_hash)
 values ('poker','88888888-0000-4000-8000-000000000001','existing',

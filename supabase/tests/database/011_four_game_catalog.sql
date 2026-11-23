@@ -1,0 +1,19 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(6);
+select results_eq(
+  $$select name from public.network_destination_catalog_v1 order by sort_order$$,
+  $$values ('Guest Łist'::text),('Shyst'),('Pokeя'),('Killeя Amøng Us')$$,
+  'The catalog contains exactly the four current games with their approved names');
+select ok((select launch_url is null and availability='coming_soon' and description like 'In development.%'
+  from public.network_destination_catalog_v1 where slug='killer-among-us'),'Killeя Amøng Us is advertised without a link');
+select is((select launch_url from public.network_destination_catalog_v1 where slug='poker'),
+  'https://blackglass-poker-remaster.afterdarklabs.workers.dev','Poker links to its existing site');
+select is((select min(integration_state) from public.destination_integrations where game_key in ('degen','mmo','rituals','realms')),
+  'disabled','The previous destinations cannot authorize new identity links');
+select ok(not exists(select 1 from public.destination_integrations
+  where game_key in ('degen','mmo','rituals','realms') and enabled),'The previous destination adapters are inactive');
+select is((select count(*) from public.network_destinations where not listed),4::bigint,
+  'Removing games from discovery retains their catalog rows for historical records');
+select * from finish();
+rollback;
