@@ -44,6 +44,8 @@ test('registers, signs in, records a launch, and enforces administration', async
   try {
     await expect(page.getByRole('heading', { name: 'Network QA' })).toBeVisible({ timeout: 10000 });
   } catch (error) {
+    const claims = JSON.parse(Buffer.from(signupResult.access_token.split('.')[1], 'base64url').toString());
+    console.error('Session claim shape:', { audience: claims.aud, role: claims.role, clientBound: Boolean(claims.client_id) });
     console.error('Profile requests:', profileRequests);
     console.error('Rendered dashboard:', await page.getByRole('main').innerText());
     const alerts = await page.getByRole('alert').allTextContents();
