@@ -30,3 +30,9 @@ values
 Complete the browser flow while signed in to both disposable accounts. Confirm that a single Poker mapping exists in the hub and that the first claim has a `destination.sso_pilot_identity_claimed` audit event. Repeat linking with the pair and confirm there is still one mapping and one audit event. Verify that a different pair, an expired approval, and disabled or maintenance registry states refuse a claim. Remove pilot approval when done. The created mapping follows the existing `game_links` lifecycle.
 
 Enable public Poker discovery only after the approved Worker serves the new bridge, central and destination credentials are confirmed by the actual exchange, returning sign-in resolves the correct Poker account, and the existing release gates pass. Keep the explicit Poker production release approval and its source and asset checks.
+
+## Verification record
+
+The hosted project recorded migration `20261123120512_poker_identity_pilot`. The post-migration query found zero pilot approvals and zero Poker claims. Poker remains Coming soon, SHYST is Available, and the service role has no access to the pilot schema. The live Poker smoke check still fails on each route with HTTP 200 HTML.
+
+The approved Poker source revision `2bda828` passed an isolated existing-account flow with fixture Discord, OIDC, and account-storage responses. It required an existing Poker session, generated an S256 PKCE challenge, bound the nonce and canonical account ID to the central claim, and rejected mismatched state and callbacks after the flow cookies were cleared. This established the behavior of the source handler. The hosted browser exchange still requires the approved Worker release and disposable accounts.
