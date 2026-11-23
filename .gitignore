@@ -5,3 +5,6 @@ dist
 !.env.example
 .DS_Store
 *.tsbuildinfo
+
+supabase/.temp/
+supabase/.branches/

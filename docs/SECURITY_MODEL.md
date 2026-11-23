@@ -1,0 +1,11 @@
+# Security model
+
+Supabase Auth handles password hashing, recovery, PKCE, session issuance and refresh. Supabase Auth configuration controls production rate limits, confirmed email, JWT lifetime and refresh revocation. Existing browser sessions use expiring access tokens. Refresh revocation takes effect on renewal and already issued access tokens can remain valid until expiry.
+
+The network uses server-checked player, moderator, admin, and superadmin roles. Moderators use scoped moderation RPCs. Admins and superadmins manage the hub catalog and announcement lifecycle. Only superadmins can assign supported lower roles. The database checks privileges for every write and records administrative changes in the audit log.
+
+Hub read tables use RLS with restrictive token-audience policies. The discovery view is security invoker. Mutation functions restrict execution to authenticated callers and check the hub token audience. Third-party OAuth access tokens use a privilege-free database role. Only browser-safe Supabase keys go into Vite or Pages build variables.
+
+Hub availability controls its own launch surface. Third-party authentication and access enforcement run at each destination. Launch counters describe hub activity and do not grant progression or game rewards.
+
+See [Security implementation notes](SECURITY.md) and [Administrator bootstrap](ADMIN_BOOTSTRAP.md).

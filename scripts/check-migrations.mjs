@@ -16,7 +16,10 @@ const migrations = [
   '0012_public_profile_avatars.sql',
   '0013_destination_registry_linking.sql',
   '0014_destination_adapter_gateway.sql',
-  '0015_oauth_client_isolation.sql',
+  '20261112020240_0015_oauth_client_isolation.sql',
+  '20261112020253_0016_atomic_destination_sso_claim.sql',
+  '20261113232939_unified_destination_identity_claim.sql',
+  '20261123033054_network_hub.sql',
 ];
 for (const name of migrations) {
   const path = new URL('../supabase/migrations/' + name, import.meta.url);
@@ -94,7 +97,7 @@ for (const fragment of ['authenticateAdapter(request, gameKey)', 'destination_in
 }
 assert.ok(!resolver.includes('email'), 'Identity resolver must not return email or profile data');
 
-const oauthIsolation = readFileSync(new URL('../supabase/migrations/0015_oauth_client_isolation.sql', import.meta.url), 'utf8');
+const oauthIsolation = readFileSync(new URL('../supabase/migrations/20261112020240_0015_oauth_client_isolation.sql', import.meta.url), 'utf8');
 for (const fragment of [
   'crashout_oauth_client',
   'custom_access_token_hook',

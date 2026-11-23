@@ -1,0 +1,11 @@
+# Deployment
+
+The existing production hub is served from https://crashout-network.pages.dev by the Cloudflare Pages project `crashout-network`, tracking GitHub `main`. The Supabase project reference is `qcmfnkuyinhfdxnuvneb`. The Cloudflare account retains its current label. No new resources or paid services are required for this release.
+
+1. Run GitHub CI against the proposed revision and review the Pages preview.
+2. Compare hosted and repository migration history. Preview the pending migrations using the existing `deploy-supabase.yml` workflow with the apply option off.
+3. Apply the additive migration and verify the catalog, grants and active integration against hosted Supabase.
+4. Deploy through the Git-connected Pages project and verify the production commit and URL.
+5. Exercise dashboard, account, directory, protected admin routes, and mobile navigation. Use a disposable account for authenticated smoke tests.
+
+The Pages build needs `VITE_SUPABASE_URL` and a browser-safe `VITE_SUPABASE_ANON_KEY`. No adapter or service-role values should be placed in a `VITE_*` setting. The existing Pages project remains the rollback path. Restore the previous frontend deployment if necessary. The schema addition can remain in place during a frontend rollback.

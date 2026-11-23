@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - run: npm install
+      - run: npm ci
       - run: npm run typecheck
       - run: npm run check:migrations
       - run: npm run build
@@ -32,4 +32,4 @@ jobs:
       - name: Test destination adapter authentication
         run: deno test --allow-env supabase/functions/_shared/adapter-auth.test.ts
       - name: Type-check destination adapter gateways
-        run: deno check supabase/functions/complete-destination-link/index.ts supabase/functions/resolve-destination-identity/index.ts
+        run: deno check supabase/functions/complete-destination-link/index.ts supabase/functions/resolve-destination-identity/index.ts supabase/functions/claim-destination-identity/index.ts

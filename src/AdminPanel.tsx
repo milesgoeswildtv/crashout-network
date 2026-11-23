@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Activity, Search, Shield, Users, Bell, Gamepad2, RefreshCw, ShoppingBag } from 'lucide-react';
+import { Activity, Search, Shield, Users, Bell, RefreshCw, ShoppingBag } from 'lucide-react';
 import { supabase } from './lib';
+import NetworkAdmin from './NetworkAdmin';
 
 type Role='player'|'moderator'|'admin'|'superadmin';
 type AdminPlayer={player_id:string;username:string;display_name:string;role:Role;created_at:string};
@@ -133,7 +134,7 @@ export default function AdminPanel({role}:{role:Role}) {
    </form>
    <div className="shop-admin-list">{shopProducts.map(p=><article key={p.id}><div><b>{p.name}</b><span>{p.game_key.toUpperCase()} / {p.sku} / {p.price} {p.currency_code}</span></div><button className={p.active?'social-muted danger':'social-action'} disabled={busy} onClick={()=>toggleShopProduct(p)}>{p.active?'DEACTIVATE':'PUBLISH'}</button></article>)}</div>
   </div>}
-  {overview&&<><div className="admin-section"><div className="settings-title"><Gamepad2/><div><b>DESTINATION REGISTRY</b><span>Current catalog state from the database.</span></div></div><div className="admin-game-list">{overview.games.map(g=><div key={g.key}><b>{g.display_name}</b><span>{g.key}</span><i>{g.status}</i></div>)}</div></div>
-  <div className="admin-section"><div className="settings-title"><Activity/><div><b>RECENT AUDIT EVENTS</b><span>Latest 25 recorded administrative and identity events.</span></div></div>{overview.recent_audit.length?<div className="audit-list">{overview.recent_audit.map(a=><div key={a.id}><b>{a.action}</b><span>{a.target_type||'event'} / {a.target_id||'—'}</span><small>{new Date(a.created_at).toLocaleString()}</small></div>)}</div>:<div className="empty-state">NO AUDIT EVENTS RECORDED YET.</div>}</div></>}
+  {(role==='admin'||role==='superadmin')&&<NetworkAdmin/>}
+  {overview&&<><div className="admin-section"><div className="settings-title"><Activity/><div><b>RECENT AUDIT EVENTS</b><span>Latest 25 recorded administrative and identity events.</span></div></div>{overview.recent_audit.length?<div className="audit-list">{overview.recent_audit.map(a=><div key={a.id}><b>{a.action}</b><span>{a.target_type||'event'} / {a.target_id||'—'}</span><small>{new Date(a.created_at).toLocaleString()}</small></div>)}</div>:<div className="empty-state">NO AUDIT EVENTS RECORDED YET.</div>}</div></>}
  </section>;
 }
