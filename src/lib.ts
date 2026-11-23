@@ -11,3 +11,5 @@ export type DestinationIntegration = {
   enabled: boolean;
   launch_url: string | null;
 };
+
+export const telegramAuthEnabled = import.meta.env.VITE_TELEGRAM_AUTH_ENABLED === 'true';

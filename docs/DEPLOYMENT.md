@@ -9,3 +9,5 @@ The existing production hub is served from https://crashout-network.pages.dev by
 5. Exercise dashboard, account, directory, protected admin routes, and mobile navigation. Use a disposable account for authenticated smoke tests.
 
 The Pages build needs `VITE_SUPABASE_URL` and a browser-safe `VITE_SUPABASE_ANON_KEY`. No adapter or service-role values should be placed in a `VITE_*` setting. The existing Pages project remains the rollback path. Restore the previous frontend deployment if necessary. The schema addition can remain in place during a frontend rollback.
+
+The hosted Auth endpoint currently accepts Discord and email. Enable `VITE_TELEGRAM_AUTH_ENABLED` after registering the hosted `custom:telegram` provider and verifying its callback. Keep the provider credentials in Supabase.
