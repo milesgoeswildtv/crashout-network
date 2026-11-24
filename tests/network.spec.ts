@@ -28,6 +28,10 @@ test('uses a test-only Network session, records a launch, and enforces administr
   await expect(page.getByText('Staff access is required.')).toBeVisible();
   await page.goto('/#destinations');
   await expect(page.locator('.destination-card h2')).toHaveText(['Guest Łist','Shyst','Pokeя','Killeя Amøng Us']);
+  const poker = page.locator('.destination-card').filter({hasText:'Pokeя'});
+  const guestList = page.locator('.destination-card').filter({hasText:'Guest Łist'});
+  await expect(poker.getByText('Sign in with CrashØut Network', {exact:true})).toBeVisible();
+  await expect(guestList.getByText('Network sign-in pending', {exact:true})).toBeVisible();
   const development = page.locator('.destination-card').filter({hasText:'Killeя Amøng Us'});
   await expect(development.getByText(/In development/)).toBeVisible();
   await expect(development.getByRole('link')).toHaveCount(0);
@@ -71,7 +75,7 @@ test('signup offers Discord and starts the provider PKCE flow', async ({ page })
     return route.fulfill({ body: 'Provider redirect fixture' });
   });
   await page.goto('/');
-  await page.getByRole('main').getByRole('button', { name: 'Create account' }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Sign up', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Join the network' });
   await expect(dialog.getByText('Telegram sign-in is pending setup.')).toBeVisible();
   await expect(dialog.locator('input')).toHaveCount(0);
