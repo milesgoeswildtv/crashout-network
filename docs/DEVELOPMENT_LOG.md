@@ -19,3 +19,6 @@
 - Built the Network and Friends feed with text posts, audience selection, reply threads, reactions, reports and audited moderation. The feed uses the existing Network login, friendships, blocks, announcements, and notification system. See [Network and Friends feed](SOCIAL_FEED.md).
 
 - Updated the Network to its four-game lineup. The directory advertises Killeя Amøng Us in development, and the Account screen points to game-led Network sign-in. See [Four-game cutover](FOUR_GAME_CUTOVER.md).
+'
+
+- 2026-11-24 — Verified the Shyst and Pokeя production gateway releases on desktop and mobile, and removed the retired Discord website secret bindings. Applied Guest Łist’s identity migration to its isolated D1 preview. The [four-game cutover record](FOUR_GAME_CUTOVER.md) tracks the remaining hosted provider and client registrations.
