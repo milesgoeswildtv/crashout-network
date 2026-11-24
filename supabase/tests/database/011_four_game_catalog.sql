@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(6);
+select plan(7);
 select results_eq(
   $$select name from public.network_destination_catalog_v1 order by sort_order$$,
   $$values ('Guest Łist'::text),('Shyst'),('Pokeя'),('Killeя Amøng Us')$$,
@@ -15,5 +15,10 @@ select ok(not exists(select 1 from public.destination_integrations
   where game_key in ('degen','mmo','rituals','realms') and enabled),'The previous destination adapters are inactive');
 select is((select count(*) from public.network_destinations where not listed),4::bigint,
   'Removing games from discovery retains their catalog rows for historical records');
+set local role anon;
+select set_config('request.jwt.claims','{"role":"anon","iss":"supabase","ref":"local-project"}',true);
+select is((select count(*) from public.network_destinations),4::bigint,
+  'Direct anonymous table queries only expose the four listed games');
+reset role;
 select * from finish();
 rollback;

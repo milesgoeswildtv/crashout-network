@@ -29,3 +29,10 @@ The hosted API rejected a direct email signup after installing the social-accoun
 ## Network and Friends feed
 
 The feed browser scenario uses distinct author, reader, and moderator sessions against an isolated Supabase stack. It verifies posting, Friends-only direct links before and after friendship, replies, generic reply notifications, reactions, reporting, and moderator removal. The database suite exercises the same permission boundary, OAuth isolation, block behavior, and report deduplication. Hosted migration `20261123200751_network_social_feed` was installed and verified with an empty feed and guest access denied. See [Network and Friends feed](SOCIAL_FEED.md).
+
+
+## Four-game catalog and website authentication
+
+Production browser checks at 1440, 390 and 320 pixels found only the four approved cards. There were three launch links and no link on Killeя Amøng Us. Hosted anonymous table access also returned exactly four rows after the catalog policy migration. On mobile, Discord reached the provider consent page and Telegram displayed its setup status.
+
+Shyst and Pokeя passed their release workflows, then hosted desktop and mobile checks verified their Network-only entry and registered OAuth handoff. Their retired website endpoints returned 404. Guest Łist passed 19 Worker and gameplay tests and eight browser scenarios. Killeя Amøng Us passed four gateway and lobby tests, a Worker dry build, and desktop and mobile sign-in gate checks with fixtures. A complete hosted identity round trip still requires a signed-in provider account. See the [release record](FOUR_GAME_CUTOVER.md).
