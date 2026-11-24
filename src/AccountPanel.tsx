@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Copy, Save, ShieldCheck, UserRound, Upload, ImageOff, Gamepad2 } from 'lucide-react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase, telegramAuthEnabled } from './lib';
-import { readDestinations, type DestinationCard } from './NetworkHub';
+import { availabilityLabels, readDestinations, type DestinationCard } from './NetworkHub';
 type Profile={player_id:string;username:string;display_name:string;avatar_url:string|null};
 export default function AccountPanel({session,profile,onProfileUpdated}:{session:Session|null;profile:Profile|null;onProfileUpdated:(p:Profile)=>void}) {
  const [username,setUsername]=useState(profile?.username||''),[displayName,setDisplayName]=useState(profile?.display_name||'');
@@ -48,7 +48,10 @@ export default function AccountPanel({session,profile,onProfileUpdated}:{session
    <div className="settings-title"><Gamepad2/><div><b>DESTINATIONS</b><span>Sign in with the Network from a game site.</span></div></div>
    {linksLoading || registryLoading ? <p role="status">Loading destinations…</p> : <div className="connection-list">{destinationRegistry.map(game=>{
     const link = gameLinks.find(item => item.game_key === game.game_key);
-    const state = link ? 'Connected' : game.integration_state === 'ready' ? 'Network sign-in' : game.launch_url ? 'Network sign-in pending' : 'In development';
+    const availability = game.availability === 'coming_soon' ? 'In development' : availabilityLabels[game.availability];
+    const state = link ? 'Connected' : game.launch_url
+      ? game.website_network_sign_in ? 'Network sign-in' : 'Network sign-in pending'
+      : availability;
     return <div className="connection-row" key={game.slug}>
      <span><b>{game.name}</b><small>{state}</small></span>
      {game.launch_url && <a className="social-action" href={game.launch_url}>Open {game.name}</a>}

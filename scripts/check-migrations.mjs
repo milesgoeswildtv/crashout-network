@@ -27,6 +27,7 @@ const migrations = [
   '20261123200751_network_social_feed.sql',
   '20261123203341_four_game_network_catalog.sql',
   '20261123205156_limit_public_destination_rows.sql',
+  '20261124041847_destination_website_sign_in.sql',
 ];
 for (const name of migrations) {
   const path = new URL('../supabase/migrations/' + name, import.meta.url);

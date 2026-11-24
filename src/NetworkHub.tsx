@@ -14,7 +14,7 @@ export type DestinationCard = {
   integration_state: 'ready' | 'adapter_required' | 'maintenance' | 'disabled' | 'unconfigured';
   availability_override: 'automatic' | 'maintenance' | 'private' | 'disabled';
   launch_url: string | null;
-  launch_mode: 'network' | 'standalone' | null;
+  website_network_sign_in: boolean;
 };
 
 export type Announcement = { id: string; title: string; body: string; published_at: string };
@@ -28,14 +28,6 @@ export const availabilityLabels: Record<DestinationCard['availability'], string>
   maintenance: 'Maintenance',
   private: 'Private',
   disabled: 'Disabled',
-};
-
-const integrationLabels: Record<DestinationCard['integration_state'], string> = {
-  ready: 'Identity adapter verified',
-  adapter_required: 'Identity adapter pending',
-  maintenance: 'Identity integration in maintenance',
-  disabled: 'Identity integration disabled',
-  unconfigured: 'Identity integration unconfigured',
 };
 
 export function readDestinations() {
@@ -152,7 +144,8 @@ export default function NetworkHub({ directory, session, profile, unreadCount, o
                   <span className="destination-status" data-available={destination.availability === 'available'}>{availabilityLabels[destination.availability]}</span>
                   <h2>{destination.name}</h2>
                   <p>{destination.description}</p>
-                  <small>{destination.launch_mode === 'standalone' ? 'Network sign-in pending' : integrationLabels[destination.integration_state]}</small>
+                  {destination.launch_url && <small>{destination.website_network_sign_in
+                    ? 'Sign in with CrashØut Network' : 'Network sign-in pending'}</small>}
                   {visit && <small>{visit.launch_count} hub {visit.launch_count === 1 ? 'launch' : 'launches'}</small>}
                   <small>Game statistics unavailable</small>
                   {openDestination(destination)}
@@ -168,7 +161,7 @@ export default function NetworkHub({ directory, session, profile, unreadCount, o
           <div className="hub-actions">
             <a className="primary" href="#destinations"><Gamepad2 size={17} /> Browse destinations</a>
             <a className="social-action" href="#feed"><Newspaper size={17} /> Open feed</a>
-            {!session && <button className="social-action" onClick={onRegister}>Create account</button>}
+            {!session && <button className="social-action" onClick={onRegister}>Sign up</button>}
           </div>
         </div>
         {session ? <article className="hub-pass">
