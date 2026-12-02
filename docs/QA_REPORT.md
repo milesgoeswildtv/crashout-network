@@ -1,5 +1,17 @@
 # QA report
 
+## 2026-12-02 visual release
+
+| Check | Result |
+|---|---|
+| Build, type checking, migration validation | Passed in CI. |
+| Database, destination adapter and authenticated browser suites | Passed in CI against an isolated Supabase stack. |
+| Production homepage and directory | Chromium passed at 1440, 390 and 320 pixels. All seven artwork layers loaded, both pages fit the viewport, mobile navigation opened the directory and the Killeя Amøng Us playtest link pointed to its live site. |
+| Motion | Desktop pointer movement shifted poster layers. The reduced-motion setting disabled the hero and poster entrance animations. |
+| Production sign-in and sign-up | The desktop and mobile dialogs displayed Discord and Telegram. Telegram’s authorization page accepted the registered callback and PKCE. The signed-in return still requires a provider account. |
+
+Cloudflare Pages reported a successful production deployment of `f31f263`. See [the visual release](https://github.com/milesgoeswildtv/crashout-network/pull/28) and [CI run](https://github.com/milesgoeswildtv/crashout-network/actions/runs/46829354369).
+
 ## 2026-11-23 release
 
 | Check | Result |
