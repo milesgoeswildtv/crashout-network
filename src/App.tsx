@@ -39,6 +39,13 @@ const nav = [
   { id: 'admin', label: 'Admin', icon: Shield },
 ] as const;
 
+const mobileNav = [
+  { id: 'home', label: 'Home', icon: LayoutDashboard },
+  { id: 'destinations', label: 'Games', icon: Gamepad2 },
+  { id: 'feed', label: 'Feed', icon: Newspaper },
+  { id: 'account', label: 'Profile', icon: UserRound },
+] as const;
+
 function currentPage(hash: string) {
   const page = hash.slice(1).split('/')[0];
   return nav.find((item) => item.id === page)?.id ?? 'home';
@@ -205,8 +212,14 @@ export default function App() {
           </span>
         </a>
         <div className="top-right">
+          {session && (
+            <a className="header-inbox" href="#notifications" aria-label="Open notification inbox">
+              <Bell size={19} aria-hidden="true" />
+              {!!unreadCount && <span>{unreadCount > 99 ? '99+' : unreadCount}</span>}
+            </a>
+          )}
           {session ? (
-            <a className="user-chip" href="#account">
+            <a className="user-chip" href="#account" aria-label="Your account">
               <span className="user-avatar">
                 {profile?.avatar_url ? <img src={profile.avatar_url} alt="" /> : <UserRound size={14} />}
               </span>
@@ -316,6 +329,16 @@ export default function App() {
           </footer>
         </main>
       </div>
+      {!menu && (
+        <nav className="mobile-navigation" aria-label="Quick navigation">
+          {mobileNav.map(item => (
+            <a key={item.id} href={'#' + item.id} aria-current={active === item.id ? 'page' : undefined}>
+              <item.icon size={19} aria-hidden="true" />
+              {item.label}
+            </a>
+          ))}
+        </nav>
+      )}
       {notice && (
         <div className="notice" role="status">
           <Radio size={17} />
