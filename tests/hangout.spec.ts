@@ -73,6 +73,7 @@ test('CrashØut FM plays audio and changes tracks', async ({ page }) => {
   await page.goto('/');
   const media = page.locator('.fm-panel audio');
   await expect(media).toHaveAttribute('src', '/audio/one.wav');
+  await page.locator('.fm-track').click();
   await media.evaluate(audio => (audio as HTMLAudioElement).play());
   await expect.poll(() => media.evaluate(audio => (audio as HTMLAudioElement).currentTime)).toBeGreaterThan(0);
   await page.getByRole('button', { name: 'Next track' }).click();

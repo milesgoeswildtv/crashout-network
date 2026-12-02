@@ -421,9 +421,7 @@ export default function App() {
         ref={dialogRef}
         className="auth-modal"
         aria-labelledby="auth-heading"
-        onClose={() => {
-          setAuthOpen(false);
-              }}
+        onClose={() => setAuthOpen(false)}
         onCancel={(e) => {
           if (busy) e.preventDefault();
         }}

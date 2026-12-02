@@ -386,6 +386,8 @@
 }
 
 @media (max-width: 530px) {
+  .top { padding-inline: clamp(8px, 3vw, 18px); }
+  .top-right { gap: clamp(4px, 2vw, 12px); }
   .hangout-showcases, .hangout-event-sections { grid-template-columns: minmax(0, 1fr); }
   .hangout-showcase { min-height: 224px; }
   .showcase-content { min-height: 139px; }
