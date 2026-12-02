@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowUpRight,
   Gamepad2,
@@ -16,6 +16,11 @@ import {
   Settings,
   LayoutDashboard,
   Newspaper,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PanelRightOpen,
+  CalendarDays,
+  Swords,
 } from 'lucide-react';
 import { supabase, telegramAuthEnabled } from './lib';
 import SocialPanel from './SocialPanel';
@@ -25,12 +30,18 @@ import AdminPanel from './AdminPanel';
 import ShopPanel from './ShopPanel';
 import ProgressPanel from './ProgressPanel';
 import NetworkHub, { type Profile } from './NetworkHub';
+import HangoutProvider from './HangoutProvider';
+import HangoutSide from './HangoutSide';
+import NetworkEvents from './NetworkEvents';
+import NetworkChallenges, { ChallengeCard, useChallenges } from './NetworkChallenges';
 import type { Session } from '@supabase/supabase-js';
 
 const nav = [
-  { id: 'home', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'destinations', label: 'Destinations', icon: Gamepad2 },
+  { id: 'home', label: 'Home', icon: LayoutDashboard },
+  { id: 'destinations', label: 'The Ø', icon: Gamepad2 },
   { id: 'feed', label: 'Feed', icon: Newspaper },
+  { id: 'events', label: 'Events', icon: CalendarDays },
+  { id: 'challenges', label: 'Challenges', icon: Swords },
   { id: 'players', label: 'Players', icon: Users },
   { id: 'rankings', label: 'Progression', icon: Trophy },
   { id: 'shop', label: 'Shop', icon: Store },
@@ -54,11 +65,48 @@ function currentPage(hash: string) {
 type AuthMode = 'signin' | 'signup';
 type AppRole = 'player' | 'moderator' | 'admin' | 'superadmin';
 
+function usePanelPreference(name: string) {
+  const key = 'crashout.panel.' + name;
+  const [collapsed, setCollapsed] = useState(() => {
+    try { return localStorage.getItem(key) === 'collapsed'; } catch { return false; }
+  });
+  function toggle() {
+    setCollapsed(!collapsed);
+    try { localStorage.setItem(key, collapsed ? 'open' : 'collapsed'); } catch { /* private browsing */ }
+  }
+  return [collapsed, toggle] as const;
+}
+
 export default function App() {
   const [hash, setHash] = useState(() => window.location.hash);
   const active = currentPage(hash);
   const postId = hash.match(/^#feed\/post\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i)?.[1] ?? null;
+  const eventId = hash.match(/^#events\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i)?.[1] ?? null;
+  const challengeTarget = hash.match(/^#challenges\/player\/([a-z0-9]{6})$/i)?.[1] ?? '';
   const [menu, setMenu] = useState(false);
+  const [leftCollapsed, toggleLeft] = usePanelPreference('left');
+  const [rightCollapsed, toggleRight] = usePanelPreference('right');
+  const [mobileHangout, setMobileHangout] = useState(false);
+  const mobileHangoutButton = useRef<HTMLButtonElement>(null);
+  function closeMobileHangout() {
+    setMobileHangout(false);
+    mobileHangoutButton.current?.focus();
+  }
+
+  useEffect(() => {
+    if (!mobileHangout) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !document.querySelector('dialog[open]')) closeMobileHangout();
+    };
+    const wide = window.matchMedia('(min-width: 1100px)');
+    const closeOnWiden = () => { if (wide.matches) setMobileHangout(false); };
+    window.addEventListener('keydown', closeOnEscape);
+    wide.addEventListener('change', closeOnWiden);
+    return () => {
+      window.removeEventListener('keydown', closeOnEscape);
+      wide.removeEventListener('change', closeOnWiden);
+    };
+  }, [mobileHangout]);
   const [notice, setNotice] = useState('');
   const [session, setSession] = useState<Session | null>(null);
   const [identity, setIdentity] = useState<{ userId: string; profile: Profile | null; role: AppRole }>();
@@ -78,7 +126,8 @@ export default function App() {
     const onNavigate = () => {
       setHash(window.location.hash);
       setMenu(false);
-      window.scrollTo(0, 0);
+      setMobileHangout(false);
+      if (!window.location.hash.startsWith('#home/news/')) window.scrollTo(0, 0);
     };
     window.addEventListener('hashchange', onNavigate);
     return () => window.removeEventListener('hashchange', onNavigate);
@@ -203,6 +252,7 @@ export default function App() {
     }
   }
   return (
+    <HangoutProvider userId={userId} onSignIn={() => openAuth('signin')}>
     <div className="shell">
       <header className="top">
         <a className="brand" href="#home" onClick={() => setMenu(false)}>
@@ -230,9 +280,14 @@ export default function App() {
               Sign in
             </button>
           )}
+          <button ref={mobileHangoutButton} className="hangout-icon hangout-mobile-toggle"
+            onClick={() => { setMenu(false); setMobileHangout(value => !value); }}
+            aria-label="Open hangout panel" aria-expanded={mobileHangout} aria-controls="hangout-side">
+            <PanelRightOpen size={21} />
+          </button>
           <button
             className="menu-btn"
-            onClick={() => setMenu(!menu)}
+            onClick={() => { setMobileHangout(false); setMenu(!menu); }}
             aria-label={menu ? 'Close navigation' : 'Open navigation'}
             aria-expanded={menu}
             aria-controls="network-navigation"
@@ -241,21 +296,30 @@ export default function App() {
           </button>
         </div>
       </header>
-      <div className="layout">
+      <div className="layout hangout-layout" data-left-collapsed={leftCollapsed} data-right-collapsed={rightCollapsed}>
+        {mobileHangout && <button className="hangout-backdrop" aria-label="Close hangout panel background" tabIndex={-1} onClick={closeMobileHangout} />}
         <aside className={menu ? 'sidebar open' : 'sidebar'} id="network-navigation">
-          <nav aria-label="Network">
+          <div className="hangout-nav-top">
+            <button className="hangout-icon" onClick={toggleLeft} aria-expanded={!leftCollapsed}
+              aria-controls="network-side-links" aria-label={leftCollapsed ? 'Expand left panel' : 'Minimize left panel'}>
+              {leftCollapsed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}
+            </button>
+          </div>
+          <nav aria-label="Network" id="network-side-links">
             {nav
-              .filter((item) => item.id !== 'admin' || staff)
+              .filter(item => (item.id !== 'admin' || staff) && (item.id !== 'challenges' || !!session))
               .map((item) => (
                 <a
                   key={item.id}
                   href={'#' + item.id}
                   onClick={() => setMenu(false)}
                   aria-current={active === item.id ? 'page' : undefined}
+                  aria-label={item.label}
+                  title={leftCollapsed ? item.label : undefined}
                   className={'nav-item ' + (active === item.id ? 'selected' : '')}
                 >
                   <item.icon size={17} aria-hidden="true" />
-                  {item.label}
+                  <span className="nav-label">{item.label}</span>
                   {item.id === 'notifications' && !!unreadCount && (
                     <span className="nav-unread">{unreadCount > 99 ? '99+' : unreadCount}</span>
                   )}
@@ -275,7 +339,9 @@ export default function App() {
             )}
           </div>
         </aside>
-        <main id="main-content">
+        <HangoutMain active={active} userId={userId} unreadCount={unreadCount} challengeTarget={challengeTarget}
+          rightCollapsed={rightCollapsed} mobileHangout={mobileHangout} toggleRight={toggleRight}
+          closeMobileHangout={closeMobileHangout}>
           {active === 'home' || active === 'destinations' ? (
             <NetworkHub
               key={userId ?? 'guest'}
@@ -283,9 +349,12 @@ export default function App() {
               session={session}
               profile={profile}
               unreadCount={unreadCount}
+              announcementId={hash.startsWith('#home/news/') ? hash.slice('#home/news/'.length) : null}
               onRegister={() => openAuth('signup')}
             />
-          ) : active === 'feed' ? (
+          ) : active === 'events' ? (
+            <NetworkEvents key={(eventId ?? 'calendar') + (userId ?? 'guest')} id={eventId} />
+          ) : active === 'challenges' ? null : active === 'feed' ? (
             <FeedPanel key={userId ?? 'guest'} signedIn={!!session} profile={profile}
               postId={postId} onSignIn={() => openAuth('signin')} />
           ) : active === 'players' || active === 'notifications' ? (
@@ -327,7 +396,7 @@ export default function App() {
             </div>
             <span>© 2026 CRASHØUT NETWORK</span>
           </footer>
-        </main>
+        </HangoutMain>
       </div>
       {!menu && (
         <nav className="mobile-navigation" aria-label="Quick navigation">
@@ -352,9 +421,7 @@ export default function App() {
         ref={dialogRef}
         className="auth-modal"
         aria-labelledby="auth-heading"
-        onClose={() => {
-          setAuthOpen(false);
-              }}
+        onClose={() => setAuthOpen(false)}
         onCancel={(e) => {
           if (busy) e.preventDefault();
         }}
@@ -378,5 +445,28 @@ export default function App() {
         {authError && <div className="auth-error" role="alert">{authError}</div>}
       </dialog>
     </div>
+    </HangoutProvider>
   );
+}
+
+
+function HangoutMain({ active, userId, unreadCount, challengeTarget, rightCollapsed, mobileHangout, toggleRight,
+  closeMobileHangout, children }: {
+  active: string; userId?: string; unreadCount: number | null; challengeTarget: string;
+  rightCollapsed: boolean; mobileHangout: boolean; toggleRight: () => void;
+  closeMobileHangout: () => void; children: ReactNode;
+}) {
+  const challenges = useChallenges(userId, unreadCount);
+  const pending = challenges.items?.filter(item => item.incoming && item.status === 'pending') ?? [];
+  return <>
+    <main className="hangout-main" id="main-content">
+      {active === 'home' && pending[0] && <div className="challenge-alert" aria-live="polite">
+        <ChallengeCard key={pending[0].id} item={pending[0]} reload={challenges.reload} />
+      </div>}
+      {active === 'challenges' && <NetworkChallenges key={challengeTarget + (userId ?? '')} data={challenges} target={challengeTarget} />}
+      {children}
+    </main>
+    <HangoutSide collapsed={rightCollapsed} mobileOpen={mobileHangout} onToggle={toggleRight}
+      onCloseMobile={closeMobileHangout} pending={pending.length} />
+  </>;
 }

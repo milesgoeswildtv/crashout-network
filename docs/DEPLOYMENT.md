@@ -17,3 +17,5 @@ The 2026-11-23 release applied `20261123034100_network_hub`, `20261123034515_sup
 The application release at `6b450d8` was verified on the established production Pages URL. Browser QA covered the public dashboard, directory, responsive navigation, and the SHYST handoff. The connected Supabase project recorded all three release migrations.
 
 The 2026-12-02 visual release `f31f263` went live through the same Git-connected Pages project. It consists of frontend code and static artwork. The Pages rollback points to the previous application release. See the [visual release QA](QA_REPORT.md#2026-12-02-visual-release).
+
+The Network hangout adds Supabase migration `20261202170031_network_hangout`, including a private clip bucket. Apply it before deploying the frontend. The production project records that migration. The previous Pages build can still run with these additive database changes. See [Network hangout QA](QA_REPORT.md#network-hangout-release).

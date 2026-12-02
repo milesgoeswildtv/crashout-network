@@ -62,13 +62,13 @@ test('uses a test-only Network session, records a launch, and enforces administr
   await page.getByRole('button', { name: 'Publish announcement' }).click();
   await expect(page.getByRole('button', { name: `Withdraw ${title}` })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
-  await expect(page.getByRole('heading', { name: title })).toBeVisible();
+  await page.getByRole('link', { name: 'Home', exact: true }).click();
+  await expect(page.locator('.hub-news').getByRole('heading', { name: title })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Enter Shyst' })).toHaveCount(0);
   await page.getByRole('link', { name: 'Admin', exact: true }).click();
   await page.getByRole('button', { name: `Withdraw ${title}` }).click();
   await expect(page.getByText('Announcement withdrawn.')).toBeVisible();
-  await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
+  await page.getByRole('link', { name: 'Home', exact: true }).click();
   await expect(page.getByText('No announcements yet.')).toBeVisible();
 });
 

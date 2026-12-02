@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Flag } from 'lucide-react';
-import { feedRequest } from './FeedPanel';
+import { feedRequest } from './hangout';
 
 type Report = { id: string; reason: string; details: string; created_at: string; author: string; body: string; kind: string };
 
