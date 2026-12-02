@@ -19,7 +19,7 @@
   align-items: end;
   justify-content: space-between;
   gap: 20px;
-  min-height: clamp(400px, 35vw, 530px);
+  min-height: clamp(385px, 30vw, 475px);
   overflow: hidden;
   padding: clamp(25px, 4.1vw, 60px);
   border: 1px solid #55513f;
@@ -160,7 +160,9 @@
 
 .hub-signup {
   padding: 0 9px;
+  border: 1px solid #e8d6a54f;
   color: #f7f2e6;
+  background: #181511d9;
   font-size: .9rem;
   text-underline-offset: 4px;
 }
@@ -296,7 +298,7 @@
   background: var(--wall);
   box-shadow: 0 8px 26px #0006;
   transition: border-color 170ms ease, transform 220ms ease, box-shadow 220ms ease;
-  animation: entrance 480ms ease-out both;
+  animation: entrance 480ms ease-out backwards;
 }
 
 .destination-card:nth-child(2) { animation-delay: 45ms; }
@@ -427,7 +429,7 @@
 
 .destination-status {
   position: absolute;
-  top: 14px;
+  bottom: 14px;
   left: 14px;
   max-width: calc(100% - 28px);
   padding: 5px 7px;
@@ -494,6 +496,14 @@
   color: var(--acid);
   font-size: .9rem;
   text-align: left;
+}
+
+.network-hub a:focus-visible,
+.network-hub button:focus-visible,
+.network-hub select:focus-visible,
+.mobile-navigation a:focus-visible {
+  outline: 2px solid var(--acid);
+  outline-offset: 3px;
 }
 
 .hub-link:hover {
@@ -752,7 +762,7 @@
   }
 
   .compact-cards .destination-status {
-    top: 9px;
+    bottom: 9px;
     left: 8px;
     max-width: calc(100% - 16px);
     font-size: .72rem;
@@ -760,6 +770,12 @@
 
   .home-section-heading {
     margin-top: 25px;
+  }
+
+  .hub-actions .hub-button,
+  .hub-actions .hub-signup {
+    padding-inline: 9px;
+    font-size: .84rem;
   }
 
   .hub-activity {

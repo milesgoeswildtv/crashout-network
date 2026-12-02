@@ -65,7 +65,7 @@
 .oauth-consent-safe{border-top:1px solid #34342f;padding-top:16px;margin-top:28px;color:#85857b;font-size:10px;letter-spacing:.08em}
 @media(max-width:480px){.oauth-consent-page{padding:12px}.oauth-consent-card{padding:24px 20px}.oauth-consent-brand{margin-bottom:28px}.oauth-consent-actions{grid-template-columns:1fr}.oauth-deny{min-height:44px}}
 
-.nav-item { text-decoration: none; text-transform: uppercase; }
+.nav-item { color: #aaa79d; text-decoration: none; text-transform: uppercase; font-size: 11px; }
 .user-chip { text-decoration: none; }
 .auth-modal:not([open]) { display: none; }
 .auth-modal[open] { color: #eeeae2; position: fixed; inset: 0; width: min(480px, calc(100% - 24px)); max-height: calc(100dvh - 24px); margin: auto; overflow: auto; }
