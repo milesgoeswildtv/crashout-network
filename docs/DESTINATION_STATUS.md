@@ -16,7 +16,7 @@
 
 ## Current public catalog
 
-The public catalog lists Guest Łist, Shyst, Pokeя and Killeя Amøng Us. Killeя Amøng Us is in development with no launch URL. The registry controls Network-side identity adapter readiness, while the catalog also supports direct links to available destination websites.
+The public catalog lists Guest Łist, Shyst, Pokeя and Killeя Amøng Us. Killeя Amøng Us links to its in-development playtest. Its Worker uses the Network for hosted sign-in. The registry controls Network-side identity adapter readiness, while the catalog also supports direct links to available destination websites.
 
 The game websites initiate their own CrashØut Network OAuth flows. The public Account screen lists the available games and points players to those entry screens. See the [four-game cutover record](FOUR_GAME_CUTOVER.md) for release evidence and pending credential setup.
 
