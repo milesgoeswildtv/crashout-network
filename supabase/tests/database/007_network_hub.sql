@@ -10,19 +10,20 @@ update public.user_roles set role='admin' where user_id='77777777-0000-4000-8000
 update public.user_roles set role='moderator' where user_id='77777777-0000-4000-8000-000000000003';
 update public.destination_integrations set enabled=true, integration_state='ready', launch_url='https://arcade.example.test/'
 where game_key='shyst';
+update public.network_destinations set availability_override='private' where slug='killer-among-us';
 
 set local role anon;
 select set_config('request.jwt.claims','{"role":"anon","iss":"supabase","ref":"local-project"}',true);
 select is((select availability from public.network_destination_catalog_v1 where slug='guest-list'),'available','Guest Łist is available through its standalone URL');
 select is((select launch_url from public.network_destination_catalog_v1 where slug='shyst'),'https://arcade.example.test/','Verified destination is discoverable on the public catalog');
-select ok((select launch_url is null from public.network_destination_catalog_v1 where slug='killer-among-us'),'In-development destination has no public launch URL');
+select ok((select launch_url is null from public.network_destination_catalog_v1 where slug='killer-among-us'),'A private playtest has no public launch URL');
 select ok(not has_function_privilege('anon','public.launch_network_destination_v1(text)','EXECUTE'),'Guests cannot record private activity');
 
 set local role authenticated;
 select set_config('request.jwt.claims','{"role":"authenticated","aud":"authenticated","sub":"77777777-0000-4000-8000-000000000001"}',true);
 select throws_ok($$select public.admin_publish_announcement_v1('Test','body')$$,'42501','Administrator access required','Player cannot publish announcements');
 select throws_ok($$select public.admin_set_destination_availability_v1('shyst','private')$$,'42501','Administrator access required','Player cannot change availability');
-select throws_ok($$select public.launch_network_destination_v1('killer-among-us')$$,'P0002','This destination is currently unavailable','In-development launches fail closed');
+select throws_ok($$select public.launch_network_destination_v1('killer-among-us')$$,'P0002','This destination is currently unavailable','Private playtest launches fail closed');
 select is(public.launch_network_destination_v1('shyst'),'https://arcade.example.test/','Authenticated launch returns the verified URL');
 select lives_ok($$select public.launch_network_destination_v1('shyst')$$,'Repeat launch updates the same destination history entry');
 select is((select launch_count from public.network_destination_visits where slug='shyst'),2::bigint,'Player sees their own recorded launches');

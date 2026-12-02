@@ -28,6 +28,7 @@ const migrations = [
   '20261123203341_four_game_network_catalog.sql',
   '20261123205156_limit_public_destination_rows.sql',
   '20261124041847_destination_website_sign_in.sql',
+  '20261202062649_enable_killer_among_us_playtest_launch.sql',
 ];
 for (const name of migrations) {
   const path = new URL('../supabase/migrations/' + name, import.meta.url);
