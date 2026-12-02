@@ -23,6 +23,8 @@ test('uses a test-only Network session, records a launch, and enforces administr
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Network QA' })).toBeVisible();
   await expect(page.locator('.hub-player-id')).toHaveText(/PLAYER ID\s+[A-Z0-9]{6}/);
+  await expect(page.getByRole('navigation', { name: 'Quick navigation' })).toBeVisible();
+  await expect(page.locator('.compact-cards h3')).toHaveText(['Guest Łist','Shyst','Pokeя','Killeя Amøng Us']);
 
   await page.goto('/#admin');
   await expect(page.getByText('Staff access is required.')).toBeVisible();
@@ -44,6 +46,7 @@ test('uses a test-only Network session, records a launch, and enforces administr
   await page.goto('/');
   await expect(page.locator('.hub-stats dd').first()).toHaveText('1');
   await expect(page.getByText('Recently visited')).toBeVisible();
+  await expect(page.locator('.hub-resume')).toContainText('Shyst');
 
   const { error: roleError } = await service.from('user_roles').update({ role: 'admin' }).eq('user_id', userId);
   expect(roleError).toBeNull();
@@ -66,7 +69,7 @@ test('uses a test-only Network session, records a launch, and enforces administr
   await page.getByRole('button', { name: `Withdraw ${title}` }).click();
   await expect(page.getByText('Announcement withdrawn.')).toBeVisible();
   await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
-  await expect(page.getByText('No announcements have been published.')).toBeVisible();
+  await expect(page.getByText('No announcements yet.')).toBeVisible();
 });
 
 test('signup offers Discord and starts the provider PKCE flow', async ({ page }) => {
