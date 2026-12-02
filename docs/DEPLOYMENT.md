@@ -18,4 +18,4 @@ The application release at `6b450d8` was verified on the established production 
 
 The 2026-12-02 visual release `f31f263` went live through the same Git-connected Pages project. It consists of frontend code and static artwork. The Pages rollback points to the previous application release. See the [visual release QA](QA_REPORT.md#2026-12-02-visual-release).
 
-The Network hangout adds Supabase migration `20261202170031_network_hangout`, including a private clip bucket. Apply it before deploying the frontend. The production project records that migration. The previous Pages build can still run with these additive database changes. See [Network hangout QA](QA_REPORT.md#network-hangout-release).
+The Network hangout adds Supabase migration `20261202170031_network_hangout`, including a private clip bucket. Apply it before deploying the frontend. The production project records that migration. Cloudflare Pages served application revision `3309899`, which was verified at the public production URL. The previous Pages build can still run with these additive database changes. See [Network hangout QA](QA_REPORT.md#network-hangout-release).
