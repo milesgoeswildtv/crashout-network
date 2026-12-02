@@ -95,7 +95,7 @@ function QuickFeed({ visible }: { visible: boolean }) {
 export default function HangoutSide({ collapsed, mobileOpen, onToggle, onCloseMobile, pending }: {
   collapsed: boolean; mobileOpen: boolean; onToggle: () => void; onCloseMobile: () => void; pending: number;
 }) {
-  const { signedIn } = useHangout();
+  const { signedIn, userId } = useHangout();
   const close = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (mobileOpen) close.current?.focus();
@@ -110,7 +110,10 @@ export default function HangoutSide({ collapsed, mobileOpen, onToggle, onCloseMo
     if (!event.shiftKey && event.target === last && first) { event.preventDefault(); first.focus(); }
   }
   return <aside id="hangout-side" className="hangout-side" aria-label="What’s happening at CrashØut" data-mobile-open={mobileOpen}
-    role={mobileOpen ? 'dialog' : undefined} aria-modal={mobileOpen || undefined} onKeyDown={containFocus}>
+    role={mobileOpen ? 'dialog' : undefined} aria-modal={mobileOpen || undefined} onKeyDown={containFocus}
+    onClick={event => {
+      if (mobileOpen && event.target instanceof Element && event.target.closest('a[href^="#"]')) onCloseMobile();
+    }}>
     <header className="hangout-side-header">
       {(!collapsed || mobileOpen) && <span>The hangout</span>}
       <button className="hangout-icon hangout-side-toggle" onClick={onToggle} aria-expanded={!collapsed}
@@ -121,7 +124,7 @@ export default function HangoutSide({ collapsed, mobileOpen, onToggle, onCloseMo
     </header>
     <div className="hangout-side-body" id="hangout-side-content" data-collapsed={collapsed}>
       <EventPreview />
-      <QuickFeed key={signedIn ? 'member' : 'guest'} visible={!collapsed || mobileOpen} />
+      <QuickFeed key={userId ?? 'guest'} visible={!collapsed || mobileOpen} />
       {signedIn && <a className="hangout-action side-challenges" href="#challenges">
         <Swords size={17} /> Challenges {pending > 0 && <span>{pending}</span>}
       </a>}

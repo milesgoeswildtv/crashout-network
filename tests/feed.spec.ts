@@ -47,7 +47,7 @@ test('players publish, reply, react and report while moderators can remove conte
 
   await visitor.goto('/' + publicLink);
   await visitor.getByRole('button', { name: 'React', exact: true }).click();
-  await expect(visitor.getByRole('button', { name: 'Remove reaction' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(visitor.getByRole('main').getByRole('button', { name: 'Remove reaction' })).toHaveAttribute('aria-pressed', 'true');
   await visitor.getByRole('button', { name: 'Report', exact: true }).click();
   await visitor.getByLabel('Details (optional)').fill('Browser moderation test');
   await visitor.getByRole('button', { name: 'Send report', exact: true }).click();

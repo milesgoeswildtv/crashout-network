@@ -18,13 +18,12 @@ alter table public.network_events enable row level security;
 revoke all on public.network_events from public, anon, authenticated;
 grant select on public.network_events to anon, authenticated;
 grant insert, update on public.network_events to authenticated;
-create policy network_events_read on public.network_events for select to anon, authenticated
-  using (public.data_api_token_audience_allowed());
-create policy network_events_create on public.network_events for insert to authenticated
-  with check (public.data_api_token_audience_allowed() and (select public.is_admin()));
+create policy oauth_id_token_audience_guard on public.network_events as restrictive for all to anon, authenticated
+  using (public.data_api_token_audience_allowed()) with check (public.data_api_token_audience_allowed());
+create policy network_events_read on public.network_events for select to anon, authenticated using (true);
+create policy network_events_create on public.network_events for insert to authenticated with check ((select public.is_admin()));
 create policy network_events_update on public.network_events for update to authenticated
-  using (public.data_api_token_audience_allowed() and (select public.is_admin()))
-  with check (public.data_api_token_audience_allowed() and (select public.is_admin()));
+  using ((select public.is_admin())) with check ((select public.is_admin()));
 
 create table public.network_event_rsvps (
   user_id uuid not null default auth.uid() references public.profiles(id) on delete cascade,
@@ -38,9 +37,10 @@ alter table public.network_event_rsvps enable row level security;
 revoke all on public.network_event_rsvps from public, anon, authenticated;
 grant select, delete on public.network_event_rsvps to authenticated;
 grant insert (event_id) on public.network_event_rsvps to authenticated;
+create policy oauth_id_token_audience_guard on public.network_event_rsvps as restrictive for all to anon, authenticated
+  using (public.data_api_token_audience_allowed()) with check (public.data_api_token_audience_allowed());
 create policy rsvp_owner on public.network_event_rsvps as restrictive for all to authenticated
-  using (user_id = (select auth.uid()) and public.data_api_token_audience_allowed())
-  with check (user_id = (select auth.uid()) and public.data_api_token_audience_allowed());
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 create policy rsvp_read on public.network_event_rsvps for select to authenticated using (true);
 create policy rsvp_leave on public.network_event_rsvps for delete to authenticated using (true);
 create policy rsvp_accept on public.network_event_rsvps for insert to authenticated with check (
@@ -133,9 +133,10 @@ create table public.network_royalty_preferences (
 alter table public.network_royalty_preferences enable row level security;
 revoke all on public.network_royalty_preferences from public, anon, authenticated;
 grant select, insert, update on public.network_royalty_preferences to authenticated;
+create policy oauth_id_token_audience_guard on public.network_royalty_preferences as restrictive for all to anon, authenticated
+  using (public.data_api_token_audience_allowed()) with check (public.data_api_token_audience_allowed());
 create policy royalty_preferences_owner on public.network_royalty_preferences for all to authenticated
-  using (user_id = (select auth.uid()) and public.data_api_token_audience_allowed())
-  with check (user_id = (select auth.uid()) and public.data_api_token_audience_allowed());
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 
 -- The same daily window applies to every viewer. Private posts are excluded from discovery.
 create index network_feed_daily_clips on network_feed.entries(created_at desc,id)

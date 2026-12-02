@@ -89,6 +89,7 @@ export const HangoutContext = createContext<{
   feedRevision: number;
   refreshFeed: () => void;
   now: number;
+  userId?: string;
   signedIn: boolean;
   onSignIn: () => void;
 } | null>(null);

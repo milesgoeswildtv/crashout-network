@@ -83,6 +83,6 @@ export default function HangoutProvider({ userId, onSignIn, children }: {
   return <HangoutContext.Provider value={{
     upcoming, past, accepted: new Set(items.map(item => item.id)), itinerary: items, eventError,
     feedRevision, refreshFeed: () => setFeedRevision(value => value + 1),
-    rsvpError: userId ? rsvpError : '', refresh, now, revision, setRsvp, signedIn: !!userId, onSignIn,
+    rsvpError: userId ? rsvpError : '', refresh, now, revision, setRsvp, userId, signedIn: !!userId, onSignIn,
   }}>{children}</HangoutContext.Provider>;
 }
