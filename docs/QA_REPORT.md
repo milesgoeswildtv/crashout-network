@@ -24,7 +24,7 @@ The database suite exercises the exact account pair, expiry, maintenance, disabl
 
 ## Social authentication and Guest Łist
 
-The hosted API rejected a direct email signup after installing the social-account migration. The running directory reports Guest Łist as available through standalone access. Discord's authorization start is live. Telegram's hosted provider is pending setup. The new Guest Łist Worker exchange passed signed-token fixture tests and a Worker dry build. Hosted Guest Łist SSO is pending its OAuth client and Worker release. See [Social authentication cutover](SOCIAL_AUTH_CUTOVER.md).
+The hosted API rejected a direct email signup after installing the social-account migration. The running directory reports Guest Łist as available through standalone access. Discord's authorization start is live. Telegram’s hosted provider was activated on 2026-12-02. Production verification reached its authorization screen with the exact registered callback. The authenticated return still needs a Telegram account. The new Guest Łist Worker exchange passed signed-token fixture tests and a Worker dry build. Hosted Guest Łist SSO is pending its OAuth client and Worker release. See [Social authentication cutover](SOCIAL_AUTH_CUTOVER.md).
 
 ## Network and Friends feed
 
