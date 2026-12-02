@@ -6,11 +6,12 @@
 |---|---|
 | TypeScript, migration structure, Vite production build | Passed. |
 | Database and authorization | Applied the complete migration history and passed 183 pgTAP assertions on isolated PostgreSQL with Supabase identity and Storage schemas. Checks cover private RSVPs, clip access, challenge responses, and OAuth audience isolation. |
-| Cloudflare Pages preview | Verified the four-game lineup, both collapsible panels, the itinerary overlay footprint, and FM’s empty-station state. Checked 1440, 1100, 390, and 320 pixel viewports. Verified reduced motion at 320 pixels. |
+| Cloudflare Pages preview and production | Verified the four-game lineup, both collapsible panels, the itinerary overlay footprint, and FM’s empty-station state. Checked 1440, 1100, 390, and 320 pixel viewports. Verified reduced motion at 320 pixels. |
 | CrashØut FM | Browser playback, track switching, pause, and uninterrupted playback through panel and page changes passed with two test tracks. The shipped playlist remains empty. |
+| Signed-in browser fixtures | Passed event RSVP and withdrawal, feed reaction and reply, thread navigation, challenge acceptance, clip posting and playback. |
 | Hosted Supabase | Applied and verified migration `20261202170031`. Verified that the clip bucket is private. |
 
-See the [Network hangout](NETWORK_HANGOUT.md) for the event, clip, challenge, and radio workflows. The new signed-in browser scenarios require the isolated Auth and Storage services.
+See the [Network hangout](NETWORK_HANGOUT.md) for the event, clip, challenge, and radio workflows. Cloudflare Pages deployed and served application revision `3309899`. The public sign-up dialog offered Discord and Telegram. GitHub Actions did not start the full browser suite. Member actions were checked with browser fixtures and isolated PostgreSQL, and a full signed-in production walkthrough is pending.
 
 ## 2026-12-02 visual release
 
