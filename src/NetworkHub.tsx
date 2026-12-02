@@ -1,8 +1,9 @@
 import { useEffect, useState, type MouseEvent } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { Bell, Gamepad2, Newspaper, Play, SlidersHorizontal, UserRound } from 'lucide-react';
+import { Bell, SlidersHorizontal, UserRound } from 'lucide-react';
 import { supabase } from './lib';
-import { DestinationPoster, headquartersArt, resetDepth, trackDepth } from './DestinationPoster';
+import { DestinationPoster, resetDepth, trackDepth } from './DestinationPoster';
+import HangoutHome from './HangoutHome';
 
 export type DestinationCard = {
   slug: string;
@@ -39,11 +40,12 @@ export function readAnnouncements(limit = 10) {
   return supabase?.from('network_announcements').select('id,title,body,published_at').order('published_at', { ascending: false }).limit(limit);
 }
 
-export default function NetworkHub({ directory, session, profile, unreadCount, onRegister }: {
+export default function NetworkHub({ directory, session, profile, unreadCount, announcementId, onRegister }: {
   directory: boolean;
   session: Session | null;
   profile: Profile | null;
   unreadCount: number | null;
+  announcementId: string | null;
   onRegister: () => void;
 }) {
   const [hub, setHub] = useState<HubData | null>(null);
@@ -117,9 +119,14 @@ export default function NetworkHub({ directory, session, profile, unreadCount, o
 
   const destinations = hub?.destinations;
   const news = hub?.announcements;
+  useEffect(() => {
+    if (!announcementId || !news) return;
+    const item = document.getElementById('network-news-' + announcementId);
+    item?.focus({ preventScroll: true });
+    item?.scrollIntoView({ block: 'center' });
+  }, [announcementId, news]);
   const shown = destinations?.filter(destination => filter === 'all' || destination.availability === filter);
   const continueGame = visits?.map(visit => destinations?.find(game => game.slug === visit.slug && game.launch_url)).find(Boolean);
-  const featuredGame = destinations?.find(game => game.slug === 'killer-among-us' && game.launch_url);
   const refresh = () => setReload(value => value + 1);
 
   function games(cards: DestinationCard[] | null | undefined, compact: boolean) {
@@ -174,43 +181,17 @@ export default function NetworkHub({ directory, session, profile, unreadCount, o
         </section>
       ) : (
         <div className="hub-home">
-          <section className="hub-hero" onPointerMove={trackDepth} onPointerLeave={resetDepth}>
-            <div className="hero-art" aria-hidden="true">
-              <img src={headquartersArt} alt="" fetchPriority="high" width="1600" height="900" />
-            </div>
-            <div className="hero-ink" aria-hidden="true" />
-            <div className="hero-frame" aria-hidden="true" />
-            <div className="hub-hero-copy">
-              <h1>{session ? <>Player<br />dashboard<span>.</span></> : <>CRASHØUT<br />Network<span>.</span></>}</h1>
-              {continueGame ? (
-                <div className="hub-resume">
-                  <span>Continue playing</span>
-                  <strong>{continueGame.name}</strong>
-                  {openDestination(continueGame, 'hub-button solid', 'Resume')}
-                </div>
-              ) : <p>Find a game, meet other players, and see what’s happening across the Network.</p>}
-              <div className="hub-actions">
-                <a className={continueGame ? 'hub-button' : 'hub-button solid'} href="#destinations">
-                  <Gamepad2 size={18} aria-hidden="true" /> Browse games
-                </a>
-                <a className="hub-button" href="#feed"><Newspaper size={17} aria-hidden="true" /> Open feed</a>
-                {!session && <button className="hub-signup" onClick={onRegister}>Sign up</button>}
-              </div>
-            </div>
-            {featuredGame && (
-              <div className="hero-feature">
-                <div><span>Featured playtest</span><h2>{featuredGame.name}</h2></div>
-                <Play size={19} aria-hidden="true" />
-                {openDestination(featuredGame, 'hero-feature-link', 'Join playtest')}
-              </div>
-            )}
-          </section>
+          <HangoutHome news={news} onRegister={onRegister} />
 
           <section className="home-games" aria-labelledby="home-games-heading">
             <div className="home-section-heading">
-              <h2 id="home-games-heading">The games<span>.</span></h2>
+              <h2 id="home-games-heading">The Ø<span>.</span></h2>
               <a className="hub-link" href="#destinations">View directory</a>
             </div>
+            {continueGame && <div className="hub-resume">
+              <span>Continue playing</span><strong>{continueGame.name}</strong>
+              {openDestination(continueGame, 'hub-button solid', 'Resume')}
+            </div>}
             {games(destinations?.filter(game => game.availability === 'available'), true)}
           </section>
 
@@ -253,7 +234,7 @@ export default function NetworkHub({ directory, session, profile, unreadCount, o
             <section className="hub-module">
               <h2>Network announcements</h2>
               {!hub ? <p role="status">Loading announcements…</p> : !news ? <p>Announcements are unavailable.</p> :
-                news.length ? <ul className="hub-news">{news.map(item => <li key={item.id}>
+                news.length ? <ul className="hub-news">{news.map(item => <li key={item.id} id={'network-news-' + item.id} tabIndex={-1}>
                   <time dateTime={item.published_at}>{new Date(item.published_at).toLocaleDateString()}</time>
                   <h3>{item.title}</h3><p>{item.body}</p>
                 </li>)}</ul> : <p>No announcements yet.</p>}

@@ -2,6 +2,8 @@
 
 ## 2026-12-02
 
+- Built the event-led [Network hangout](NETWORK_HANGOUT.md) with My Lock-In’s, the condensed feed, a daily clip spotlight, game challenges, and CrashØut FM.
+
 - Rebuilt the homepage and game directory around artwork from Guest Łist, Shyst, Pokeя and Killeя Amøng Us. Added layered motion with reduced-motion support, bottom navigation on mobile and a resume action driven by recorded launches. See the [artwork inventory](VISUAL_ASSET_INVENTORY.md).
 - Merged and verified the visual release `f31f263` on Cloudflare Pages. See the [QA report](QA_REPORT.md) for CI and production browser results.
 

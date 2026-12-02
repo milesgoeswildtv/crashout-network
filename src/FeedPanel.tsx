@@ -1,39 +1,15 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowLeft, Heart, Link2, MessageCircle, Radio, UserRound } from 'lucide-react';
-import { supabase } from './lib';
 import { readAnnouncements, type Announcement, type Profile } from './NetworkHub';
 
+import { feedRequest, feedThread, requestError, useHangout, type FeedEntry, type FeedPage } from './hangout';
+import NetworkClip, { clipLimit, publishClip } from './NetworkClip';
+import { EventSections } from './NetworkEvents';
+
 type Audience = 'network' | 'friends';
-type FeedEntry = {
-  id: string;
-  body: string;
-  audience: Audience | null;
-  created_at: string;
-  edited_at: string | null;
-  mine: boolean;
-  author: { username: string; name: string; avatar: string | null };
-  reaction_count: number;
-  reply_count: number;
-  reacted: boolean;
-};
-type FeedPage = { items: FeedEntry[]; post: FeedEntry | null; has_more: boolean };
 type ReportReason = 'spam' | 'harassment' | 'other';
 
 const audiences = { network: 'Network', friends: 'Friends only' };
-
-export async function feedRequest<T>(name: string, args?: Record<string, unknown>): Promise<T> {
-  if (!supabase) throw new Error('The Network feed is unavailable.');
-  const { data, error } = await supabase.rpc(name, args);
-  if (error) {
-    if (error.code === '23514') throw new Error('Check the text length and try again.');
-    throw new Error(error.message);
-  }
-  return data as T;
-}
-
-function errorMessage(cause: unknown) {
-  return cause instanceof Error ? cause.message : 'The request failed. Try again.';
-}
 
 function Avatar({ name, src }: { name?: string; src?: string | null }) {
   return (
@@ -44,9 +20,10 @@ function Avatar({ name, src }: { name?: string; src?: string | null }) {
 }
 
 function Composer({ reply, profile, onPublish }: {
-  reply: boolean; profile: Profile | null; onPublish: (body: string, audience: Audience) => Promise<void>;
+  reply: boolean; profile: Profile | null; onPublish: (body: string, audience: Audience, clip?: File) => Promise<void>;
 }) {
   const [body, setBody] = useState('');
+  const [clip, setClip] = useState<File>();
   const [audience, setAudience] = useState<Audience>('network');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -58,10 +35,16 @@ function Composer({ reply, profile, onPublish }: {
     setBusy(true);
     setError('');
     try {
-      await onPublish(body.trim(), audience);
+      const form = event.currentTarget as HTMLFormElement;
+      if (clip && (!clip.size || clip.size > clipLimit || !['video/mp4', 'video/webm'].includes(clip.type))) {
+        throw new Error('Choose an MP4 or WebM clip up to 25 MB.');
+      }
+      await onPublish(body.trim(), audience, clip);
+      form.reset();
+      setClip(undefined);
       setBody('');
     } catch (cause) {
-      setError(errorMessage(cause));
+      setError(requestError(cause));
     } finally {
       setBusy(false);
     }
@@ -78,6 +61,11 @@ function Composer({ reply, profile, onPublish }: {
       </div>
       <textarea id="feed-composer-text" value={body} onChange={event => setBody(event.target.value)}
         required disabled={busy} maxLength={maxLength} rows={reply ? 3 : 4} placeholder={reply ? 'Add to the conversation…' : 'What are you playing or working on?'} />
+      {!reply && <label className="hangout-file">Attach a clip (optional)
+        <input type="file" accept="video/mp4,video/webm" disabled={busy}
+          onChange={event => setClip(event.target.files?.[0])} />
+        <small>MP4 or WebM, up to 25 MB.</small>
+      </label>}
       <div className="feed-composer-actions">
         {reply ? <small>Replies follow the post’s visibility.</small> : (
           <label className="feed-select">Audience
@@ -111,7 +99,7 @@ function EntryCard({ entry, thread, onUpdate }: {
     try {
       await action();
     } catch (cause) {
-      setError(errorMessage(cause));
+      setError(requestError(cause));
     } finally {
       setBusy(false);
     }
@@ -139,7 +127,7 @@ function EntryCard({ entry, thread, onUpdate }: {
     });
   }
 
-  const postLink = '#feed/post/' + entry.id;
+  const postLink = feedThread(entry.id);
   return (
     <article className={`feed-card ${entry.audience ? 'feed-post' : 'feed-reply'}`}>
       <header className="feed-byline">
@@ -151,6 +139,7 @@ function EntryCard({ entry, thread, onUpdate }: {
         {entry.audience && <span className="feed-audience">{audiences[entry.audience]}</span>}
       </header>
       <p className="feed-body">{entry.body}</p>
+      {entry.clip_path && <NetworkClip key={entry.clip_path} path={entry.clip_path} label={`Clip by ${entry.author.name}`} />}
       <div className="feed-post-actions">
         {entry.audience && <>
           <button type="button" className="feed-action" disabled={busy} aria-pressed={entry.reacted}
@@ -198,9 +187,10 @@ function EntryCard({ entry, thread, onUpdate }: {
   );
 }
 
-function FeedStream({ view, postId, profile, onPublish }: {
-  view: Audience; postId: string | null; profile: Profile | null; onPublish: (audience: Audience) => void;
+function FeedStream({ view, postId, profile, onPublish, clipsOnly }: {
+  clipsOnly: boolean; view: Audience; postId: string | null; profile: Profile | null; onPublish: (audience: Audience) => void;
 }) {
+  const { refreshFeed } = useHangout();
   const [page, setPage] = useState<FeedPage | null>(null);
   const [announcement, setAnnouncement] = useState<Announcement | null>(null);
   const [error, setError] = useState('');
@@ -208,7 +198,7 @@ function FeedStream({ view, postId, profile, onPublish }: {
   const [attempt, setAttempt] = useState(0);
 
   function read(cursor?: FeedEntry) {
-    return feedRequest<FeedPage>('read_network_feed_v1', {
+    return feedRequest<FeedPage>(clipsOnly && !postId ? 'read_network_clips_v1' : 'read_network_feed_v1', {
       p_view: view, p_post_id: postId, p_before_at: cursor?.created_at ?? null, p_before_id: cursor?.id ?? null,
     });
   }
@@ -217,7 +207,7 @@ function FeedStream({ view, postId, profile, onPublish }: {
     let current = true;
     setError('');
     void read().then(result => { if (current) setPage(result); })
-      .catch(cause => { if (current) { setPage(null); setError(errorMessage(cause)); } });
+      .catch(cause => { if (current) { setPage(null); setError(requestError(cause)); } });
     if (!postId && view === 'network') {
       void readAnnouncements(1)?.then(({ data }) => { if (current) setAnnouncement(data?.[0] ?? null); });
     }
@@ -230,8 +220,10 @@ function FeedStream({ view, postId, profile, onPublish }: {
     return () => window.removeEventListener('focus', refresh);
   }, []);
 
-  async function publish(body: string, audience: Audience) {
-    await feedRequest('publish_feed_entry_v1', { p_body: body, p_audience: audience, p_parent_id: postId });
+  async function publish(body: string, audience: Audience, clip?: File) {
+    if (clip && !postId) await publishClip(clip, body, audience);
+    else await feedRequest('publish_feed_entry_v1', { p_body: body, p_audience: audience, p_parent_id: postId });
+    refreshFeed();
     if (!postId) onPublish(audience);
     setAttempt(value => value + 1);
   }
@@ -246,13 +238,14 @@ function FeedStream({ view, postId, profile, onPublish }: {
       setPage(current => current === page ? { ...next, items: [...page.items, ...next.items] } : current);
     } catch (cause) {
       if (postId) setPage(null);
-      setError(errorMessage(cause));
+      setError(requestError(cause));
     } finally {
       setLoadingMore(false);
     }
   }
 
   function update(entry: FeedEntry | null, id: string) {
+    refreshFeed();
     if (postId === id && !entry) {
       location.hash = 'feed';
       return;
@@ -283,7 +276,7 @@ function FeedStream({ view, postId, profile, onPublish }: {
       {!page && !error && <p role="status">Loading {postId ? 'thread' : 'feed'}…</p>}
       {page?.items.map(item => <EntryCard key={item.id} entry={item} onUpdate={update} />)}
       {page && !page.items.length && <p className="feed-empty">{postId ? 'No replies yet.' : view === 'friends'
-        ? 'No posts from your circle yet. Add friends to see their posts here.' : 'No Network posts yet.'}</p>}
+        ? 'No posts from your circle yet. Add friends to see their posts here.' : clipsOnly ? 'No clips yet.' : 'No Network posts yet.'}</p>}
       {page?.has_more && <button className="social-muted" disabled={loadingMore} onClick={() => void loadMore()}>
         {loadingMore ? 'Loading…' : 'Load more'}
       </button>}
@@ -299,19 +292,23 @@ export default function FeedPanel({ signedIn, profile, postId, onSignIn }: {
   signedIn: boolean; profile: Profile | null; postId: string | null; onSignIn: () => void;
 }) {
   const [view, setView] = useState<Audience>('network');
+  const [clipsOnly, setClipsOnly] = useState(false);
   return (
     <section className="feed-page">
       <header className="feed-header">
         <div className="eyebrow">CRASHØUT NETWORK</div>
         <h1>{postId ? 'Conversation' : 'Feed'}<span>.</span></h1>
       </header>
+      {!postId && <EventSections />}
       {signedIn ? <>
         {!postId && <nav className="feed-tabs" aria-label="Feed views">
-          <button type="button" aria-pressed={view === 'network'} onClick={() => setView('network')}>Network</button>
-          <button type="button" aria-pressed={view === 'friends'} onClick={() => setView('friends')}>Friends</button>
+          <button type="button" aria-pressed={view === 'network' && !clipsOnly} onClick={() => { setView('network'); setClipsOnly(false); }}>Network</button>
+          <button type="button" aria-pressed={view === 'friends'} onClick={() => { setView('friends'); setClipsOnly(false); }}>Friends</button>
+          <button type="button" aria-pressed={clipsOnly} onClick={() => { setView('network'); setClipsOnly(true); }}>Clips</button>
           {view === 'friends' && <a className="feed-find" href="#players">Find players</a>}
         </nav>}
-        <FeedStream key={postId ?? view} view={view} profile={profile} postId={postId} onPublish={setView} />
+        <FeedStream key={postId ?? (clipsOnly ? 'clips' : view)} view={view} clipsOnly={clipsOnly}
+          profile={profile} postId={postId} onPublish={audience => { setView(audience); if (audience === 'friends') setClipsOnly(false); }} />
       </> : <div className="feed-card feed-guest">
         <p>Sign in to read posts and share updates with the Network.</p>
         <button className="primary" onClick={onSignIn}>Sign in</button>
