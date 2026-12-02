@@ -1,5 +1,10 @@
 # Development log
 
+## 2026-12-02
+
+- Rebuilt the homepage and game directory around artwork from Guest Łist, Shyst, Pokeя and Killeя Amøng Us. Added layered motion with reduced-motion support, bottom navigation on mobile and a resume action driven by recorded launches. See the [artwork inventory](VISUAL_ASSET_INVENTORY.md).
+- Merged and verified the visual release `f31f263` on Cloudflare Pages. See the [QA report](QA_REPORT.md) for CI and production browser results.
+
 ## 2026-11-23
 
 - Audited the existing hub, Postgres schema, destination integration gates, hosted migration history and Git-connected Pages project.

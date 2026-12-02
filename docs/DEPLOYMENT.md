@@ -15,3 +15,5 @@ The hosted signup policy allows Discord and Telegram. Production Pages builds se
 The 2026-11-23 release applied `20261123034100_network_hub`, `20261123034515_support_publishable_guest_key`, and `20261123035214_support_hub_audience_claim_formats` through the connected Supabase API. GitHub’s hosted migration workflow returned `Invalid access token` for its stored `SUPABASE_ACCESS_TOKEN`. Update that repository secret before using the workflow for a future release.
 
 The application release at `6b450d8` was verified on the established production Pages URL. Browser QA covered the public dashboard, directory, responsive navigation, and the SHYST handoff. The connected Supabase project recorded all three release migrations.
+
+The 2026-12-02 visual release `f31f263` went live through the same Git-connected Pages project. It consists of frontend code and static artwork. The Pages rollback points to the previous application release. See the [visual release QA](QA_REPORT.md#2026-12-02-visual-release).
