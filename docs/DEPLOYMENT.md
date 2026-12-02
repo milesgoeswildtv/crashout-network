@@ -10,7 +10,7 @@ The existing production hub is served from https://crashout-network.pages.dev by
 
 The Pages build needs `VITE_SUPABASE_URL` and a browser-safe `VITE_SUPABASE_ANON_KEY`. No adapter or service-role values should be placed in a `VITE_*` setting. The existing Pages project remains the rollback path. Restore the previous frontend deployment if necessary. The schema addition can remain in place during a frontend rollback.
 
-The hosted signup policy allows Discord and Telegram. Discord authorization is available. Enable `VITE_TELEGRAM_AUTH_ENABLED` after registering the hosted `custom:telegram` provider and verifying its callback. Keep the provider credentials in Supabase.
+The hosted signup policy allows Discord and Telegram. Production Pages builds set `VITE_TELEGRAM_AUTH_ENABLED=true` after the hosted Telegram provider accepted the registered callback. Keep the provider credentials in Supabase. See [social authentication cutover](SOCIAL_AUTH_CUTOVER.md).
 
 The 2026-11-23 release applied `20261123034100_network_hub`, `20261123034515_support_publishable_guest_key`, and `20261123035214_support_hub_audience_claim_formats` through the connected Supabase API. GitHub’s hosted migration workflow returned `Invalid access token` for its stored `SUPABASE_ACCESS_TOKEN`. Update that repository secret before using the workflow for a future release.
 

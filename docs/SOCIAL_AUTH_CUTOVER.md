@@ -4,9 +4,9 @@ The Network sign-up and sign-in screens use Discord and Telegram. Account settin
 
 ## Telegram activation
 
-Register the Supabase callback with @BotFather using the Network's Telegram bot login settings. The callback URL is `https://qcmfnkuyinhfdxnuvneb.supabase.co/auth/v1/callback`. In hosted Supabase Authentication, add an OIDC provider named `custom:telegram` with issuer `https://oauth.telegram.org`, scopes `openid profile`, and email optional. Use the new bot login Client ID and Client Secret from @BotFather. The bot's game token and webhooks serve a separate purpose. Configure secrets directly in the service that uses them.
+In the Network bot’s @BotFather Login Widget settings, save the origin `https://crashout-network.pages.dev` and callback `https://qcmfnkuyinhfdxnuvneb.supabase.co/auth/v1/callback` as Allowed URLs. In hosted Supabase Auth, register `custom:telegram` with issuer `https://oauth.telegram.org`, scopes `openid profile`, PKCE enabled, and email optional. Store the Login Widget Client ID and Client Secret only in Supabase.
 
-After a successful round trip, set `VITE_TELEGRAM_AUTH_ENABLED=true` for the Network Pages build. Verify a new Telegram signup, returning sign-in, and linking Telegram to a session already created via Discord. The interface reports pending setup until the provider is enabled.
+Set `VITE_TELEGRAM_AUTH_ENABLED=true` in production Cloudflare Pages and rebuild once Telegram accepts the callback. Production deployment `b2d00c5a-4b34-46f9-b87a-1da21b2eecb5` enabled the control on 2026-12-02. Hosted verification reached the Telegram authorization screen with the registered callback. Completing a first signup, returning sign-in, and linking a Telegram identity from an existing Discord session requires a Telegram account.
 
 ## Guest Łist
 
@@ -16,6 +16,6 @@ The first destination cutover needs a verified OAuth client with the exact callb
 
 ## Verification and repository state
 
-Hosted Supabase recorded migration `20261123191924_social_accounts_and_guest_list`. The hosted API rejected direct email registration. The public directory returned Guest Łist as available with standalone access. Discord's hosted authorization start redirected to Discord. Telegram's hosted authorization start rejected the unconfigured provider.
+Hosted Supabase recorded migration `20261123191924_social_accounts_and_guest_list`. The hosted API rejected direct email registration. The public directory returned Guest Łist as available with standalone access. Discord's hosted authorization start redirected to Discord. The hosted Telegram provider now serves the authorization screen after the callback is accepted.
 
 The [Guest Łist Worker draft](https://github.com/milesgoeswildtv/Crashout-Guest-List/pull/5) replaces web Discord authentication with the Network OAuth code exchange. Its signed-token fixture tests cover first-time and returning fighter sessions, PKCE, state, nonce, audience, and replay. Telegram in-bot session verification remains part of the game. The Worker draft still needs OAuth client registration, Worker deployment configuration, and a hosted round trip.

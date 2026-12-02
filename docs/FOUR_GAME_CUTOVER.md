@@ -9,7 +9,7 @@
 
 Unlisted games are out of discovery, shop selection, progression, and account destination listings. Their historical records remain available for authorized operations. Their identity adapters are disabled.
 
-The Network uses a social-only signup policy. Discord is configured. Telegram still needs its hosted OIDC provider and a verified callback. Each game website starts an authorization code flow against the Network with its own exact callback and PKCE. The game verifies the Network-issued identity and creates its own game session. Native bot and game webhook credentials have a separate operational purpose.
+The Network uses a social-only signup policy. Discord and Telegram are configured. Both authorization handoffs are available on the Network. Each game website starts an authorization code flow against the Network with its own exact callback and PKCE. The game verifies the Network-issued identity and creates its own game session. Native bot and game webhook credentials have a separate operational purpose.
 
 Public availability and Network sign-in readiness are tracked independently. Guest Łist and Pokeя can launch their existing sites. The game-side cutovers require deployed callback verification before the Network shows their identity adapters as ready.
 
@@ -25,4 +25,4 @@ Only provision the destination-specific OAuth client secret on its Worker. Teleg
 
 ### Remaining hosted verification
 
-A signed-provider fixture exercised each game’s token exchange and session creation. Hosted browser checks for Shyst and Pokeя reached the live OAuth handoff. An authenticated Discord account still needs to complete consent and return to each live game. Telegram requires configuration in BotFather and Supabase before the Pages control can be enabled. The hosted authentication connector does not expose provider or client creation, and the Cloud Desktop dashboard fallback failed to open.
+A signed-provider fixture exercised each game’s token exchange and session creation. Hosted browser checks for Shyst and Pokeя reached the live OAuth handoff. An authenticated Discord account still needs to complete consent and return to each live game. Telegram’s hosted provider accepts the registered callback and the Pages control is enabled. Completing a hosted Telegram sign-in still requires an authenticated Telegram account.
