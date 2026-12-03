@@ -17,7 +17,7 @@ test('players publish, reply, react and report while moderators can remove conte
   await expect(page.getByRole('heading', { name: 'Feed.' })).toBeVisible();
   await page.getByLabel('Write a post').fill(post);
   await page.getByRole('button', { name: 'Publish' }).click();
-  const publicCard = page.locator('article').filter({ hasText: post });
+  const publicCard = page.getByRole('main').locator('article').filter({ hasText: post });
   await expect(publicCard).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('feed-mobile.png'), fullPage: true });
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -30,7 +30,7 @@ test('players publish, reply, react and report while moderators can remove conte
   await page.getByRole('combobox', { name: 'Audience' }).selectOption('friends');
   await page.getByRole('button', { name: 'Publish' }).click();
   await expect(page.getByRole('button', { name: 'Friends', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  const privateCard = page.locator('article').filter({ hasText: privatePost });
+  const privateCard = page.getByRole('main').locator('article').filter({ hasText: privatePost });
   await expect(privateCard).toBeVisible();
   const privateLink = await privateCard.getByRole('link', { name: '0 replies' }).getAttribute('href');
   expect(privateLink).toMatch(/^#feed\/post\//);
@@ -40,7 +40,7 @@ test('players publish, reply, react and report while moderators can remove conte
   await expect(visitor.getByRole('alert')).toHaveText('This post is unavailable');
   localSql(`insert into public.friendships(requester,addressee,status) values ('${authorId}','${visitorId}','accepted')`);
   await visitor.getByRole('button', { name: 'Try again' }).click();
-  await expect(visitor.getByText(privatePost)).toBeVisible();
+  await expect(visitor.getByRole('main').getByText(privatePost)).toBeVisible();
   await visitor.getByLabel('Write a reply').fill('Reply visible to friends');
   await visitor.getByRole('button', { name: 'Reply', exact: true }).click();
   await expect(visitor.getByText('Reply visible to friends')).toBeVisible();

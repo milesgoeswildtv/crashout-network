@@ -32,7 +32,7 @@ test('opens both panels, locks in an event, and replies from the condensed feed'
   await expect(post.getByRole('button', { name: 'Remove reaction' })).toBeVisible();
   await post.getByRole('button', { name: 'Quick reply' }).click();
   await post.getByRole('textbox', { name: 'Quick reply text' }).fill('Already locked in.');
-  await post.getByRole('button', { name: 'Reply' }).click();
+  await post.getByRole('button', { name: 'Reply', exact: true }).click();
   await post.getByRole('link', { name: 'View comments (1)' }).click();
   await expect(page.getByRole('main').getByText('Already locked in.', { exact: true })).toBeVisible();
 
@@ -111,7 +111,10 @@ test('publishes and plays a video in Clips and the Royalty showcase', async ({ p
   await page.getByLabel('Attach a clip (optional)').setInputFiles({
     name: 'fixture.webm', mimeType: 'video/webm', buffer: Buffer.from(bytes),
   });
+  const userResponse = page.waitForResponse(response => new URL(response.url()).pathname === '/auth/v1/user');
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  const auth = await userResponse;
+  expect(auth.ok(), 'Clip publication must pass the local Auth user check').toBe(true);
   const clip = page.getByRole('main').locator('.feed-card').filter({ hasText: 'Royalty video fixture' });
   await expect(clip.locator('video')).toHaveAttribute('src', /network-clips/);
   await page.getByRole('navigation', { name: 'Network', exact: true }).getByRole('link', { name: 'Home' }).click();

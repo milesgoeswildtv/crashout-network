@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent } from 'react';
+import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { Bell, SlidersHorizontal, UserRound } from 'lucide-react';
 import { supabase } from './lib';
@@ -40,8 +40,9 @@ export function readAnnouncements(limit = 10) {
   return supabase?.from('network_announcements').select('id,title,body,published_at').order('published_at', { ascending: false }).limit(limit);
 }
 
-export default function NetworkHub({ directory, session, profile, unreadCount, announcementId, onRegister }: {
+export default function NetworkHub({ directory, directoryIntro, session, profile, unreadCount, announcementId, onRegister }: {
   directory: boolean;
+  directoryIntro?: ReactNode;
   session: Session | null;
   profile: Profile | null;
   unreadCount: number | null;
@@ -168,7 +169,8 @@ export default function NetworkHub({ directory, session, profile, unreadCount, a
       {directory ? (
         <section className="hub-directory" aria-labelledby="directory-heading">
           <div className="hub-section-title">
-            <h1 id="directory-heading">Destinations<span>.</span></h1>
+            {directoryIntro ? <h2 id="directory-heading">The Ø / Games</h2>
+              : <h1 id="directory-heading">Destinations<span>.</span></h1>}
             <label className="directory-filter">
               <span><SlidersHorizontal size={15} aria-hidden="true" /> Availability</span>
               <select value={filter} onChange={event => setFilter(event.target.value)}>
@@ -177,6 +179,7 @@ export default function NetworkHub({ directory, session, profile, unreadCount, a
               </select>
             </label>
           </div>
+          {directoryIntro}
           {games(shown, false)}
         </section>
       ) : (

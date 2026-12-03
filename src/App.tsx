@@ -35,6 +35,7 @@ import HangoutSide from './HangoutSide';
 import NetworkEvents from './NetworkEvents';
 import NetworkChallenges, { ChallengeCard, useChallenges } from './NetworkChallenges';
 import type { Session } from '@supabase/supabase-js';
+import type { AppPreview, PreviewRoom } from './AppPreview';
 
 const nav = [
   { id: 'home', label: 'Home', icon: LayoutDashboard },
@@ -77,15 +78,18 @@ function usePanelPreference(name: string) {
   return [collapsed, toggle] as const;
 }
 
-export default function App() {
+export default function App({ preview }: { preview?: AppPreview }) {
   const [hash, setHash] = useState(() => window.location.hash);
-  const active = currentPage(hash);
+  const active = preview && (hash === '#dashboard' || hash.startsWith('#home/news/'))
+    ? 'dashboard' : currentPage(hash);
+  const room: PreviewRoom | null = preview && active === 'home'
+    ? hash === '#home/lounge' ? 'friends' : 'network' : null;
   const postId = hash.match(/^#feed\/post\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i)?.[1] ?? null;
   const eventId = hash.match(/^#events\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i)?.[1] ?? null;
   const challengeTarget = hash.match(/^#challenges\/player\/([a-z0-9]{6})$/i)?.[1] ?? '';
   const [menu, setMenu] = useState(false);
-  const [leftCollapsed, toggleLeft] = usePanelPreference('left');
-  const [rightCollapsed, toggleRight] = usePanelPreference('right');
+  const [leftCollapsed, toggleLeft] = usePanelPreference(preview ? 'asset08.left' : 'left');
+  const [rightCollapsed, toggleRight] = usePanelPreference(preview ? 'asset08.right' : 'right');
   const [mobileHangout, setMobileHangout] = useState(false);
   const mobileHangoutButton = useRef<HTMLButtonElement>(null);
   function closeMobileHangout() {
@@ -251,9 +255,72 @@ export default function App() {
       setNotice('Signed out. See you after dark.');
     }
   }
+  const route = (
+    <>
+    {room ? (
+      <FeedPanel key={room + ':' + (userId ?? 'guest')} signedIn={!!session} profile={profile}
+        postId={null} room={room} onSignIn={() => openAuth('signin')} />
+    ) : active === 'home' || active === 'destinations' || active === 'dashboard' ? (
+      <NetworkHub
+        key={userId ?? 'guest'}
+        directory={active === 'destinations'}
+        directoryIntro={preview && active === 'destinations' ? <preview.ArenaIntro /> : undefined}
+        session={session}
+        profile={profile}
+        unreadCount={unreadCount}
+        announcementId={hash.startsWith('#home/news/') ? hash.slice('#home/news/'.length) : null}
+        onRegister={() => openAuth('signup')}
+      />
+    ) : active === 'events' ? (
+      <NetworkEvents key={(eventId ?? 'calendar') + (userId ?? 'guest')} id={eventId} />
+    ) : active === 'challenges' ? null : active === 'feed' ? (
+      <FeedPanel key={userId ?? 'guest'} signedIn={!!session} profile={profile}
+        postId={postId} onSignIn={() => openAuth('signin')} />
+    ) : active === 'players' || active === 'notifications' ? (
+      <SocialPanel
+        key={userId ?? 'guest'}
+        session={session}
+        mode={active === 'players' ? 'PLAYERS' : 'NOTIFICATIONS'}
+      />
+    ) : active === 'account' ? (
+      <AccountPanel
+        key={userId ?? 'guest'}
+        session={session}
+        profile={profile}
+        onProfileUpdated={(next) =>
+          setIdentity(
+            (previous) =>
+              previous && { ...previous, profile: { ...next, created_at: previous.profile?.created_at } },
+          )
+        }
+      />
+    ) : active === 'shop' ? (
+      <ShopPanel key={userId ?? 'guest'} session={session} />
+    ) : active === 'rankings' ? (
+      <ProgressPanel key={userId ?? 'guest'} session={session} role={role} />
+    ) : staff ? (
+      <AdminPanel key={userId} role={role} />
+    ) : (
+      <section className="social-page">
+        <h1>Administration</h1>
+        <p>Staff access is required.</p>
+      </section>
+    )}
+    </>
+  );
+
   return (
     <HangoutProvider userId={userId} onSignIn={() => openAuth('signin')}>
-    <div className="shell">
+    <div className={preview ? 'shell asset08-root' : 'shell'}>
+      {preview ? <preview.Frame active={active} room={room} profile={profile} signedIn={!!session}
+        staff={staff} unreadCount={unreadCount} leftCollapsed={leftCollapsed} toggleLeft={toggleLeft}
+        onSignIn={() => openAuth('signin')} onSignOut={() => void signOut()}>
+        <HangoutMain active={active} userId={userId} unreadCount={unreadCount} challengeTarget={challengeTarget}
+          rightCollapsed={rightCollapsed} mobileHangout={false} toggleRight={toggleRight}
+          closeMobileHangout={closeMobileHangout} preview={preview} onSignIn={() => openAuth('signin')}>
+          {route}
+        </HangoutMain>
+      </preview.Frame> : <>
       <header className="top">
         <a className="brand" href="#home" onClick={() => setMenu(false)}>
           <span className="brand-mark">C</span>
@@ -342,51 +409,7 @@ export default function App() {
         <HangoutMain active={active} userId={userId} unreadCount={unreadCount} challengeTarget={challengeTarget}
           rightCollapsed={rightCollapsed} mobileHangout={mobileHangout} toggleRight={toggleRight}
           closeMobileHangout={closeMobileHangout}>
-          {active === 'home' || active === 'destinations' ? (
-            <NetworkHub
-              key={userId ?? 'guest'}
-              directory={active === 'destinations'}
-              session={session}
-              profile={profile}
-              unreadCount={unreadCount}
-              announcementId={hash.startsWith('#home/news/') ? hash.slice('#home/news/'.length) : null}
-              onRegister={() => openAuth('signup')}
-            />
-          ) : active === 'events' ? (
-            <NetworkEvents key={(eventId ?? 'calendar') + (userId ?? 'guest')} id={eventId} />
-          ) : active === 'challenges' ? null : active === 'feed' ? (
-            <FeedPanel key={userId ?? 'guest'} signedIn={!!session} profile={profile}
-              postId={postId} onSignIn={() => openAuth('signin')} />
-          ) : active === 'players' || active === 'notifications' ? (
-            <SocialPanel
-              key={userId ?? 'guest'}
-              session={session}
-              mode={active === 'players' ? 'PLAYERS' : 'NOTIFICATIONS'}
-            />
-          ) : active === 'account' ? (
-            <AccountPanel
-              key={userId ?? 'guest'}
-              session={session}
-              profile={profile}
-              onProfileUpdated={(next) =>
-                setIdentity(
-                  (previous) =>
-                    previous && { ...previous, profile: { ...next, created_at: previous.profile?.created_at } },
-                )
-              }
-            />
-          ) : active === 'shop' ? (
-            <ShopPanel key={userId ?? 'guest'} session={session} />
-          ) : active === 'rankings' ? (
-            <ProgressPanel key={userId ?? 'guest'} session={session} role={role} />
-          ) : staff ? (
-            <AdminPanel key={userId} role={role} />
-          ) : (
-            <section className="social-page">
-              <h1>Administration</h1>
-              <p>Staff access is required.</p>
-            </section>
-          )}
+          {route}
           <footer>
             <div className="brand">
               <span className="brand-mark">C</span>
@@ -408,6 +431,7 @@ export default function App() {
           ))}
         </nav>
       )}
+      </>}
       {notice && (
         <div className="notice" role="status">
           <Radio size={17} />
@@ -451,13 +475,16 @@ export default function App() {
 
 
 function HangoutMain({ active, userId, unreadCount, challengeTarget, rightCollapsed, mobileHangout, toggleRight,
-  closeMobileHangout, children }: {
+  closeMobileHangout, children, preview, onSignIn }: {
   active: string; userId?: string; unreadCount: number | null; challengeTarget: string;
   rightCollapsed: boolean; mobileHangout: boolean; toggleRight: () => void;
   closeMobileHangout: () => void; children: ReactNode;
+  preview?: AppPreview; onSignIn?: () => void;
 }) {
   const challenges = useChallenges(userId, unreadCount);
   const pending = challenges.items?.filter(item => item.incoming && item.status === 'pending') ?? [];
+  const side = <HangoutSide collapsed={rightCollapsed} mobileOpen={mobileHangout} onToggle={toggleRight}
+    onCloseMobile={closeMobileHangout} pending={pending.length} embedded={!!preview} />;
   return <>
     <main className="hangout-main" id="main-content">
       {active === 'home' && pending[0] && <div className="challenge-alert" aria-live="polite">
@@ -466,7 +493,6 @@ function HangoutMain({ active, userId, unreadCount, challengeTarget, rightCollap
       {active === 'challenges' && <NetworkChallenges key={challengeTarget + (userId ?? '')} data={challenges} target={challengeTarget} />}
       {children}
     </main>
-    <HangoutSide collapsed={rightCollapsed} mobileOpen={mobileHangout} onToggle={toggleRight}
-      onCloseMobile={closeMobileHangout} pending={pending.length} />
+    {preview && onSignIn ? <preview.Rail active={active} userId={userId} onSignIn={onSignIn}>{side}</preview.Rail> : side}
   </>;
 }

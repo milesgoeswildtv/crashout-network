@@ -1,5 +1,9 @@
 # Development log
 
+## 2026-12-03
+
+- Built and checked the local [Asset 08 visual preview](ASSET08_PREVIEW.md) on `/asset-08`. The route uses the original supplied artwork and existing Network services. Production deployment awaits explicit approval.
+
 ## 2026-12-02
 
 - Built the event-led [Network hangout](NETWORK_HANGOUT.md) with My Lock-In’s, the condensed feed, a daily clip spotlight, game challenges, and CrashØut FM.
