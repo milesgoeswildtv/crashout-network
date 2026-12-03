@@ -22,6 +22,6 @@ The Network hangout adds Supabase migration `20261202170031_network_hangout`, in
 
 ## Asset 08 release
 
-The approved Asset 08 release changes the root presentation and retains `/oauth/consent` for destination authorization. Cloudflare Pages builds the application from GitHub `main`. It uses the existing Supabase project and the schema already deployed for the Network hangout.
+The approved Asset 08 release is live at https://crashout-network.pages.dev/. Cloudflare Pages deployment `7172d88b-b041-489e-8a92-1d9259a5fe43` serves application revision `9742502` from PR #33. The release changes the root presentation and retains `/oauth/consent` for destination authorization. Cloudflare Pages builds the application from GitHub `main`. It uses the existing Supabase project and the schema already deployed for the Network hangout.
 
 The prior production Pages deployment is `57415a1e-c790-47fe-85b2-a0e7d53f5aba` at application revision `a955cc7`. It can be restored if a frontend rollback is needed. See the [Asset 08 integration record](ASSET08_PREVIEW.md).
