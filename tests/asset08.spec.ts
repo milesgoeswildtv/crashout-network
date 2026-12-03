@@ -118,7 +118,7 @@ test('renders the supplied artwork in the social room and arena across viewports
   page.on('pageerror', error => errors.push(error.message));
   for (const [width, height] of [[1440, 1000], [390, 844], [320, 812]]) {
     await page.setViewportSize({ width, height });
-    await page.goto('/asset-08');
+    await page.goto('/');
     await ready(page);
     await expect(page.getByRole('heading', { name: 'Afterhours' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Your circle' })).toBeVisible();
@@ -165,7 +165,7 @@ test('uses existing private posting, reactions, thread, itinerary and launch act
   expect(api.launched).toEqual(['guest-list']);
 });
 
-test('keeps preferences isolated, respects reduced motion and uses the regular auth dialog', async ({ page }, info) => {
+test('shares release preferences between routes and starts the regular auth flow', async ({ page }, info) => {
   await mockNetwork(page, false);
   await page.setViewportSize({width: 390, height: 844});
   await page.goto('/asset-08');
@@ -185,8 +185,9 @@ test('keeps preferences isolated, respects reduced motion and uses the regular a
   await page.emulateMedia({ reducedMotion: 'reduce' });
   expect(await page.locator('.cn-o').evaluate(node => getComputedStyle(node).animationName)).toBe('none');
   await page.goto('/');
-  await expect(page.locator('.asset08-root')).toHaveCount(0);
-  await expect(page.getByRole('region', { name: 'What’s Happening' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Afterhours' })).toBeVisible();
+  await expect(page.locator('.cn-wordmark')).toHaveAttribute('data-motion', 'on');
+  await expect(page.getByText('DEV PREVIEW', { exact: true })).toHaveCount(0);
   let authorization: URL | undefined;
   await page.route('**/auth/v1/authorize?**', route => {
     authorization = new URL(route.request().url());

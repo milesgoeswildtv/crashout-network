@@ -316,8 +316,8 @@ function FeedStream({ view, postId, profile, onPublish, clipsOnly, room }: {
   );
 }
 
-export default function FeedPanel({ signedIn, profile, postId, onSignIn, room }: {
-  signedIn: boolean; profile: Profile | null; postId: string | null; onSignIn: () => void; room?: PreviewRoom;
+export default function FeedPanel({ signedIn, profile, postId, onSignIn, onRegister, room }: {
+  signedIn: boolean; profile: Profile | null; postId: string | null; onSignIn: () => void; onRegister?: () => void; room?: PreviewRoom;
 }) {
   const [view, setView] = useState<Audience>('network');
   const [clipsOnly, setClipsOnly] = useState(false);
@@ -332,7 +332,10 @@ export default function FeedPanel({ signedIn, profile, postId, onSignIn, room }:
       {signedIn ? <FeedStream view={room} room={room} clipsOnly={false} postId={null} profile={profile} onPublish={setView} />
         : <div className="a08-room-guest">
           <p>Sign in to read and post in {title}.</p>
-          <button className="primary" onClick={onSignIn}>Sign in</button>
+          <div className="hangout-actions">
+            <button className="primary" onClick={onSignIn}>Sign in</button>
+            {onRegister && <button className="hangout-action" onClick={onRegister}>Sign up</button>}
+          </div>
         </div>}
     </section>;
   }

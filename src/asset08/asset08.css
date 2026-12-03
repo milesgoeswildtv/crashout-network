@@ -107,6 +107,7 @@
 .a08-top-actions .a08-me { width: 44px; height: 44px; border-color: #484b29; background: #323722; color: var(--acid); }
 
 .a08-shell { max-width: 1440px; margin: auto; padding: 0 28px; }
+.a08-shell.a08-utility { padding-top: 26px; }
 .a08-mast {
   position: relative;
   isolation: isolate;
@@ -499,6 +500,7 @@
   .a08-mainnav a[aria-current='page']::after { inset: 0 19% auto; }
   .a08-nav-arena b { font-size: 1.35rem; }
   .a08-shell { padding: 0 12px calc(68px + env(safe-area-inset-bottom)); }
+  .a08-shell.a08-utility { padding-top: 12px; }
   .a08-mast { padding: 20px 2px 16px; min-height: 110px; }
   .a08-mast::before { inset-inline-end: 0; }
   .a08-mast h1 { font-size: 2.45rem; }

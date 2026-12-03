@@ -1,6 +1,5 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import App from './App';
 import OAuthConsent from './OAuthConsent';
 import './style.css';
 import './network.css';
@@ -13,8 +12,8 @@ function render(Page: React.ComponentType) {
   root.render(<React.StrictMode><Page /></React.StrictMode>);
 }
 
-if (import.meta.env.DEV && /^\/asset-08\/?$/.test(path)) {
-  void import('./asset08/Asset08').then(({ default: Asset08 }) => render(Asset08));
+if (path === '/oauth/consent') {
+  render(OAuthConsent);
 } else {
-  render(path === '/oauth/consent' ? OAuthConsent : App);
+  void import('./asset08/Asset08').then(({ default: Asset08 }) => render(Asset08));
 }

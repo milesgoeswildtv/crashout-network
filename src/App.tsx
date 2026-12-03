@@ -259,7 +259,7 @@ export default function App({ preview }: { preview?: AppPreview }) {
     <>
     {room ? (
       <FeedPanel key={room + ':' + (userId ?? 'guest')} signedIn={!!session} profile={profile}
-        postId={null} room={room} onSignIn={() => openAuth('signin')} />
+        postId={null} room={room} onSignIn={() => openAuth('signin')} onRegister={() => openAuth('signup')} />
     ) : active === 'home' || active === 'destinations' || active === 'dashboard' ? (
       <NetworkHub
         key={userId ?? 'guest'}
