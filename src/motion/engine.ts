@@ -3,13 +3,12 @@ import { sequence } from './cinematics';
 import { assetSlots, playAsset, type PlaybackReason } from './playback';
 
 type Job = { due: number; run: () => void };
-type Running = { effect: Effect; owner: HTMLElement; group: string; ambient: boolean; dispose?: () => void };
+type Running = { owner: HTMLElement; group: string; ambient: boolean; dispose?: () => void };
 type Override = { enabled?: boolean; duration?: number; cooldown?: number };
 
 const quiet = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
 const important = '[data-vfx-action], .a08-primary, .a08-nav-arena, .game-launch, .challenge-accept';
 const wordRoles = ['word-c', 'word-a', 'word-t', 'word-e', 'word-o'] as const;
-const calmFrames = { easing: 'ease-in-out', fill: 'none' } as const;
 
 function elementVisible(node: HTMLElement) {
   const rect = node.getBoundingClientRect();
@@ -283,7 +282,7 @@ export class MotionEngine {
       run.dispose?.();
       return;
     }
-    const animation = node.animate(frames, { ...calmFrames, duration, delay, fill });
+    const animation = node.animate(frames, { easing: 'ease-in-out', duration, delay, fill });
     this.animations.set(animation, { ...run, owner });
     animation.onfinish = animation.oncancel = () => this.removeAnimation(animation);
     if (this.root) this.root.dataset.vfxActive = String(this.animations.size);
@@ -395,7 +394,7 @@ export class MotionEngine {
     } else {
       this.cancelGroup(group);
     }
-    const run = { effect, group, ambient };
+    const run = { group, ambient };
     const before = this.animations.size;
     this.renderEffect(effect, preferred && elementVisible(preferred) ? preferred : undefined, duration, strength, run);
     if (this.animations.size !== before) {
@@ -511,7 +510,10 @@ export class MotionEngine {
       if (!owner || !owner.isConnected) continue;
       if (!elementVisible(owner)) continue;
       const existing = owner.querySelector<HTMLElement>(`[data-vfx-part="${cue.role}"]`);
-      const tone = ['enter-arena', 'launch-ignition', 'match-ignition', 'arena-focus', 'competitive-notice', 'callout-incoming', 'callout-accepted'].includes(effect) ? 'green' : 'violet';
+      const competitive = ['enter-arena', 'launch-ignition', 'match-ignition', 'arena-focus', 'competitive-notice',
+        'callout-incoming', 'callout-accepted'].includes(effect)
+        || (effect === 'navigation' && preferred?.matches('.a08-nav-arena'));
+      const tone = competitive ? 'green' : 'violet';
       const node = existing ?? this.layer(owner, cue.role, tone);
       node.dataset.tone = tone;
       this.animate(node, owner, cue.frames, duration * (cue.fraction ?? 1), {

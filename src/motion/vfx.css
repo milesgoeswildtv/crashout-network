@@ -103,6 +103,10 @@
   .vfx-field :is([data-vfx-part='violet'], [data-vfx-part='boot-violet']) { inset-inline: -40% -7%; }
   .vfx-controls { justify-content: flex-end; }
 }
+@media (max-width: 600px) {
+  .vfx-root .a08-mainnav a::after { inset: 0 19% auto; }
+  .vfx-root .a08-room-text strong { white-space: nowrap; }
+}
 @media (prefers-reduced-motion: reduce) {
   .vfx-root *, .vfx-root *::before, .vfx-root *::after { animation: none !important; transition-duration: 0s !important; }
 }
