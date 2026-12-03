@@ -1,8 +1,8 @@
-# Asset 08 development preview
+# Asset 08 visual system
 
-The visual overhaul is available at `/asset-08` in the existing Vite development app. It was implemented on the local `feature/asset-08-preview` branch, based on `a955cc7`. The published site remains on its existing release. The branch is intended for local review. A release requires explicit approval.
+Asset 08 is the default Network presentation. The root opens Afterhours, and `/asset-08` remains an alternate entry URL. The separate `/oauth/consent` route continues to handle game authorization.
 
-Run `npm run dev` in the repository and open `http://localhost:5173/asset-08`. The same development Supabase settings as the regular app enable account and catalog features. Without those settings, the preview shows the normal signed-out or unavailable states. The selected Cloud environment has an SSH portal only. A shareable preview URL was not created.
+The design was reviewed in development and merged as `a8d11f6` through PR #32 with Cloudflare deployment skipped. The approved release promotes that design to the root. Run `npm run dev` and open `http://localhost:5173/` for local development. The existing development Supabase settings enable account and catalog features.
 
 ## Package review
 
@@ -21,7 +21,7 @@ Run `npm run dev` in the repository and open `http://localhost:5173/asset-08`. T
 | The Ø | The supplied arena banner opens the current catalog. All four destinations, their artwork, availability, filters, and launch rules come from the current app. Signed-in launches still use the existing launch RPC. |
 | Network tools | The tools menu retains access to the Network dashboard, progression, shop, account, and role-gated administration. The main app still owns auth and the role check. |
 | Effects | The browser’s motion preference suppresses animation. The separate Effects control also turns off ornamental layers while retaining the base wordmark and arcade art. Visual preferences have their own keys for this route. |
-| Production boundary | Vite loads the preview through a development-only import. The production build contains neither the Asset 08 stylesheet nor its artwork. Authentication settings, database schema, permissions, wallet services, and game repositories had no changes. The prototype JavaScript stays out of the app. |
+| Release boundary | The app loads the Asset 08 layer for Network routes. The existing consent route stays on its separate entry screen. The prototype JavaScript stays out of the app. The release uses the existing database schema and game integrations. |
 
 ## Browser comparison
 
@@ -33,8 +33,7 @@ Chromium rendered the integrated hangout and arena at **1440 × 1000**, **390 ×
 
 ## Verification and open items
 
-- TypeScript, migration validation, production build, and checksum verification passed. The production output omitted Asset 08’s CSS and image files. The default landing route still shows What’s Happening.
+- The preview passed TypeScript, migration validation, production build, and checksum verification. The release serves the verified artwork on the root. What’s Happening and CrashØut Royalty remain on the Network dashboard in the Tools menu.
 - Three Chromium scenarios passed. They covered artwork and layouts, friends-only publishing, reactions and thread navigation, RSVP persistence and itinerary, protected administration, game launch handoff, the auth dialog and Discord PKCE start, and saved and reduced-motion preferences.
 - The unchanged database migration history and authorization suite passed 183 pgTAP assertions on isolated PostgreSQL with representative Supabase identity and Storage schemas.
-- Browser checks used isolated request fixtures with the existing React components and API contracts. A live provider sign-in, live gameplay session, and real iOS/Safari pass remain unverified for this route. The existing OAuth flow returns to the standard app root, so a reviewer returns to the preview path afterward.
-- The route is available in the local checkout. No hosted preview or production deployment was created.
+- Browser checks used isolated request fixtures with the existing React components and API contracts. A live provider sign-in, live gameplay session, and real iOS/Safari pass remain unverified for this route. The existing OAuth flow returns to the standard application root, which now displays Asset 08.

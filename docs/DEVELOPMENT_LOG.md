@@ -2,7 +2,8 @@
 
 ## 2026-12-03
 
-- Built and checked the local [Asset 08 visual preview](ASSET08_PREVIEW.md) on `/asset-08`. The route uses the original supplied artwork and existing Network services. Production deployment awaits explicit approval.
+- Built and checked the local [Asset 08 visual preview](ASSET08_PREVIEW.md) on `/asset-08`. The route uses the original supplied artwork and existing Network services. Merged the reviewed preview while Cloudflare deployment was skipped.
+- Promoted Asset 08 to the default Network homepage for the approved release. The old dashboard is available in the Tools menu, and destination authorization retains its existing consent route.
 
 ## 2026-12-02
 

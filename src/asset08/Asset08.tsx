@@ -44,21 +44,6 @@ const navigation = [
   { id: 'destinations', label: 'The Ø' },
 ] as const;
 
-const headings: Record<string, [string, string?]> = {
-  home: ['The hangout', 'The usual suspects. The usual bad decisions.'],
-  destinations: ['The Ø', 'The conversation ends here.'],
-  players: ['The people', 'Find your people.'],
-  feed: ['Feed'],
-  events: ['Events'],
-  challenges: ['Call Øuts'],
-  account: ['Your profile'],
-  notifications: ['Your notifications'],
-  dashboard: ['Network dashboard'],
-  rankings: ['Progression'],
-  shop: ['Shop'],
-  admin: ['Administration'],
-};
-
 function Frame({
   active, room, profile, signedIn, staff, unreadCount, leftCollapsed, toggleLeft, onSignIn, onSignOut, children,
 }: PreviewFrameProps) {
@@ -71,7 +56,8 @@ function Frame({
     try { localStorage.setItem('crashout.asset08.effects', effects ? 'off' : 'on'); }
     catch { /* Preference storage may be disabled. */ }
   }
-  const [title, subtitle] = headings[active] ?? headings.home;
+  const arena = active === 'destinations';
+  const showMast = active === 'home' || arena;
   const rooms = [
     { href: '#home', title: previewRooms.network.title, description: previewRooms.network.description, selected: room === 'network' },
     { href: '#home/lounge', title: previewRooms.friends.title, description: previewRooms.friends.description, selected: room === 'friends' },
@@ -100,16 +86,17 @@ function Frame({
       </div>
     </header>
 
-    <div className="a08-shell">
-      <header className="a08-mast">
+    <div className={showMast ? 'a08-shell' : 'a08-shell a08-utility'}>
+      {showMast && <header className="a08-mast">
         <div><div className="a08-kicker">CRASHØUT NETWØRK</div>
-          <h1>{title}<span>.</span></h1>{subtitle && <p>{subtitle}</p>}
+          <h1>{arena ? 'The Ø' : 'The hangout'}<span>.</span></h1>
+          <p>{arena ? 'The conversation ends here.' : 'The usual suspects. The usual bad decisions.'}</p>
         </div>
         <div className="a08-mast-right">
           <span className="a08-kicker">THE CALM<br />BEFORE THE Ø.</span>
           <img className="a08-mast-tube a08-fx" src={violetTube} alt="" />
         </div>
-      </header>
+      </header>}
 
       <div className="a08-layout" data-left-collapsed={leftCollapsed} data-wide={active !== 'home'}>
         <aside className="a08-left" aria-label="Rooms and Network tools">
@@ -156,7 +143,6 @@ function Frame({
         <button className="a08-icon a08-effects" type="button" onClick={toggleEffects} aria-pressed={effects}>
           <Zap size={15} aria-hidden="true" /> Effects {effects ? 'on' : 'off'}
         </button>
-        <span>DEV PREVIEW</span>
       </footer>
     </div>
   </div>;
