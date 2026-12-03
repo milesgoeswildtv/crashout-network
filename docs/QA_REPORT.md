@@ -1,5 +1,17 @@
 # QA report
 
+## Asset 08 production release
+
+| Check | Result |
+|---|---|
+| GitHub CI | Passed on PR #33 and application revision `9742502` on `main`. CI covered build, database permissions, signed-in browser flows, and the destination consent route. |
+| Production desktop and mobile | Chromium passed at 1440, 390, and 320 pixels. Afterhours and The Ø fit the viewport. The four directory launch URLs, Tools access to the dashboard, CrashØut FM, and the My Lock-In’s sign-in prompt were verified. |
+| Artwork and motion | The bytes of the served wordmark housing matched the original Asset 08 file. All eight wordmark layers loaded. Browser reduced motion disabled wordmark animation. |
+| Production authentication | The signup dialog offered Discord and Telegram only. Both started PKCE authorization and returned the expected provider redirect. A credentialed production sign-in was outside this verification. |
+| Cloudflare Pages | Production deployment `7172d88b-b041-489e-8a92-1d9259a5fe43` succeeded. The public URL served the Asset 08 root. |
+
+See the [release pull request](https://github.com/milesgoeswildtv/crashout-network/pull/33), [main CI run](https://github.com/milesgoeswildtv/crashout-network/actions/runs/47041587645), and [implementation record](ASSET08_PREVIEW.md).
+
 ## Network hangout release
 
 | Check | Result |
