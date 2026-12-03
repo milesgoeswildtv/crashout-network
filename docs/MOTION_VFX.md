@@ -54,4 +54,4 @@ Keep animation frames registered on a consistent canvas with straight alpha and 
 
 ## Release boundary
 
-The effects are developed and tested on `feature/network-vfx`. Production release remains subject to approval. The change requires neither a database migration nor new third-party dependencies. See [QA_REPORT.md](QA_REPORT.md) for verification.
+The effects were developed and tested on `feature/network-vfx`, merged in PR #35, and released to production on 2026-12-03 after approval. The release adds zero migrations and third-party dependencies. [Deployment record](DEPLOYMENT.md#network-motion-release) · [QA record](QA_REPORT.md#network-motion-and-vfx-development)

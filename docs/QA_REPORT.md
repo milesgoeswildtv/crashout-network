@@ -76,7 +76,7 @@ Shyst and Pokeя passed their release workflows, then hosted desktop and mobile 
 
 ## Network motion and VFX development
 
-The branch `feature/network-vfx` uses the existing Asset 08 application and preserves the source artwork and supplied wordmark stylesheet. No production release was made.
+The motion work on `feature/network-vfx` uses the existing Asset 08 application and preserves the source artwork and supplied wordmark stylesheet. The development branch was tested in isolation before the approved production release.
 
 | Check | Result |
 | --- | --- |
@@ -107,3 +107,8 @@ In a separate mobile OVERLOAD navigation run, garbage-collected DOM counts after
 - The mobile checks used Chromium and WebKit emulation. Physical iPhone performance and transparent video playback remain to be verified.
 - Hosted notification publication is absent. The read path uses verified unread rows on refresh. Live presence, typing, private messages, occupancy, and match lifecycle need authenticated event sources before their hooks can be used.
 - Authored advanced effects and environmental audio are awaiting delivery. Artwork formats, dimensions, frame timing, anchors and fallbacks are specified in [Motion and VFX](MOTION_VFX.md).
+
+
+### Production motion smoke checks
+
+The production deployment at revision `f288a57` passed Chromium checks at 1440, 390, and 320 pixels. Each viewport rendered the Layered Asset 08 wordmark, played initial ignition and both arena transitions, retained the selected motion profile across reload, and paused effects under reduced motion. The live Supabase catalog returned the four approved destinations. Discord and Telegram sign-in controls rendered, unauthenticated administration was denied, and the authorization consent route returned HTTP 200. The checks observed zero page errors and zero horizontal overflow. OAuth provider completion and signed-in community actions remain covered by the earlier isolated QA rather than a production player session. [Deployment record](DEPLOYMENT.md#network-motion-release)

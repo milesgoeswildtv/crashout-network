@@ -25,3 +25,10 @@ The Network hangout adds Supabase migration `20261202170031_network_hangout`, in
 The approved Asset 08 release is live at https://crashout-network.pages.dev/. Cloudflare Pages deployment `7172d88b-b041-489e-8a92-1d9259a5fe43` serves application revision `9742502` from PR #33. The release changes the root presentation and retains `/oauth/consent` for destination authorization. Cloudflare Pages builds the application from GitHub `main`. It uses the existing Supabase project and the schema already deployed for the Network hangout.
 
 The prior production Pages deployment is `57415a1e-c790-47fe-85b2-a0e7d53f5aba` at application revision `a955cc7`. It can be restored if a frontend rollback is needed. See the [Asset 08 integration record](ASSET08_PREVIEW.md).
+
+
+## Network motion release
+
+On 2026-12-03, Cloudflare Pages built GitHub main revision `f288a57` from PR #35 after production approval. Cloudflare marked deployment `b0864ee6-d0e1-4357-9a2e-de3523b53045` successful and promoted it to the production alias. The public site returned the same entry HTML as the immutable deployment URL. The release uses the existing production build configuration and requires zero database migrations. [Production site](https://crashout-network.pages.dev/) · [Deployment URL](https://b0864ee6.crashout-network.pages.dev)
+
+The previous working production deployment is `7172d88b-b041-489e-8a92-1d9259a5fe43` at revision `9742502`. Use the existing Pages rollback if the motion release needs to be reverted. [Production smoke checks](QA_REPORT.md#production-motion-smoke-checks)
