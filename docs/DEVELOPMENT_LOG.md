@@ -34,3 +34,9 @@
 '
 
 - 2026-11-24 — Verified the Shyst and Pokeя production gateway releases on desktop and mobile, and removed the retired Discord website secret bindings. Applied Guest Łist’s identity migration to its isolated D1 preview. The [four-game cutover record](FOUR_GAME_CUTOVER.md) tracks the remaining hosted provider and client registrations.
+
+## 2026-12-03 — Site-wide motion
+
+- Built native environmental effects and reactive lighting for Asset 08 on `feature/network-vfx`. Wired the shell, wordmark, game directory, navigation, inbox, feed, challenge cards and progression to the centralized motion engine.
+- Added persisted intensity and accessibility settings, local-time atmosphere, ready-aware cinematic sequences, and disabled playback slots for authored effects. The supplied artwork remains byte-identical.
+- Verified the built app and recorded responsive browser evidence, authenticated fixture flows, and rendering measurements. Production was kept outside the release. See [QA](QA_REPORT.md) and [Motion and VFX](MOTION_VFX.md).

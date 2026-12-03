@@ -4,6 +4,7 @@ import { headquartersArt } from './DestinationPoster';
 import { eventKinds, eventTime, feedRequest, feedThread, useHangout, type Royalty } from './hangout';
 import type { Announcement } from './NetworkHub';
 import NetworkClip from './NetworkClip';
+import { useMotion } from './motion/Motion';
 
 type Slide = { id: string; label: string; render: (onPlayback: (playing: boolean) => void) => ReactNode };
 
@@ -15,13 +16,15 @@ function Showcase({ id, title, slides, empty, editorial }: {
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [playing, setPlaying] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const motion = useMotion();
+  const [systemReduced, setSystemReduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const reducedMotion = motion ? motion.reduced || motion.settings.profile === 'dead' : systemReduced;
   const activeIndex = index % (slides.length || 1);
   const slide = slides[activeIndex];
 
   useEffect(() => {
     const query = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const sync = () => setReducedMotion(query.matches);
+    const sync = () => setSystemReduced(query.matches);
     query.addEventListener('change', sync);
     return () => query.removeEventListener('change', sync);
   }, []);

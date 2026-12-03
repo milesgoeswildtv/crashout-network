@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { useMotion } from './motion/Motion';
 import { Swords } from 'lucide-react';
 import { feedRequest, requestError, useHangout, type Challenge } from './hangout';
 import { readDestinations, type DestinationCard } from './NetworkHub';
@@ -20,7 +21,16 @@ export function useChallenges(userId?: string, unread?: number | null) {
 }
 
 export function ChallengeCard({ item, reload }: { item: Challenge; reload: () => void }) {
+  const motion = useMotion()?.engine;
+  const card = useRef<HTMLElement>(null);
   const [status, setStatus] = useState(item.status);
+  const pending = item.incoming && status === 'pending';
+  useLayoutEffect(() => {
+    if (card.current) return motion?.target('challenge', card.current);
+  }, [motion]);
+  useEffect(() => {
+    if (pending && card.current) motion?.emit('challenge-incoming', { id: item.id, target: card.current });
+  }, [item.id, motion, pending]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -31,6 +41,7 @@ export function ChallengeCard({ item, reload }: { item: Challenge; reload: () =>
     try {
       await feedRequest('respond_network_challenge_v1', { p_id: item.id, p_accept: accept });
       setStatus(accept ? 'accepted' : 'declined');
+      if (accept && card.current) motion?.emit('challenge-accepted', { id: item.id, target: card.current });
       reload();
     } catch (cause) { setError(requestError(cause)); } finally { setBusy(false); }
   }
@@ -46,8 +57,7 @@ export function ChallengeCard({ item, reload }: { item: Challenge; reload: () =>
     } catch (cause) { setError(requestError(cause)); setBusy(false); }
   }
 
-  const pending = item.incoming && status === 'pending';
-  return <article className={'challenge-card' + (pending ? ' challenge-incoming' : '')}>
+  return <article ref={card} className={'challenge-card' + (pending ? ' challenge-incoming' : '')}>
     <Swords size={21} aria-hidden="true" />
     <div>
       <h3>{item.incoming ? item.player_name + ' challenged you to ' : 'You challenged ' + item.player_name + ' to '}
@@ -58,7 +68,7 @@ export function ChallengeCard({ item, reload }: { item: Challenge; reload: () =>
         <button className="hangout-action challenge-accept" disabled={busy} onClick={() => void respond(true)}>Accept</button>
         <button className="hangout-action" disabled={busy} onClick={() => void respond(false)}>Decline</button>
       </div>}
-      {status === 'accepted' && (item.launch_url ? <button className="hangout-action" disabled={busy} onClick={() => void enter()}>Enter game</button>
+      {status === 'accepted' && (item.launch_url ? <button className="hangout-action" data-vfx-action="launch" disabled={busy} onClick={() => void enter()}>Enter game</button>
         : <p>The game is currently unavailable.</p>)}
       {error && <p role="alert">{error}</p>}
     </div>

@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useMotion, useVfxTarget } from './motion/Motion';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, Ellipsis, Heart, Link2, MessageCircle, Radio, Send, UserRound } from 'lucide-react';
 import { readAnnouncements, type Announcement, type Profile } from './NetworkHub';
 
@@ -214,6 +215,9 @@ function FeedStream({ view, postId, profile, onPublish, clipsOnly, room }: {
   clipsOnly: boolean; room?: PreviewRoom; view: Audience; postId: string | null; profile: Profile | null; onPublish: (audience: Audience) => void;
 }) {
   const { refreshFeed } = useHangout();
+  const motion = useMotion()?.engine;
+  const feed = useVfxTarget<HTMLDivElement>('room');
+  const latest = useRef<{ key: string; newest?: FeedEntry }>();
   const [page, setPage] = useState<FeedPage | null>(null);
   const [announcement, setAnnouncement] = useState<Announcement | null>(null);
   const [error, setError] = useState('');
@@ -229,13 +233,25 @@ function FeedStream({ view, postId, profile, onPublish, clipsOnly, room }: {
   useEffect(() => {
     let current = true;
     setError('');
-    void read().then(result => { if (current) setPage(result); })
+    void read().then(result => {
+      if (!current) return;
+      const key = [view, postId, clipsOnly].join(':');
+      const previous = latest.current;
+      const newest = result.items.reduce<FeedEntry | undefined>(
+        (recent, entry) => !recent || entry.created_at > recent.created_at ? entry : recent, undefined,
+      );
+      if (previous?.key === key && newest && (!previous.newest || newest.created_at > previous.newest.created_at)) {
+        motion?.emit('community-activity', { id: newest.id });
+      }
+      latest.current = { key, newest };
+      setPage(result);
+    })
       .catch(cause => { if (current) { setPage(null); setError(requestError(cause)); } });
     if (!postId && view === 'network') {
       void readAnnouncements(1)?.then(({ data }) => { if (current) setAnnouncement(data?.[0] ?? null); });
     }
     return () => { current = false; };
-  }, [attempt, postId, view]);
+  }, [attempt, clipsOnly, motion, postId, view]);
 
   useEffect(() => {
     const refresh = () => setAttempt(value => value + 1);
@@ -308,7 +324,7 @@ function FeedStream({ view, postId, profile, onPublish, clipsOnly, room }: {
     </div>}
   </>;
   return (
-    <div className="feed-stream">
+    <div ref={feed} className="feed-stream">
       {room ? <><div className="a08-chatlog">
         <div className="a08-day">Recent posts</div>{entries}
       </div><Composer reply={false} profile={profile} onPublish={publish} room={room} /></> : entries}
