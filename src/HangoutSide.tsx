@@ -92,8 +92,8 @@ function QuickFeed({ visible }: { visible: boolean }) {
   </section>;
 }
 
-export default function HangoutSide({ collapsed, mobileOpen, onToggle, onCloseMobile, pending }: {
-  collapsed: boolean; mobileOpen: boolean; onToggle: () => void; onCloseMobile: () => void; pending: number;
+export default function HangoutSide({ collapsed, mobileOpen, onToggle, onCloseMobile, pending, embedded }: {
+  collapsed: boolean; mobileOpen: boolean; onToggle: () => void; onCloseMobile: () => void; pending: number; embedded?: boolean;
 }) {
   const { signedIn, userId } = useHangout();
   const close = useRef<HTMLButtonElement>(null);
@@ -109,22 +109,25 @@ export default function HangoutSide({ collapsed, mobileOpen, onToggle, onCloseMo
     if (event.shiftKey && event.target === first && last) { event.preventDefault(); last.focus(); }
     if (!event.shiftKey && event.target === last && first) { event.preventDefault(); first.focus(); }
   }
-  return <aside id="hangout-side" className="hangout-side" aria-label="What’s happening at CrashØut" data-mobile-open={mobileOpen}
+  return <aside id="hangout-side" className={embedded ? 'hangout-side hangout-side-embedded' : 'hangout-side'} aria-label="What’s happening at CrashØut" data-mobile-open={mobileOpen}
     role={mobileOpen ? 'dialog' : undefined} aria-modal={mobileOpen || undefined} onKeyDown={containFocus}
     onClick={event => {
       if (mobileOpen && event.target instanceof Element && event.target.closest('a[href^="#"]')) onCloseMobile();
     }}>
     <header className="hangout-side-header">
-      {(!collapsed || mobileOpen) && <span>The hangout</span>}
+      {(!collapsed || mobileOpen) && <span>{embedded ? 'On the NetwØrk' : 'The hangout'}</span>}
       <button className="hangout-icon hangout-side-toggle" onClick={onToggle} aria-expanded={!collapsed}
         aria-controls="hangout-side-content" aria-label={collapsed ? 'Expand right panel' : 'Minimize right panel'}>
         {collapsed ? <PanelRightOpen size={20} /> : <PanelRightClose size={20} />}
       </button>
       <button ref={close} className="hangout-icon hangout-side-close" onClick={onCloseMobile} aria-label="Close hangout panel"><X size={21} /></button>
     </header>
-    <div className="hangout-side-body" id="hangout-side-content" data-collapsed={collapsed}>
+    <div className="hangout-side-body" id="hangout-side-content" data-collapsed={collapsed} hidden={embedded && collapsed}>
       <EventPreview />
-      <QuickFeed key={userId ?? 'guest'} visible={!collapsed || mobileOpen} />
+      {embedded ? <details className="a08-recent-posts">
+        <summary>Recent posts</summary>
+        <QuickFeed key={userId ?? 'guest'} visible={!collapsed} />
+      </details> : <QuickFeed key={userId ?? 'guest'} visible={!collapsed || mobileOpen} />}
       {signedIn && <a className="hangout-action side-challenges" href="#challenges">
         <Swords size={17} /> Challenges {pending > 0 && <span>{pending}</span>}
       </a>}

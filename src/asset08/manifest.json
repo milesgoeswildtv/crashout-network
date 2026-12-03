@@ -1,0 +1,182 @@
+{
+  "asset": 8,
+  "title": "Website prototype",
+  "source_families": {
+    "01": "physical lights",
+    "02": "contamination",
+    "03": "materials",
+    "04": "illumination",
+    "05": "structural overlays",
+    "06": "component patterns and selected asset copies",
+    "07": "layered animated wordmark"
+  },
+  "assets": [
+    {
+      "file": "assets/a-crossbar.webp",
+      "source": "asset07",
+      "referenced": true,
+      "bytes": 27568
+    },
+    {
+      "file": "assets/a1-arc-toxic.webp",
+      "source": "asset1 via asset06",
+      "referenced": true,
+      "bytes": 451804
+    },
+    {
+      "file": "assets/a1-fragment-toxic.webp",
+      "source": "asset1 via asset06",
+      "referenced": false,
+      "bytes": 346422
+    },
+    {
+      "file": "assets/a1-tube-residual.webp",
+      "source": "asset1 via asset06",
+      "referenced": false,
+      "bytes": 205946
+    },
+    {
+      "file": "assets/a1-tube-violet.webp",
+      "source": "asset1 via asset06",
+      "referenced": true,
+      "bytes": 135258
+    },
+    {
+      "file": "assets/a2-drip-edge-02.webp",
+      "source": "asset2 via asset06",
+      "referenced": true,
+      "bytes": 43980
+    },
+    {
+      "file": "assets/a2-droplet-free-01.webp",
+      "source": "asset2 via asset06",
+      "referenced": false,
+      "bytes": 17240
+    },
+    {
+      "file": "assets/a2-pool-01.webp",
+      "source": "asset2 via asset06",
+      "referenced": false,
+      "bytes": 74230
+    },
+    {
+      "file": "assets/a3-charcoal-grain-repeat.webp",
+      "source": "asset3 via asset06",
+      "referenced": true,
+      "bytes": 35084
+    },
+    {
+      "file": "assets/a3-smoked-signage.webp",
+      "source": "asset3 via asset06",
+      "referenced": true,
+      "bytes": 9596
+    },
+    {
+      "file": "assets/a3-violet-acrylic.webp",
+      "source": "asset3 via asset06",
+      "referenced": false,
+      "bytes": 5574
+    },
+    {
+      "file": "assets/a4-toxic-edge-bleed.webp",
+      "source": "asset4 via asset06",
+      "referenced": true,
+      "bytes": 68864
+    },
+    {
+      "file": "assets/a4-violet-corner-spill.webp",
+      "source": "asset4 via asset06",
+      "referenced": false,
+      "bytes": 83992
+    },
+    {
+      "file": "assets/a4-violet-halo.webp",
+      "source": "asset4 via asset06",
+      "referenced": true,
+      "bytes": 81878
+    },
+    {
+      "file": "assets/a5-edge-broken-seam.webp",
+      "source": "asset5 via asset06",
+      "referenced": false,
+      "bytes": 6682
+    },
+    {
+      "file": "assets/a5-glass-hairline-fracture.webp",
+      "source": "asset5 via asset06",
+      "referenced": true,
+      "bytes": 8968
+    },
+    {
+      "file": "assets/a5-tape-torn.webp",
+      "source": "asset5 via asset06",
+      "referenced": false,
+      "bytes": 10924
+    },
+    {
+      "file": "assets/c-upper-left.webp",
+      "source": "asset07",
+      "referenced": true,
+      "bytes": 30384
+    },
+    {
+      "file": "assets/contamination-wo.webp",
+      "source": "asset07",
+      "referenced": true,
+      "bytes": 124110
+    },
+    {
+      "file": "assets/dead-housing.webp",
+      "source": "asset07",
+      "referenced": true,
+      "bytes": 1303972
+    },
+    {
+      "file": "assets/droplet.webp",
+      "source": "asset07",
+      "referenced": true,
+      "bytes": 17240
+    },
+    {
+      "file": "assets/e-bottom.webp",
+      "source": "asset07",
+      "referenced": true,
+      "bytes": 14668
+    },
+    {
+      "file": "assets/green-spill.webp",
+      "source": "asset07",
+      "referenced": true,
+      "bytes": 188432
+    },
+    {
+      "file": "assets/primary-o.webp",
+      "source": "asset07",
+      "referenced": true,
+      "bytes": 177008
+    },
+    {
+      "file": "assets/rain-dark-repeat.webp",
+      "source": "asset03",
+      "referenced": false,
+      "bytes": 28414
+    },
+    {
+      "file": "assets/t-lower-spike.webp",
+      "source": "asset07",
+      "referenced": true,
+      "bytes": 18226
+    },
+    {
+      "file": "assets/wordmark-static.webp",
+      "source": "asset07",
+      "referenced": false,
+      "bytes": 1348242
+    }
+  ],
+  "entrypoints": [
+    "index.html",
+    "standalone.html"
+  ],
+  "demo_only": true
+}

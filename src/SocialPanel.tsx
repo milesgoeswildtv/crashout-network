@@ -2,8 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Bell, Check, Search, UserPlus, UserRound } from 'lucide-react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './lib';
-
-type Player = { player_id:string; username:string; display_name:string; avatar_url:string|null };
+import { friendProfileIds, readAcceptedFriendships, readPlayerSummaries, type PlayerSummary as Player } from './friendships';
 type RequestRow = { id:string; requester:string; player?:Player };
 type PublicProfile={player_id:string;username:string;display_name:string;avatar_url:string|null;joined_at:string;friend_count:number};
 type NotificationRow = { id:string; title:string; body:string; read_at:string|null; created_at:string };
@@ -29,16 +28,16 @@ export default function SocialPanel({session,mode}:{session:Session|null;mode:'P
     try {
       const [rq,fr,no,bl]=await Promise.all([
         supabase.from('friendships').select('id,requester').eq('addressee',session.user.id).eq('status','pending').order('created_at',{ascending:false}),
-        supabase.from('friendships').select('requester,addressee').eq('status','accepted').or('requester.eq.'+session.user.id+',addressee.eq.'+session.user.id),
+        readAcceptedFriendships(supabase,session.user.id),
         supabase.from('notifications').select('id,title,body,read_at,created_at').order('created_at',{ascending:false}).limit(30),
         supabase.from('user_blocks').select('blocked').order('created_at',{ascending:false})
       ]);
       if(rq.error)throw rq.error;if(fr.error)throw fr.error;if(no.error)throw no.error;if(bl.error)throw bl.error;
       const requestRows=(rq.data||[]) as RequestRow[];
-      const friendIds=[...new Set((fr.data||[]).map((r:any)=>r.requester===session.user.id?r.addressee:r.requester))];
+      const friendIds=friendProfileIds(fr.data||[],session.user.id);
       const blockedIds=(bl.data||[]).map((r:any)=>r.blocked as string);
       const ids=[...new Set([...requestRows.map(r=>r.requester),...friendIds,...blockedIds])];
-      const pr=ids.length?await supabase.from('profiles').select('id,player_id,username,display_name,avatar_url').in('id',ids):{data:[],error:null};
+      const pr=ids.length?await readPlayerSummaries(supabase,ids):{data:[],error:null};
       if(pr.error)throw pr.error;
       const map=new Map((pr.data||[]).map((p:any)=>[p.id,p]));
       setRequests(requestRows.map(r=>({...r,player:map.get(r.requester)})));
