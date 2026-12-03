@@ -8,6 +8,7 @@ export const previewRooms = {
 export type PreviewRoom = keyof typeof previewRooms;
 export type PreviewFrameProps = {
   active: string;
+  routeKey: string;
   room: PreviewRoom | null;
   profile: Profile | null;
   signedIn: boolean;

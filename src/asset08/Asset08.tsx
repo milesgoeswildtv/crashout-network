@@ -1,6 +1,6 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useState, type CSSProperties } from 'react';
 import {
-  Bell, House, LogIn, MessagesSquare, PanelLeftClose, PanelLeftOpen, Search, UserRound, Users, Zap,
+  Bell, House, LogIn, MessagesSquare, PanelLeftClose, PanelLeftOpen, Search, UserRound, Users,
 } from 'lucide-react';
 import App from '../App';
 import { previewRooms, type AppPreview, type PreviewFrameProps, type PreviewRailProps } from '../AppPreview';
@@ -8,6 +8,8 @@ import { friendProfileIds, readAcceptedFriendships, readPlayerSummaries, type Pl
 import { supabase } from '../lib';
 import './wordmark.css';
 import './asset08.css';
+import { MotionControls, MotionProvider, useMotion, useVfxTarget } from '../motion/Motion';
+import { ElectricalDetails, Environment } from '../motion/Environment';
 
 import baseHousing from './art/dead-housing.webp';
 import cUpperLeft from './art/c-upper-left.webp';
@@ -30,10 +32,12 @@ const wordmarkLayers = [
 const droplets = [['61.4%', '62%', '0s'], ['68%', '72%', '-3s'], ['53.7%', '86%', '-6s']] as const;
 
 function Wordmark({ effects }: { effects: boolean }) {
-  return <div className="cn-wordmark" aria-hidden="true" data-state="residual" data-motion={effects ? 'on' : 'off'}>
-    {wordmarkLayers.map(([layer, image]) => <img key={layer} className={'cn-layer cn-' + layer} src={image} alt="" draggable={false} />)}
-    {droplets.map(([x, y, delay]) => <img key={x} className="cn-drop" src={droplet} alt=""
+  const target = useVfxTarget<HTMLDivElement>('wordmark');
+  return <div ref={target} className="cn-wordmark" aria-hidden="true" data-state="residual" data-motion={effects ? 'on' : 'off'}>
+    {wordmarkLayers.map(([layer, image]) => <img key={layer} data-vfx-part={layer === 'ooze' || layer === 'spill' ? 'reflection-' + layer : 'word-' + layer} className={'cn-layer cn-' + layer} src={image} alt="" draggable={false} />)}
+    {droplets.map(([x, y, delay]) => <img key={x} data-vfx-part="drop" className="cn-drop" src={droplet} alt=""
       style={{ '--x': x, '--y': y, '--delay': delay } as CSSProperties} />)}
+    <i data-vfx-part="led" /><ElectricalDetails />
   </div>;
 }
 
@@ -45,18 +49,14 @@ const navigation = [
 ] as const;
 
 function Frame({
-  active, room, profile, signedIn, staff, unreadCount, leftCollapsed, toggleLeft, onSignIn, onSignOut, children,
+  active, routeKey, room, profile, signedIn, staff, unreadCount, leftCollapsed, toggleLeft, onSignIn, onSignOut, children,
 }: PreviewFrameProps) {
-  const [effects, setEffects] = useState(() => {
-    try { return localStorage.getItem('crashout.asset08.effects') !== 'off'; }
-    catch { return true; }
-  });
-  function toggleEffects() {
-    setEffects(!effects);
-    try { localStorage.setItem('crashout.asset08.effects', effects ? 'off' : 'on'); }
-    catch { /* Preference storage may be disabled. */ }
-  }
+  const { engine, settings } = useMotion()!;
+  const effects = settings.profile !== 'dead';
+  const fixture = useVfxTarget<HTMLSpanElement>('fixture');
+  const inbox = useVfxTarget<HTMLAnchorElement>('inbox');
   const arena = active === 'destinations';
+  useLayoutEffect(() => { engine.setRoute(routeKey, arena ? 'arena' : 'network'); }, [engine, routeKey, arena]);
   const showMast = active === 'home' || arena;
   const rooms = [
     { href: '#home', title: previewRooms.network.title, description: previewRooms.network.description, selected: room === 'network' },
@@ -66,6 +66,7 @@ function Frame({
   ];
 
   return <div className="a08" data-effects={effects ? 'on' : 'off'}>
+    <Environment />
     <header className="a08-top">
       <a className="a08-brand" href="#home" aria-label="CRASHØUT NETWØRK home"><Wordmark effects={effects} /></a>
       <nav className="a08-mainnav" aria-label="Main navigation">
@@ -77,7 +78,7 @@ function Frame({
       </nav>
       <div className="a08-top-actions">
         <a className="a08-icon" href="#players" aria-label="Find players" title="Find players"><Search size={18} /></a>
-        <a className="a08-icon a08-inbox" href="#notifications" aria-label="Notifications" title="Notifications">
+        <a ref={inbox} className="a08-icon a08-inbox" href="#notifications" aria-label="Notifications" title="Notifications">
           <Bell size={18} />{!!unreadCount && <span>{unreadCount > 99 ? '99+' : unreadCount}</span>}
         </a>
         {signedIn ? <a href="#account" className="a08-avatar a08-me" aria-label="Your account">
@@ -94,7 +95,11 @@ function Frame({
         </div>
         <div className="a08-mast-right">
           <span className="a08-kicker">THE CALM<br />BEFORE THE Ø.</span>
-          <img className="a08-mast-tube a08-fx" src={violetTube} alt="" />
+          <span ref={fixture} className="vfx-fixture" aria-hidden="true">
+            <span data-vfx-part="tube-halo" />
+            <img className="a08-mast-tube" data-vfx-part="tube" src={violetTube} alt="" />
+            <ElectricalDetails />
+          </span>
         </div>
       </header>}
 
@@ -140,9 +145,7 @@ function Frame({
 
       <footer className="a08-footer">
         <span>CRASHØUT NETWØRK <b>/</b> THE CALM BEFORE THE Ø.</span>
-        <button className="a08-icon a08-effects" type="button" onClick={toggleEffects} aria-pressed={effects}>
-          <Zap size={15} aria-hidden="true" /> Effects {effects ? 'on' : 'off'}
-        </button>
+        <MotionControls />
       </footer>
     </div>
   </div>;
@@ -186,10 +189,12 @@ function Circle({ userId, onSignIn }: { userId?: string; onSignIn: () => void })
 }
 
 function Rail({ active, userId, onSignIn, children }: PreviewRailProps) {
+  const arena = useVfxTarget<HTMLElement>('arena');
   return <div className="a08-rail" hidden={active !== 'home'}>
     <Circle key={userId ?? 'guest'} userId={userId} onSignIn={onSignIn} />
-    <section className="a08-panel a08-arena-tile" aria-labelledby="a08-arena-tile-title">
+    <section ref={arena} className="a08-panel a08-arena-tile" aria-labelledby="a08-arena-tile-title">
       <img className="a08-arc" src={toxicArc} alt="" />
+      <span className="vfx-arena-energy" data-vfx-part="arena-energy" aria-hidden="true" /><ElectricalDetails />
       <img className="a08-drip a08-fx" src={dripEdge} alt="" />
       <h2 id="a08-arena-tile-title">The <span>Ø</span></h2>
       <p>Got beef? You know where to go.</p>
@@ -200,8 +205,10 @@ function Rail({ active, userId, onSignIn, children }: PreviewRailProps) {
 }
 
 function ArenaIntro() {
-  return <section className="a08-arena-banner" aria-label="Competitive access">
+  const arena = useVfxTarget<HTMLElement>('arena');
+  return <section ref={arena} className="a08-arena-banner" aria-label="Competitive access">
     <img className="a08-arc" src={toxicArc} alt="" />
+      <span className="vfx-arena-energy" data-vfx-part="arena-energy" aria-hidden="true" /><ElectricalDetails />
     <p className="a08-kicker">Competitive access</p>
     <h3>THE Ø.</h3>
     <p>Talk is cheap. Take it outside, then bring the bragging rights back home.</p>
@@ -212,5 +219,5 @@ function ArenaIntro() {
 const appearance: AppPreview = { Frame, Rail, ArenaIntro };
 
 export default function Asset08() {
-  return <App preview={appearance} />;
+  return <MotionProvider><App preview={appearance} /></MotionProvider>;
 }

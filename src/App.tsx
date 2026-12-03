@@ -36,6 +36,7 @@ import NetworkEvents from './NetworkEvents';
 import NetworkChallenges, { ChallengeCard, useChallenges } from './NetworkChallenges';
 import type { Session } from '@supabase/supabase-js';
 import type { AppPreview, PreviewRoom } from './AppPreview';
+import { useMotion } from './motion/Motion';
 
 const nav = [
   { id: 'home', label: 'Home', icon: LayoutDashboard },
@@ -79,6 +80,7 @@ function usePanelPreference(name: string) {
 }
 
 export default function App({ preview }: { preview?: AppPreview }) {
+  const motion = useMotion()?.engine;
   const [hash, setHash] = useState(() => window.location.hash);
   const active = preview && (hash === '#dashboard' || hash.startsWith('#home/news/'))
     ? 'dashboard' : currentPage(hash);
@@ -115,6 +117,7 @@ export default function App({ preview }: { preview?: AppPreview }) {
   const [session, setSession] = useState<Session | null>(null);
   const [identity, setIdentity] = useState<{ userId: string; profile: Profile | null; role: AppRole }>();
   const [unreadCount, setUnreadCount] = useState<number | null>(null);
+  const unreadSnapshot = useRef<{ userId: string; since: string | null; ids: Set<string> }>();
   const [authOpen, setAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState<AuthMode>('signin');
   const [busy, setBusy] = useState(false);
@@ -156,15 +159,32 @@ export default function App({ preview }: { preview?: AppPreview }) {
     if (!client || !userId) {
       setIdentity(undefined);
       setUnreadCount(null);
+      unreadSnapshot.current = undefined;
       return;
     }
     let current = true;
+    let revision = 0;
     const refreshUnread = async () => {
-      const { count, error } = await client
+      const request = ++revision;
+      const { data, count, error } = await client
         .from('notifications')
-        .select('id', { count: 'exact', head: true })
-        .is('read_at', null);
-      if (current) setUnreadCount(error ? null : count);
+        .select('id,title,created_at', { count: 'exact' })
+        .is('read_at', null)
+        .order('created_at', { ascending: false })
+        .limit(8);
+      if (!current || request !== revision) return;
+      setUnreadCount(error ? null : count);
+      if (!data || error) return;
+      const previous = unreadSnapshot.current;
+      const sameUser = previous?.userId === userId;
+      const watermark = sameUser ? previous.since : null;
+      const latest = data[0]?.created_at ?? watermark;
+      if (sameUser) {
+        const recent = data.find(row => (!watermark || row.created_at >= watermark) && !previous.ids.has(row.id));
+        if (recent) motion?.notify(recent.id, recent.title);
+      }
+      const since = watermark && latest && watermark > latest ? watermark : latest;
+      unreadSnapshot.current = { userId, since, ids: new Set(data.map(row => row.id)) };
     };
     void refreshUnread();
     const channel = client
@@ -177,7 +197,11 @@ export default function App({ preview }: { preview?: AppPreview }) {
           table: 'notifications',
           filter: 'user_id=eq.' + userId,
         },
-        () => {
+        payload => {
+          if (current && payload.eventType === 'INSERT' && payload.new.user_id === userId) {
+            const { title, id } = payload.new;
+            if (typeof id === 'string' && typeof title === 'string') motion?.notify(id, title);
+          }
           void refreshUnread();
         },
       )
@@ -200,7 +224,7 @@ export default function App({ preview }: { preview?: AppPreview }) {
       window.removeEventListener('focus', refreshUnread);
       void client.removeChannel(channel);
     };
-  }, [userId, active]);
+  }, [userId, active, motion]);
   function openAuth(mode: AuthMode) {
     setAuthMode(mode);
     setAuthError('');
@@ -312,7 +336,7 @@ export default function App({ preview }: { preview?: AppPreview }) {
   return (
     <HangoutProvider userId={userId} onSignIn={() => openAuth('signin')}>
     <div className={preview ? 'shell asset08-root' : 'shell'}>
-      {preview ? <preview.Frame active={active} room={room} profile={profile} signedIn={!!session}
+      {preview ? <preview.Frame active={active} routeKey={hash || '#home'} room={room} profile={profile} signedIn={!!session}
         staff={staff} unreadCount={unreadCount} leftCollapsed={leftCollapsed} toggleLeft={toggleLeft}
         onSignIn={() => openAuth('signin')} onSignOut={() => void signOut()}>
         <HangoutMain active={active} userId={userId} unreadCount={unreadCount} challengeTarget={challengeTarget}

@@ -1,3 +1,4 @@
+import { useMotion } from './motion/Motion';
 import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { Bell, SlidersHorizontal, UserRound } from 'lucide-react';
@@ -49,6 +50,7 @@ export default function NetworkHub({ directory, directoryIntro, session, profile
   announcementId: string | null;
   onRegister: () => void;
 }) {
+  const motion = useMotion()?.engine;
   const [hub, setHub] = useState<HubData | null>(null);
   const [visits, setVisits] = useState<Visit[] | null>();
   const [filter, setFilter] = useState('all');
@@ -70,6 +72,10 @@ export default function NetworkHub({ directory, directoryIntro, session, profile
     void load();
     return () => { current = false; };
   }, [userId, reload]);
+
+  useEffect(() => {
+    if (directory && hub) motion?.arenaReady(hub.destinations !== null);
+  }, [motion, directory, hub]);
 
   useEffect(() => {
     const client = supabase;

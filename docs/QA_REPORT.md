@@ -73,3 +73,33 @@ The feed browser scenario uses distinct author, reader, and moderator sessions a
 Production browser checks at 1440, 390 and 320 pixels found only the four approved cards. There were three launch links and no link on Killeя Amøng Us. Hosted anonymous table access also returned exactly four rows after the catalog policy migration. On mobile, Discord reached the provider consent page and Telegram displayed its setup status.
 
 Shyst and Pokeя passed their release workflows, then hosted desktop and mobile checks verified their Network-only entry and registered OAuth handoff. Their retired website endpoints returned 404. Guest Łist passed 19 Worker and gameplay tests and eight browser scenarios. Killeя Amøng Us passed four gateway and lobby tests, a Worker dry build, and desktop and mobile sign-in gate checks with fixtures. A complete hosted identity round trip still requires a signed-in provider account. See the [release record](FOUR_GAME_CUTOVER.md).
+
+## Network motion and VFX development
+
+The branch `feature/network-vfx` uses the existing Asset 08 application and preserves the source artwork and supplied wordmark stylesheet. No production release was made.
+
+| Check | Result |
+| --- | --- |
+| Build and checks | TypeScript, Vite production build, migration checks, and `git diff --check` passed. The repository has no lint command configured. |
+| Desktop and mobile Chromium | Tested 1440 × 1000, 390 × 844, and 320 × 812. Inspected the rendered hangout, arena, mobile settings, and challenge states. No horizontal page overflow at the three widths. |
+| Product paths | Browser fixtures exercised Discord and Telegram controls, the OAuth redirect start, private posting and reactions, reply links, event lock-in, game launch, and player admin denial. The motion tests exercised a signed-in server response for challenge arrival and acceptance, a Supabase protocol notification, the unread refresh fallback, and a newly observed feed item. |
+| Motion preferences and lifecycle | All four profiles, reload persistence, disabling local time and cinematics, mobile touch, Escape and focus restoration, reduced motion in OVERLOAD, held arena entry while its catalog loads, repeated navigation, and zero tracked native animations after a hidden-tab event. |
+| Custom media | Tested unconfigured slot, missing clip with a still fallback, timed frame sequence completion, cancellation, and scheduler cleanup on unmount. Native WebP/APNG decoding and video alpha capability still need verification with the authored clips. |
+
+### Performance sample
+
+Measured the built application in Chromium 156 on the Cloud desktop. The desktop viewport was 1440 × 1000. Mobile used 390 × 844 touch emulation at its device pixel ratio. The measurements describe one run on this host. Renderer task time is Chromium's `TaskDuration` counter divided by elapsed time. Frame pacing is measured with `requestAnimationFrame`.
+
+| Profile | Sample | p95 frame interval | Intervals over 33.4 ms | Renderer task time | Peak native effects |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Desktop ALIVE | 14 s | 16.7 ms | 0 of 840 | 3.33% | 5 |
+| Mobile DEAD | 12 s | 16.7 ms | 0 of 721 | 1.76% | 0 |
+| Mobile OVERLOAD | 64 s | 16.8 ms | 25 of 3,753 | 4.96% | 7 |
+
+Mobile OVERLOAD observed independent wordmark channels, drifting light, LED behavior, dust, a seam event, and a drip. Mobile layout shift was zero. The desktop run measured 0.00004 cumulative layout shift. The desktop and mobile hangout loaded about 2.74 MB and 2.73 MB of existing WebP artwork respectively. Advanced media issued no requests. A steady mobile OVERLOAD run followed by six trips to The Ø and back recorded 454 to 461 DOM nodes, 3.01 to 4.04 MiB of post-GC JavaScript heap, and zero active effects when hidden. This sample includes the first directory loads and does not establish a long-term heap plateau. No page errors were observed.
+
+### Open verification
+
+- The touch viewport was Chromium emulation. Physical iPhone and Safari playback remain to be verified.
+- Hosted notification publication is absent. The read path uses verified unread rows on refresh. Live presence, typing, private messages, occupancy, and match lifecycle need authenticated event sources before their hooks can be used.
+- Authored advanced effects and environmental audio are awaiting delivery. Artwork formats, dimensions, frame timing, anchors and fallbacks are specified in [Motion and VFX](MOTION_VFX.md).

@@ -28,3 +28,7 @@ The starting Git tree contained no checked-in logos, photos, illustrations, font
 | New backend may be missing at frontend deploy time | Verify migration first, confirm API availability in preview, then deploy the frontend. |
 
 Delivery order was inventory and audit, catalog schema and dashboard, account and navigation continuity, administrative controls, regression testing, production migration, then Pages deployment. Live gameplay feeds, provider end-to-end verification, and destination-specific production rollouts remain separately gated.
+
+## Asset 08 motion
+
+The Asset 08 shell owns decorative motion through a React provider, a single scheduler, and browser-native animation. The motion layer receives the existing route, rendering readiness, and authenticated product events. It does not authorize actions or write domain state. The artwork, playback contract, event hooks, and QA are recorded in [Motion and VFX](MOTION_VFX.md).
