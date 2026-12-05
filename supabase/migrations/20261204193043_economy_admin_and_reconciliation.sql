@@ -142,6 +142,7 @@ declare
   state text:=coalesce(payload->>'state','draft');
   mission_key text:=payload->>'key';
   obj jsonb;
+  context_filter jsonb;
   item_keys text[];
   prerequisites text[];
   next_version integer;
@@ -200,16 +201,27 @@ begin
   delete from economy.mission_prerequisites where mission=mission_id;
   delete from economy.mission_items where mission=mission_id;
   for obj in select value from jsonb_array_elements(payload->'objectives') loop
+    context_filter:=coalesce(obj->'context_filter','{}'::jsonb);
+    if jsonb_typeof(context_filter)<>'object' or octet_length(context_filter::text)>512 then
+      raise exception 'Invalid objective context filter';
+    end if;
+    if exists(select 1 from jsonb_each(context_filter) e where e.key not in ('match_id','outcome','mode','event_id')
+      or jsonb_typeof(e.value)<>'string' or e.value#>>'{}' !~ '^[A-Za-z0-9][A-Za-z0-9._:/-]{0,159}$') then
+      raise exception 'Invalid objective context filter';
+    end if;
     if state='published' and not exists(select 1 from economy.event_types t where t.code=obj->>'code'
       and (coalesce(obj->>'experience',payload->>'experience') is null or
         t.experience=coalesce(obj->>'experience',payload->>'experience')) and t.enabled
         and (obj->>'outcome' is null or 'outcome'=any(t.context_keys))
+        and not exists(select 1 from jsonb_object_keys(context_filter) as f(key) where not f.key=any(t.context_keys))
         and (obj->>'distinct_by' is distinct from 'match' or 'match_id'=any(t.context_keys))
         and (obj->>'distinct_by' is distinct from 'event_id' or 'event_id'=any(t.context_keys))) then
       raise exception 'Published objective requires an enabled compatible event type';
     end if;
-    insert into economy.objectives values(mission_id,(obj->>'step')::integer,obj->>'label',obj->>'code',
-      nullif(obj->>'experience',''),nullif(obj->>'outcome',''),coalesce(obj->>'distinct_by','event'),(obj->>'target')::integer);
+    insert into economy.objectives(mission,step,label,code,experience,outcome,distinct_by,target,context_filter)
+      values(mission_id,(obj->>'step')::integer,obj->>'label',obj->>'code',
+        nullif(obj->>'experience',''),nullif(obj->>'outcome',''),coalesce(obj->>'distinct_by','event'),
+        (obj->>'target')::integer,context_filter);
   end loop;
   insert into economy.mission_prerequisites select mission_id,unnest(prerequisites);
   insert into economy.mission_items select mission_id,unnest(item_keys);

@@ -297,7 +297,7 @@ export default function EconomyPanel({ section, userId, onSignIn }: { section: S
             <p className="economy-caption">{l.items.length > 1 ? 'Bundle' : label(l.items[0].category)}{l.featured && ' · Featured'}</p>
             <h2>{l.name}</h2><CompatibilityList items={l.items} experiences={snapshot.catalog.experiences} />
             <div className="economy-card-footer"><strong>{l.items.every(i => ownedKeys.has(i.key)) ? 'Owned' : units(l.price, snapshot.catalog.currency)}</strong>
-              <button type="button" className="social-action" onClick={() => open({ listing: l })}>View details<span className="sr-only"> for {l.name}</span></button></div>
+              <button type="button" className="social-action" aria-label={`View details for ${l.name}`} onClick={() => open({ listing: l })}>View details</button></div>
           </div>
         </article>)}
       </div>
@@ -314,7 +314,7 @@ export default function EconomyPanel({ section, userId, onSignIn }: { section: S
             <p className="economy-caption">{label(row.item.category)}{row.item.rarity && ' · ' + row.item.rarity}</p><h2>{row.item.name}</h2>
             <CompatibilityList items={[row.item]} experiences={snapshot.catalog.experiences} />
             <div className="economy-card-footer"><strong>{snapshot.account?.loadout.some(l => l.item === row.item.key) ? 'Equipped' : 'Owned'}</strong>
-              <button type="button" className="social-action" onClick={() => open({ owned: row })}>View item<span className="sr-only"> {row.item.name}</span></button></div>
+              <button type="button" className="social-action" aria-label={`View item ${row.item.name}`} onClick={() => open({ owned: row })}>View item</button></div>
           </div>
         </article>)}
       </div>

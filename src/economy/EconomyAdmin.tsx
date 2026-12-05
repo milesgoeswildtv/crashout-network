@@ -223,7 +223,7 @@ export default function EconomyAdmin({ userId }: { userId: string }) {
         {visibleFields.map(field => <label key={field.key} className={field.type === 'check' ? 'economy-check' : ''}>
           {field.type !== 'check' && (field.title ?? label(field.key))}
           {field.type === 'check' ? <><input type="checkbox" checked={values[field.key] === true} onChange={e => edit(field.key, e.target.checked)} />{field.title ?? label(field.key)}</>
-            : field.choices ? <select required={field.required} value={String(values[field.key] ?? '')} onChange={e => edit(field.key,e.target.value)}>
+            : field.choices ? <select aria-label={field.title ?? label(field.key)} required={field.required} value={String(values[field.key] ?? '')} onChange={e => edit(field.key,e.target.value)}>
               <option value="">Select</option>{field.choices.map(choice => <option key={choice} value={choice}>{label(choice)}</option>)}
             </select> : field.type === 'long' || field.type === 'json' ? <textarea rows={field.type === 'json' ? 8 : 3}
               required={field.required} value={String(values[field.key] ?? '')} onChange={e => edit(field.key,e.target.value)} />
@@ -234,7 +234,7 @@ export default function EconomyAdmin({ userId }: { userId: string }) {
         {visibleFields.some(field => field.key === 'image_url') && <label>Upload preview artwork<input type="file" accept="image/png,image/jpeg,image/webp"
           disabled={busy} onChange={e => { const file=e.target.files?.[0]; if (file) void upload(file); }} /></label>}
         {area === 'mission' && <><details><summary>Objective format</summary>
-          <p>Each objective accepts step, label, code, experience, target, outcome, and distinct_by. The distinct_by options are event, experience, match, and event_id.</p>
+          <p>Each objective accepts step, label, code, experience, target, outcome, and distinct_by. The distinct_by options are event, experience, match, and event_id. Use context_filter with the approved game mode or a specific event ID.</p>
           <code>{'[{"step":1,"label":"RSVP to an event","code":"event_rsvp","experience":"network","target":1,"distinct_by":"event_id"}]'}</code>
         </details><button type="button" className="social-action" onClick={() => {
           try { setPreview(encode(definition.fields, values)); setError(''); }

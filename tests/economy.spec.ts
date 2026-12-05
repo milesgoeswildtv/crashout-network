@@ -67,6 +67,7 @@ test('purchases, equips, and claims through the account economy on desktop and m
   await page.keyboard.press('Escape');
   await page.reload();
   await expect(owned.getByText('Equipped', { exact: true })).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0,0));
   await page.screenshot({ path: info.outputPath('economy-inventory-mobile.png'), fullPage: true });
   await page.goto('/#account');
   await expect(page.getByText('Profile border · Fixture violet frame', { exact: true })).toBeVisible();

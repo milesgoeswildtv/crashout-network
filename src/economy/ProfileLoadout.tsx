@@ -28,7 +28,7 @@ export default function ProfileLoadout({ name, avatar }: { name?: string; avatar
       </div>
       <div><strong>{name || 'Your Network profile'}</strong>{title && <span>{title}</span>}</div>
     </div>
-    {!!equipped.length && <ul>{equipped.map(({ slot, item }) => <li key={slot}>{label(slot)} · {item?.name}</li>)}</ul>}
+    {!!equipped.length && <ul>{equipped.map(({ slot, item }) => <li key={slot}>{['border', 'background'].includes(slot) ? 'Profile '+slot : label(slot)} · {item?.name}</li>)}</ul>}
     {unavailable && <p role="status">Equipped items are temporarily unavailable.</p>}
     <a className="social-action" href="#inventory">Manage inventory</a>
   </div>;

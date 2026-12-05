@@ -66,6 +66,7 @@ create table economy.objectives (
   outcome text check(outcome ~ '^[a-z0-9][a-z0-9_-]{0,47}$'),
   distinct_by text not null default 'event' check(distinct_by in ('event','experience','match','event_id')),
   target integer not null check(target between 1 and 100000),
+  context_filter jsonb not null default '{}' check(jsonb_typeof(context_filter)='object' and octet_length(context_filter::text)<=512),
   primary key(mission,step)
 );
 create index economy_objectives_event_idx on economy.objectives(code,experience,mission);
@@ -228,6 +229,7 @@ begin
       left join economy.progress p on p.run=r.id and p.step=o.step
       where o.mission=m.id and o.code=event_code and (o.experience is null or o.experience=destination)
         and (o.outcome is null or o.outcome=event_context->>'outcome')
+        and event_context @> o.context_filter
         and (not m.sequential or o.step=current_step) and coalesce(p.total,0)<o.target order by o.step
     loop
       token:=case objective.distinct_by when 'experience' then destination

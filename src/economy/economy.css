@@ -1,9 +1,13 @@
 .economy { --econ-line: #33303a; --econ-panel: #19171c; --econ-muted: #c0b7c6; min-width: 0; color: #eeeae6; }
 .economy * { min-width: 0; }
 .economy-hero {
-  position: relative; display: flex; align-items: flex-end; justify-content: space-between;
+  position: relative; isolation: isolate; display: flex; align-items: flex-end; justify-content: space-between;
   flex-wrap: wrap; gap: 1rem; padding: clamp(1rem, 3vw, 2.5rem);
-  border: 1px solid var(--econ-line); background: #141217 url('../asset08/art/a5-glass-hairline-fracture.webp') right top / auto 190% no-repeat;
+  border: 1px solid var(--econ-line); background: #141217;
+}
+.economy-hero::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .32;
+  background: url('../asset08/art/a5-glass-hairline-fracture.webp') right bottom / clamp(12rem, 32vw, 26rem) auto no-repeat;
 }
 .economy-hero h1 { margin: .1em 0; font: 800 clamp(2.9rem, 8vw, 6.1rem)/.95 'Barlow Condensed', Arial, sans-serif; letter-spacing: -.02em; }
 .economy-hero h1 span { color: var(--acid); }
@@ -44,7 +48,7 @@
 .economy-card-footer, .economy-actions, .economy-mission-head {
   display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .6rem;
 }
-.economy :is(.primary,.social-action), .economy-detail :is(.primary,.social-action) { min-height: 44px; align-content: center; }
+.economy :is(.primary,.social-action), .economy-detail :is(.primary,.social-action) { min-height: 44px; align-content: center; font-size: .875rem; }
 .economy-card-footer { margin-top: auto; }
 .economy-actions { justify-content: flex-start; }
 .economy-tags { display: flex; flex-wrap: wrap; gap: .3rem; padding: 0; margin-block: .45rem; list-style: none; }

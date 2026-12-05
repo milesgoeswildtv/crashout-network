@@ -153,6 +153,12 @@ select is(public.economy_account_v1()->>'balance','65','gameplay and mission rew
 select is(jsonb_array_length(public.economy_account_v1()->'inventory'),2,'currency and item reward granted together');
 reset role;
 
+update economy.objectives set context_filter='{"event_id":"ec010000-0000-4000-8000-000000000035"}'
+  where mission='ec010000-0000-4000-8000-000000000031';
+select economy.record_event('ec010000-0000-4000-8000-000000000001','network','event_rsvp','wrong-event',now(),
+ '{"event_id":"ec010000-0000-4000-8000-000000000036"}');
+select is((select count(*) from economy.progress p join economy.runs r on r.id=p.run
+  where r.mission='ec010000-0000-4000-8000-000000000031'),0::bigint,'unrelated Network event does not progress this event-specific objective');
 insert into public.network_events(id,kind,title,description,starts_at,ends_at)
  values('ec010000-0000-4000-8000-000000000035','giveaway','Fixture Side Quest','Local QA',now()+interval '1 hour',now()+interval '2 hours');
 insert into public.network_event_rsvps(user_id,event_id)

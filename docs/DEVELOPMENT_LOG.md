@@ -40,3 +40,8 @@
 - Built native environmental effects and reactive lighting for Asset 08 on `feature/network-vfx`. Wired the shell, wordmark, game directory, navigation, inbox, feed, challenge cards and progression to the centralized motion engine.
 - Added persisted intensity and accessibility settings, local-time atmosphere, ready-aware cinematic sequences, and disabled playback slots for authored effects. The supplied artwork remains byte-identical.
 - Verified the built app and recorded responsive browser evidence, authenticated fixture flows, and rendering measurements. Production was kept outside the release. See [QA](QA_REPORT.md) and [Motion and VFX](MOTION_VFX.md).
+
+## 2026-12-05 — Universal economy development
+
+- Replaced the legacy shop surface on the development branch with the centralized Store, Inventory, mission and administration flows. Added an integer ledger, versioned catalog, account-bound grants, loadouts, real RSVP mission processing and safety checks.
+- Audited the hosted legacy tables read-only. Staged both game Worker bridges and verified ordinary game regressions. The existing Guest Łist wallet and Killeя Amøng Us piece records need approved identity and data reconciliation before cutover. No production deployment or hosted data migration was performed. [Architecture](UNIVERSAL_ECONOMY.md) · [Game contract](ECONOMY_GAME_CONTRACT.md)
