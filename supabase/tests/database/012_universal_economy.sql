@@ -239,5 +239,12 @@ select is(economy.record_event('ec010000-0000-4000-8000-000000000001','guest-lis
  'match_completed','over-cap',now(),'{"match_id":"over-cap"}')->>'earned',
  '0','further gameplay cannot earn above the daily cap');
 
+insert into economy.missions(id,key,title,track,state,starts_at)
+  values('ec010000-0000-4000-8000-000000000051','retired-fixture','Retired fixture','network','retired',now()-interval '1 day');
+insert into economy.runs(user_id,mission,window_start,window_end)
+  values('ec010000-0000-4000-8000-000000000001','ec010000-0000-4000-8000-000000000051',
+    now()-interval '1 day',now()+interval '1 day');
+select is((select m->>'status' from jsonb_array_elements(economy.mission_payload('ec010000-0000-4000-8000-000000000001')) m
+  where m->>'key'='retired-fixture'),'expired','an incomplete retired mission cannot render a claim action');
 select * from finish();
 rollback;

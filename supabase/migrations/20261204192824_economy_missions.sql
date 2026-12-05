@@ -304,7 +304,8 @@ returns jsonb language sql stable set search_path='' as $$
           and (pm.recurrence='once' or m.recurrence='once' or (past.window_start<p.window_end and past.window_end>p.window_start)))
     union all
     select m,r.id,r.completed_at,r.claimed_at,r.window_end,
-      case when r.claimed_at is not null then 'claimed' when r.window_end<=now() then 'expired' else 'claimable' end
+      case when r.claimed_at is not null then 'claimed'
+        when r.completed_at is null or r.window_end<=now() then 'expired' else 'claimable' end
     from economy.runs r join economy.missions m on m.id=r.mission cross join lateral economy.period(m,now()) p
     where r.user_id=player and (r.completed_at is not null or not m.hidden) and
       (r.window_start<>p.window_start or m.state<>'published' or r.window_end<=now())
