@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Copy, Save, ShieldCheck, UserRound, Upload, ImageOff, Gamepad2 } from 'lucide-react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase, telegramAuthEnabled } from './lib';
+import ProfileLoadout from './economy/ProfileLoadout';
 import { availabilityLabels, readDestinations, type DestinationCard } from './NetworkHub';
 type Profile={player_id:string;username:string;display_name:string;avatar_url:string|null};
 export default function AccountPanel({session,profile,onProfileUpdated}:{session:Session|null;profile:Profile|null;onProfileUpdated:(p:Profile)=>void}) {
@@ -59,6 +60,7 @@ export default function AccountPanel({session,profile,onProfileUpdated}:{session
    })}</div>}
   </div><div className="account-id-card"><div className="player-avatar">{profile?.avatar_url?<img src={profile.avatar_url} alt="Your player avatar"/>:<UserRound/>}</div><div><span>PERMANENT PLAYER ID</span><b>{profile?.player_id||'PROVISIONING'}</b></div><button className="social-muted" onClick={copyId} disabled={!profile}><Copy size={14}/>{copied?'COPIED':'COPY'}</button></div>
  <div className="settings-card avatar-settings"><div className="settings-title"><Upload size={17}/><div><b>PLAYER AVATAR</b><span>JPG, PNG, or WebP · 2 MB maximum · visible on public player cards.</span></div></div><label className="avatar-upload">CHOOSE IMAGE<input type="file" accept="image/jpeg,image/png,image/webp" disabled={avatarBusy||!profile} onChange={e=>{void uploadAvatar(e.target.files?.[0]);e.currentTarget.value=''}}/></label>{profile?.avatar_url&&<button className="social-action avatar-remove" disabled={avatarBusy} onClick={removeAvatar}><ImageOff size={15}/>REMOVE AVATAR</button>}</div>
+ <ProfileLoadout key={session.user.id} name={profile?.display_name} avatar={profile?.avatar_url} />
  <form className="settings-card" onSubmit={save}><div className="settings-title"><UserRound size={17}/><div><b>PUBLIC IDENTITY</b><span>What other players see across the network.</span></div></div><label>DISPLAY NAME<input value={displayName} onChange={e=>setDisplayName(e.target.value)} minLength={1} maxLength={32} required autoComplete="nickname"/></label><label>USERNAME<input value={username} onChange={e=>setUsername(e.target.value)} minLength={3} maxLength={20} pattern="[A-Za-z0-9_]+" required autoComplete="username"/><small>3–20 letters, numbers, or underscores. Must be unique.</small></label><button className="primary" disabled={busy||!profile}><Save size={15}/>{busy?'SAVING...':'SAVE IDENTITY'}</button></form>
  </section>;
 }
