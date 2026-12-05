@@ -41,3 +41,6 @@ verify_jwt = false
 
 [functions.claim-destination-identity]
 verify_jwt = false
+
+[functions.economy-gateway]
+verify_jwt = false

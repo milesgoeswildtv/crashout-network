@@ -27,7 +27,8 @@ import SocialPanel from './SocialPanel';
 import FeedPanel from './FeedPanel';
 import AccountPanel from './AccountPanel';
 import AdminPanel from './AdminPanel';
-import ShopPanel from './ShopPanel';
+import EconomyPanel from './economy/EconomyPanel';
+import EconomyAdmin from './economy/EconomyAdmin';
 import ProgressPanel from './ProgressPanel';
 import NetworkHub, { type Profile } from './NetworkHub';
 import HangoutProvider from './HangoutProvider';
@@ -46,7 +47,10 @@ const nav = [
   { id: 'challenges', label: 'Challenges', icon: Swords },
   { id: 'players', label: 'Players', icon: Users },
   { id: 'rankings', label: 'Progression', icon: Trophy },
-  { id: 'shop', label: 'Shop', icon: Store },
+  { id: 'shop', label: 'Store', icon: Store },
+  { id: 'inventory', label: 'Inventory', icon: Store },
+  { id: 'missions', label: 'Missions', icon: Trophy },
+  { id: 'economy-admin', label: 'Economy controls', icon: Shield },
   { id: 'notifications', label: 'Notifications', icon: Bell },
   { id: 'account', label: 'Account', icon: Settings },
   { id: 'admin', label: 'Admin', icon: Shield },
@@ -318,8 +322,12 @@ export default function App({ preview }: { preview?: AppPreview }) {
           )
         }
       />
-    ) : active === 'shop' ? (
-      <ShopPanel key={userId ?? 'guest'} session={session} />
+    ) : active === 'shop' || active === 'inventory' || active === 'missions' ? (
+      <EconomyPanel key={active + (userId ?? 'guest')} section={active} userId={userId} onSignIn={() => openAuth('signin')} />
+    ) : active === 'economy-admin' && (role === 'admin' || role === 'superadmin') && userId ? (
+      <EconomyAdmin key={userId} userId={userId} />
+    ) : active === 'economy-admin' ? (
+      <section className="social-page"><h1>Economy administration</h1><p>Administrator access is required.</p></section>
     ) : active === 'rankings' ? (
       <ProgressPanel key={userId ?? 'guest'} session={session} role={role} />
     ) : staff ? (
@@ -398,7 +406,7 @@ export default function App({ preview }: { preview?: AppPreview }) {
           </div>
           <nav aria-label="Network" id="network-side-links">
             {nav
-              .filter(item => (item.id !== 'admin' || staff) && (item.id !== 'challenges' || !!session))
+              .filter(item => (item.id !== 'admin' || staff) && (item.id !== 'economy-admin' || role === 'admin' || role === 'superadmin') && (item.id !== 'challenges' || !!session))
               .map((item) => (
                 <a
                   key={item.id}

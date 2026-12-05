@@ -114,7 +114,9 @@ function Frame({
                   <nav aria-label="Network tools">
                     <a href="#dashboard">Network dashboard</a>
                     <a href="#rankings">Progression</a>
-                    <a href="#shop">Shop</a>
+                    <a href="#shop">Store</a>
+                    <a href="#inventory">Inventory</a>
+                    <a href="#missions">Mission Center</a>
                     <a href="#account">Account</a>
                     {staff && <a href="#admin">Administration</a>}
                     {signedIn && <button onClick={onSignOut}>Sign out</button>}
