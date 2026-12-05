@@ -397,12 +397,12 @@ begin
       'issuance_by_source',(select jsonb_agg(to_jsonb(t) order by t.units::numeric desc) from (
         select kind,source,sum(delta)::text units from economy.ledger where delta>0 group by kind,source order by sum(delta) desc limit 100) t),
       'spending_by_category',(select jsonb_agg(to_jsonb(t) order by t.category) from (
-        select min(i.category) category,sum(p.price)::text units from economy.purchases p join economy.items i on i.key=p.items[1]
-        where p.refunded_at is null group by i.category) t),
+        select p.category,sum(p.price)::text units from economy.purchases p
+        where p.refunded_at is null group by p.category) t),
       'products',(select jsonb_agg(to_jsonb(t) order by t.purchases desc) from (
         select listing,max(name) name,count(*) purchases from economy.purchases where refunded_at is null group by listing order by count(*) desc limit 50) t),
       'cross_game_purchases',(select count(*) from economy.purchases p where p.refunded_at is null
-        and (select count(distinct experience) from economy.compatibility c where c.item=any(p.items) and c.active)>1),
+        and cardinality(p.experiences)>1),
       'missions',(select jsonb_agg(to_jsonb(t) order by t.key,t.version desc) from (
         select m.key,m.version,count(r.id) participation,count(r.completed_at) completions,count(r.claimed_at) claims,
           round(count(r.completed_at)*100.0/nullif(count(r.id),0),2) completion_percent

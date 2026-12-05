@@ -86,3 +86,9 @@
 .economy-record div { display: grid; grid-template-columns: minmax(6rem, 1fr) minmax(0, 3fr); gap: .5rem; }
 .economy-record dt { color: var(--econ-muted); }
 .economy-record dd { margin: 0; overflow-wrap: anywhere; }
+.economy-profile-card { position: relative; isolation: isolate; display: flex; align-items: center; gap: .8rem; border: 1px solid #42374a; background: #1d1922; padding: .8rem; overflow: hidden; }
+.economy-profile-card span { display: block; color: #deccee; }
+.economy-profile-background { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .32; z-index: -1; }
+.economy-profile-avatar { position: relative; width: 3.25rem; height: 3.25rem; flex: none; display: grid; place-items: center; background: #25212b; }
+.economy-profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.economy-profile-avatar .economy-profile-border { position: absolute; inset: 0; object-fit: contain; }

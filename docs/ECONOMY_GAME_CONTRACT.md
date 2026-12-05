@@ -1,8 +1,12 @@
 # Game economy API v1
 
-Send HTTPS POST requests from a trusted game server to `/functions/v1/economy-gateway`. The credential in `x-crashout-economy-key` must be a random per-experience server secret of at least 32 characters. Provision its SHA-256 digest in the private `economy.adapter_credentials` table through authorized infrastructure. The gateway hashes the supplied key before the service-only RPC. Register the experience and leave its status at setup until identity, asset resolution and event production are verified in staging. The browser never receives the adapter credential or the internal Supabase service key.
+Send HTTPS POST requests from a trusted game server to `/functions/v1/economy-gateway`. The credential in `x-crashout-economy-key` must be a random per-experience server secret of at least 32 characters. Provision its SHA-256 digest and the exact registered OAuth client UUID in the private `economy.adapter_credentials` table through authorized infrastructure. The gateway hashes the supplied key before the service-only RPC. Register the experience and leave its status at setup until identity, asset resolution and event production are verified in staging. The browser never receives the adapter credential or the internal Supabase service key.
 
 For every call, `player` is the UUID from the owning game's already verified Network session or an authoritative identity link. It cannot come from a form, client request payload, chat username, or game lobby code. A server validates OAuth issuer, audience, expiry and subject as it does for sign-in. An event producer uses the participant identities stored in the authoritative finalized match record. It never accepts a client-supplied winner or a currency amount.
+
+## Account binding
+
+After the game's verified OAuth callback, call the same endpoint with `action: "bind"`, the verified `player` subject, and the current `id_token`. The gateway verifies the signature, Network issuer, exact signed audience and account subject. The token is kept outside database requests and is never logged. Set `ECONOMY_OIDC_ISSUER` on an isolated stack if the issuer differs from that stack's Supabase URL. The database records the account only if the verified audience matches that experience's registered client. Snapshot and event actions require this prior binding. This prevents a scoped adapter from querying arbitrary unbound accounts. For a legacy chat-based integration, build an approved identity-link flow before enabling the adapter.
 
 ## Snapshot
 
@@ -33,7 +37,13 @@ Persist the provider reference, occurrence timestamp and context together when t
 ## Game readiness
 
 - **Guest Łist** has durable terminal fight rows with participant IDs, a winner, and `finished_at`. Current chat IDs must first resolve to verified Network players. The legacy wallet and wager cutover requires an approved reconciliation.
-- **Killeя Amøng Us** has verified Network subjects and a Durable Object terminal result for its released deduction rules. The local Lockdown rules produce survivor escapes, so the `survivor_escaped` event remains disabled for hosted play. The independent piece registry remains archived until a verified entitlement export is approved.
+- **Killeя Amøng Us** has verified Network subjects and Durable Object terminal results for deduction and hosted Lockdown v3. Its staged adapter stages match completion and recorded survivor escapes, and keeps both event types disabled on the Network until staging verification. The independent piece registry remains in place until a verified entitlement export is approved.
 - **Network** records persisted RSVPs internally and does not accept external adapter requests that claim to be the Network.
 
 No approval or test fixture should mark an unverified external game ready. The central gateway and database contracts can be tested independently of any live game or provider account.
+
+
+## Staged worker implementations
+
+- Killeя Amøng Us persists terminal match deliveries in the same Durable Object storage transaction as the game result. The server uses verified OAuth sign-in to bind subjects and exposes a signed-in route for scoped snapshots. The bridge is opt-in. [Killeя Amøng Us branch](https://github.com/milesgoeswildtv/KILLER-AMONG-US/tree/feature/network-economy-bridge)
+- Guest Łist reads persisted D1 results through the existing cron, with a separate retry outbox and a verified chat-to-Network mapping table. It excludes legacy wager fights from the new event relay. The branch includes a server-only snapshot helper. Identity onboarding and wallet reconciliation are required before release. [Guest Łist branch](https://github.com/milesgoeswildtv/Crashout-Guest-List/tree/feature/network-economy-bridge)

@@ -68,6 +68,9 @@ test('purchases, equips, and claims through the account economy on desktop and m
   await page.reload();
   await expect(owned.getByText('Equipped', { exact: true })).toBeVisible();
   await page.screenshot({ path: info.outputPath('economy-inventory-mobile.png'), fullPage: true });
+  await page.goto('/#account');
+  await expect(page.getByText('Profile border · Fixture violet frame', { exact: true })).toBeVisible();
+  await page.goto('/#inventory');
 
   await go(page, 'missions');
   const mission = page.getByRole('article').filter({ hasText: 'Fixture side quest reward' });
@@ -118,4 +121,26 @@ test('serializes concurrent purchases and allows only the recorded request to re
   expect(result.replay?.replayed).toBe(true);
   await page.reload();
   await expect(page.locator('.economy-balance')).toContainText('10 T');
+});
+
+
+test('administrators save an unpublished item and inspect economy reports', async ({ page }, info) => {
+  const player = await seedNetworkSession(page, 'Economy QA Admin');
+  localSql(`update public.user_roles set role='admin' where user_id='${player}'`);
+  await page.setViewportSize({ width: 1440, height: 950 });
+  await page.goto('/#economy-admin');
+  const control = page.getByRole('combobox', { name: 'Control area' });
+  await control.selectOption('item');
+  await page.getByLabel('Stable identifier').fill('qa-admin-'+randomUUID().slice(0,8));
+  await page.getByLabel('Name', { exact: true }).fill('Fixture draft item');
+  await page.getByLabel('Category', { exact: true }).fill('collectibles');
+  await page.getByLabel('State', { exact: true }).selectOption('draft');
+  await page.getByLabel('Acquisition', { exact: true }).selectOption('store');
+  await page.getByRole('button', { name: 'Save item catalog' }).click();
+  await expect(page.getByText('Saved. The action was recorded in the audit log.')).toBeVisible();
+  await page.getByText(/Existing records/).click();
+  await expect(page.getByText('Fixture draft item · draft', { exact: true })).toBeVisible();
+  await page.screenshot({ path: info.outputPath('economy-admin-desktop.png'), fullPage: true });
+  await control.selectOption('analytics');
+  await expect(page.getByText('Outstanding', { exact: true })).toBeVisible();
 });

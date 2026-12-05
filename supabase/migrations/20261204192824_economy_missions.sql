@@ -352,12 +352,22 @@ $$;
 -- Credentials are provisioned server-to-server and carry authority for exactly one experience.
 create table economy.adapter_credentials (
   experience text primary key references economy.experiences(key),
-  secret_hash text not null check(secret_hash ~ '^[a-f0-9]{64}$')
+  secret_hash text not null check(secret_hash ~ '^[a-f0-9]{64}$'),
+  client_id uuid not null unique
 );
 
-create function public.economy_game_v1(p_experience text,p_key text,p_action text,p_player uuid,p_event jsonb default null)
+create table economy.game_subjects (
+  experience text references economy.experiences(key),
+  player uuid references public.profiles(id) on delete cascade,
+  linked_at timestamptz not null default now(),
+  primary key(experience,player)
+);
+
+create function public.economy_game_v1(p_experience text,p_key text,p_action text,p_player uuid,
+  p_event jsonb default null,p_verified_client uuid default null)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare occurred timestamptz;
+  registered_client uuid;
 begin
   if coalesce(p_key,'') !~ '^[a-f0-9]{64}$' or p_experience='network'
     or not exists(select 1 from economy.adapter_credentials c join economy.experiences e on e.key=c.experience
@@ -366,6 +376,17 @@ begin
   end if;
   if not economy.limit_request(p_experience,'adapter',600) then return jsonb_build_object('ok',false,'error','rate_limited'); end if;
   if not exists(select 1 from public.profiles where id=p_player) then return jsonb_build_object('ok',false,'error','unlinked_account'); end if;
+  if p_action='bind' then
+    select client_id into registered_client from economy.adapter_credentials where experience=p_experience;
+    if p_verified_client is distinct from registered_client then
+      return jsonb_build_object('ok',false,'error','identity_proof_rejected');
+    end if;
+    insert into economy.game_subjects(experience,player) values(p_experience,p_player) on conflict do nothing;
+    return jsonb_build_object('ok',true,'bound',true);
+  end if;
+  if not exists(select 1 from economy.game_subjects where experience=p_experience and player=p_player) then
+    return jsonb_build_object('ok',false,'error','unlinked_account');
+  end if;
   if p_action='snapshot' then
     return jsonb_build_object('ok',true,'entitlements',economy.account_payload(p_player,p_experience),
       'missions',economy.mission_payload(p_player,p_experience),
@@ -391,7 +412,7 @@ $$;
 
 revoke all on all tables in schema economy from public,anon,authenticated,service_role;
 revoke all on all functions in schema economy from public,anon,authenticated,service_role;
-revoke all on function public.economy_missions_v1(),public.economy_claim_v1(uuid),public.economy_game_v1(text,text,text,uuid,jsonb)
+revoke all on function public.economy_missions_v1(),public.economy_claim_v1(uuid),public.economy_game_v1(text,text,text,uuid,jsonb,uuid)
   from public,anon,authenticated,service_role;
 grant execute on function public.economy_missions_v1(),public.economy_claim_v1(uuid) to authenticated;
-grant execute on function public.economy_game_v1(text,text,text,uuid,jsonb) to service_role;
+grant execute on function public.economy_game_v1(text,text,text,uuid,jsonb,uuid) to service_role;

@@ -16,7 +16,7 @@ The unexposed `economy` schema holds the balance projection, immutable posting h
 - Each posting locks its account row, validates the resulting balance, and records the amount, resulting balance, kind, source, server time and unique account reference. Admin adjustments require an audit reason. Whole-unit balances are never written by the browser.
 - A purchase locks its account and listing, validates current listing version and stock, ownership, account age, timing and item eligibility, and commits the debit, receipt and all entitlement grants together. One request UUID can replay the same receipt. Reuse against a different quote fails. Permanent sales reject any already-owned item in a bundle, so partial ownership cannot trigger a full-price purchase.
 - Grants are independently sourced. Refunds add a compensating credit, revoke only the associated purchase grants, and unequip items whose final grant disappeared. Stock is managed separately by staff. A reversed grant cannot drive the account negative.
-- Reported denials include codes and recent counts. Monitoring excludes unauthenticated credential failures from player records. Staff reports expose issuance, spending, balances, reconciliation, product popularity, compatibility and mission results. Reports are observational.
+- Reported denials include codes and recent counts. Monitoring excludes unauthenticated credential failures from player records. Staff reports expose issuance, spending, balances, reconciliation, product popularity, compatibility and mission results. Reports are observational. Spending by category and cross-game purchases use the compatibility snapshot captured when the sale cleared. Bundles have their own spending category.
 
 ## Catalog, inventory and equipment
 

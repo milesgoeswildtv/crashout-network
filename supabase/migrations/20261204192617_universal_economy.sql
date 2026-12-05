@@ -143,6 +143,8 @@ create table economy.purchases (
   name text not null,
   price bigint not null check(price>0),
   items text[] not null check(cardinality(items)>0),
+  category text not null,
+  experiences text[] not null,
   ledger_id uuid not null unique references economy.ledger(id),
   at timestamptz not null default now(),
   refunded_at timestamptz,
@@ -360,6 +362,8 @@ declare
   listing economy.listings;
   bundle text[];
   valid boolean;
+  category_key text;
+  destination_keys text[];
   receipt economy.ledger;
   sale uuid:=gen_random_uuid();
 begin
@@ -404,9 +408,14 @@ begin
   if (select balance from economy.accounts where user_id=player)<listing.price then
     return economy.reject(player,'purchase','insufficient_balance');
   end if;
+  select case when cardinality(bundle)>1 then 'bundles' else i.category end into category_key
+    from economy.items i where i.key=bundle[1];
+  select coalesce(array_agg(distinct c.experience order by c.experience),'{}') into destination_keys
+    from economy.compatibility c join economy.experiences e on e.key=c.experience
+    where c.item=any(bundle) and c.active and e.status='ready';
   receipt:=economy.post(player,-listing.price,'purchase',listing.id::text,'purchase:'||sale);
-  insert into economy.purchases(id,user_id,request_id,listing,listing_version,name,price,items,ledger_id)
-    values(sale,player,p_request,p_listing,p_version,listing.name,listing.price,bundle,receipt.id);
+  insert into economy.purchases(id,user_id,request_id,listing,listing_version,name,price,items,category,experiences,ledger_id)
+    values(sale,player,p_request,p_listing,p_version,listing.name,listing.price,bundle,category_key,destination_keys,receipt.id);
   insert into economy.entitlement_grants(user_id,item,kind,reference)
     select player,unnest(bundle),'purchase','purchase:'||sale;
   if listing.stock is not null then update economy.listings set stock=stock-1 where id=p_listing; end if;

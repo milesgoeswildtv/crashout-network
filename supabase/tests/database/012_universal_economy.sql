@@ -9,7 +9,7 @@ select is((select count(*) from economy.missions),0::bigint,'no production missi
 select ok(not has_table_privilege('authenticated','economy.accounts','UPDATE'),'browser cannot update a balance');
 select ok(not has_table_privilege('authenticated','economy.events','INSERT'),'browser cannot write game activity');
 select ok(not has_table_privilege('authenticated','economy.entitlement_grants','SELECT'),'direct inventory reads are denied');
-select ok(not has_function_privilege('authenticated','public.economy_game_v1(text,text,text,uuid,jsonb)','EXECUTE'),'game RPC is service-only');
+select ok(not has_function_privilege('authenticated','public.economy_game_v1(text,text,text,uuid,jsonb,uuid)','EXECUTE'),'game RPC is service-only');
 select ok(not has_function_privilege('authenticated','public.purchase_shop_product(uuid,integer)','EXECUTE'),'legacy spend is retired');
 select ok(not has_table_privilege('service_role','public.game_wallets','UPDATE'),'legacy wallets are archived for API roles');
 
@@ -100,7 +100,14 @@ insert into economy.experience_categories values ('guest-list','profile-borders'
 insert into economy.slots values ('guest-list','border','Profile border','profile-borders');
 insert into economy.compatibility(item,experience,category,slot,asset_key,asset_version,active) values
  ('test-border','guest-list','profile-borders','border','guest-fixture-border',2,true);
-insert into economy.adapter_credentials values ('guest-list',repeat('a',64));
+insert into economy.adapter_credentials values ('guest-list',repeat('a',64),'ec010000-0000-4000-8000-000000000005');
+select is(public.economy_game_v1('guest-list',repeat('a',64),'snapshot','ec010000-0000-4000-8000-000000000001')->>'error',
+ 'unlinked_account','adapter cannot read a player who has never bound to the experience');
+select is(public.economy_game_v1('guest-list',repeat('a',64),'bind','ec010000-0000-4000-8000-000000000001',null,
+ 'ec010000-0000-4000-8000-000000000006')->>'error','identity_proof_rejected','binding rejects a different OIDC client audience');
+select is(public.economy_game_v1('guest-list',repeat('a',64),'bind','ec010000-0000-4000-8000-000000000001',null,
+ 'ec010000-0000-4000-8000-000000000005')->>'bound','true','registered OIDC client can bind its verified user');
+
 select is(public.economy_game_v1('guest-list',repeat('b',64),'snapshot','ec010000-0000-4000-8000-000000000001')->>'error',
  'adapter_unauthorized','unknown adapter credential rejected');
 select is(public.economy_game_v1('killer-among-us',repeat('a',64),'snapshot','ec010000-0000-4000-8000-000000000001')->>'error',
@@ -192,5 +199,39 @@ select is((select economy.admin_refund(id,'Approved fixture refund')->>'replayed
 select is((select count(*) from economy.loadouts where item='test-border'),0::bigint,'refunded and unowned item is unequipped');
 select is((select balance::text from economy.accounts where user_id='ec010000-0000-4000-8000-000000000001'),
  (select sum(delta)::text from economy.ledger where user_id='ec010000-0000-4000-8000-000000000001'),'balance reconciles to the ledger after mixed operations');
+-- Cross-game recurrence, objective order, automatic reward and earning caps.
+update economy.experiences set status='ready',missions=true where key='killer-among-us';
+update economy.event_types set enabled=true where experience='killer-among-us' and code='match_completed';
+insert into economy.missions(id,key,title,track,recurrence,sequential,auto_claim,state,starts_at,currency) values
+ ('ec010000-0000-4000-8000-000000000050','cross-fixture','Fixture two games','cross-game','daily',true,true,
+   'published',date_trunc('day',now(),'UTC')-interval '2 days',1);
+insert into economy.objectives(mission,step,label,code,experience,distinct_by,target) values
+ ('ec010000-0000-4000-8000-000000000050',1,'Finish a fight','match_completed','guest-list','experience',1),
+ ('ec010000-0000-4000-8000-000000000050',2,'Finish a match','match_completed','killer-among-us','experience',1);
+insert into economy.runs(user_id,mission,window_start,window_end,completed_at,claimed_at) values
+ ('ec010000-0000-4000-8000-000000000001','ec010000-0000-4000-8000-000000000050',
+   date_trunc('day',now(),'UTC')-interval '1 day',date_trunc('day',now(),'UTC'),
+   date_trunc('day',now(),'UTC')-interval '1 hour',date_trunc('day',now(),'UTC')-interval '1 hour');
+select economy.record_event('ec010000-0000-4000-8000-000000000001','killer-among-us',
+ 'match_completed','cross-out-of-order',now(),'{"match_id":"cross-out-of-order"}');
+select is((select count(*) from economy.contributions c join economy.runs r on r.id=c.run
+ where r.mission='ec010000-0000-4000-8000-000000000050'),0::bigint,'later step cannot advance before the earlier objective');
+select economy.record_event('ec010000-0000-4000-8000-000000000001','guest-list',
+ 'match_completed','cross-step-one',now(),'{"match_id":"cross-step-one"}');
+select is((select count(*) from economy.runs where mission='ec010000-0000-4000-8000-000000000050'),
+ 2::bigint,'new UTC day starts a new run after the previous claim');
+select economy.record_event('ec010000-0000-4000-8000-000000000001','killer-among-us',
+ 'match_completed','cross-step-two',now(),'{"match_id":"cross-step-two"}');
+select is((select count(*) from economy.runs where mission='ec010000-0000-4000-8000-000000000050' and claimed_at is not null),
+ 2::bigint,'sequential cross-game completion automatically claims the current cycle');
+select is((select count(*) from economy.ledger where kind='mission' and source='cross-fixture'),
+ 1::bigint,'automatic reward posts exactly once in the shared ledger');
+select is(economy.record_event('ec010000-0000-4000-8000-000000000001','guest-list',
+ 'match_completed','cap-reached',now(),'{"match_id":"cap-reached"}')->>'earned',
+ '2','last earning may reach the daily cap exactly');
+select is(economy.record_event('ec010000-0000-4000-8000-000000000001','guest-list',
+ 'match_completed','over-cap',now(),'{"match_id":"over-cap"}')->>'earned',
+ '0','further gameplay cannot earn above the daily cap');
+
 select * from finish();
 rollback;

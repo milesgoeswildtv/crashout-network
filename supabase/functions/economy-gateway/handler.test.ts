@@ -42,3 +42,16 @@ Deno.test("reports authoritative adapter denial and duplicate results", async ()
   assert.equal(duplicate.status, 200);
   assert.equal((await duplicate.json()).replayed, true);
 });
+
+Deno.test("identity binding carries only the verified client identifier to Postgres", async () => {
+  const client = "01ba0100-0000-4000-8000-000000000222";
+  const bind = { experience: "killer-among-us", action: "bind", player, id_token: "validated-outside-this-unit-fixture" };
+  const handler = economyGateway(async input => {
+    assert.equal(input.p_verified_client, client);
+    assert.equal(input.p_action, "bind");
+    assert.ok(!JSON.stringify(input).includes(bind.id_token));
+    return { ok: true, bound: true };
+  }, async (proof, subject) => proof === bind.id_token && subject === player ? client : null);
+  assert.equal((await handler(request(bind))).status, 200);
+  assert.equal((await handler(request({ ...bind, id_token: "untrusted" }))).status, 401);
+});

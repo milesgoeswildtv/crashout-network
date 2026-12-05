@@ -169,6 +169,7 @@ export default function EconomyPanel({ section, userId, onSignIn }: { section: S
   const generation = useRef(0);
   const engine = useMotion()?.engine;
   const signal = useRef<HTMLDivElement>(null);
+  const missionProgress = useRef<Map<string, number>>();
   const active = sections.find(x => x.id === section)!;
   const values = { game, setGame, category, setCategory, term, setTerm };
 
@@ -181,7 +182,19 @@ export default function EconomyPanel({ section, userId, onSignIn }: { section: S
       const catalog = fetchCatalog();
       const [data, missions] = await Promise.all([catalog, userId && section === 'missions' ? fetchMissions() : []]);
       const account = userId ? await fetchAccount() : null;
-      if (generation.current === current) setSnapshot({ catalog: data, account, missions });
+      if (generation.current === current) {
+        if (section === 'missions') {
+          const incoming = new Map(missions.filter(m => m.run_id).map(m => [
+            m.run_id!, m.objectives?.reduce((total, objective) => total + objective.progress, 0) ?? 0,
+          ]));
+          const previous = missionProgress.current;
+          if (previous && signal.current && [...incoming].some(([id, total]) => total > (previous.get(id) ?? 0))) {
+            engine?.play('control', signal.current);
+          }
+          missionProgress.current = incoming;
+        }
+        setSnapshot({ catalog: data, account, missions });
+      }
     } catch (cause) {
       if (generation.current === current) setError(cause instanceof Error ? cause.message : 'The Network could not refresh the economy.');
     } finally {
@@ -206,11 +219,12 @@ export default function EconomyPanel({ section, userId, onSignIn }: { section: S
     (!game || item.compatibility.some(c => c.experience === game));
   const listings = (snapshot?.catalog.listings ?? []).filter(listing =>
     (!needle || [listing.name, listing.description, ...listing.items.map(item => item.name)].some(text => text.toLowerCase().includes(needle)))
-    && listing.items.some(byCategory) && (filter !== 'featured' || listing.featured));
+    && listing.items.some(byCategory) && (filter !== 'featured' || listing.featured)
+    && (filter !== 'new' || Date.now()-Date.parse(listing.starts_at) <= 30*24*60*60*1000));
   if (filter === 'new' || sorting === 'new') listings.sort((a, b) => b.starts_at.localeCompare(a.starts_at));
   if (sorting.startsWith('price')) listings.sort((a, b) => {
     const diff = BigInt(a.price)-BigInt(b.price);
-    return Math.sign(Number(diff)) * (sorting === 'price-asc' ? 1 : -1);
+    return (diff === 0n ? 0 : diff > 0n ? 1 : -1) * (sorting === 'price-asc' ? 1 : -1);
   });
   const inventory = (snapshot?.account?.inventory ?? []).filter(({ item }) => byCategory(item)
     && (!needle || (item.name + ' ' + item.description).toLowerCase().includes(needle)));
