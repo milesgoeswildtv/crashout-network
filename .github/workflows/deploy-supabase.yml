@@ -8,6 +8,11 @@ on:
         required: true
         type: boolean
         default: false
+      deploy_poker_host_functions:
+        description: Deploy the PØker host checkout, webhook, and entitlement functions after applying migrations
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -49,17 +54,19 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
-        run: supabase link --project-ref "$SUPABASE_PROJECT_ID" --password "$SUPABASE_DB_PASSWORD"
+        run: supabase link --project-ref "$SUPABASE_PROJECT_ID"
 
       - name: Preview pending migrations
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
         run: supabase db push --dry-run --remote
 
       - name: Apply pending migrations
         if: ${{ inputs.apply_migrations }}
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
         run: supabase db push --remote --yes
 
       - name: Verify hosted migration history
@@ -67,3 +74,17 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: supabase migration list --remote
+
+      - name: Deploy the PØker host Edge Functions
+        if: ${{ inputs.apply_migrations && inputs.deploy_poker_host_functions }}
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in poker-host-access poker-host-webhook poker-host-checkout; do
+            supabase functions deploy "$name" --project-ref "$SUPABASE_PROJECT_ID" --use-api
+          done
+          curl -fSs "https://$SUPABASE_PROJECT_ID.supabase.co/functions/v1/poker-host-checkout" |
+            jq -e '(.available | type) == "boolean"' >/dev/null
