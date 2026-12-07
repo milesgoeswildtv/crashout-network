@@ -30,9 +30,9 @@ jobs:
         with:
           deno-version: v2.x
       - name: Test destination adapter authentication
-        run: deno test --allow-env supabase/functions/_shared/adapter-auth.test.ts
+        run: deno test --allow-env supabase/functions/_shared/adapter-auth.test.ts supabase/functions/_shared/poker-host.test.ts
       - name: Type-check destination adapter gateways
-        run: deno check --no-lock --node-modules-dir=none supabase/functions/complete-destination-link/index.ts supabase/functions/resolve-destination-identity/index.ts supabase/functions/claim-destination-identity/index.ts
+        run: deno check --no-lock --node-modules-dir=none supabase/functions/complete-destination-link/index.ts supabase/functions/resolve-destination-identity/index.ts supabase/functions/claim-destination-identity/index.ts supabase/functions/poker-host-access/index.ts supabase/functions/poker-host-checkout/index.ts supabase/functions/poker-host-webhook/index.ts
       - name: Install Chromium for browser verification
         run: npx playwright install --with-deps chromium
       - name: Verify identity and administration in the browser

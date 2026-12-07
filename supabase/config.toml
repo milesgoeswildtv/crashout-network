@@ -41,3 +41,12 @@ verify_jwt = false
 
 [functions.claim-destination-identity]
 verify_jwt = false
+
+[functions.poker-host-checkout]
+verify_jwt = false
+
+[functions.poker-host-webhook]
+verify_jwt = false
+
+[functions.poker-host-access]
+verify_jwt = false
