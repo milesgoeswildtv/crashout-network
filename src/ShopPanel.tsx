@@ -4,6 +4,7 @@ import type { Session } from '@supabase/supabase-js';
 import { supabase } from './lib';
 import useListedGames from './useListedGames';
 import PokerHostPass from './PokerHostPass';
+import PokerSkinCatalog from './PokerSkinCatalog';
 
 type GameKey='shyst'|'poker'|'realms'|'rituals'|'degen'|'mmo';
 type Product={id:string;game_key:GameKey;sku:string;name:string;description:string;currency_code:string;price:number;item_type:string;item_key:string;stock_remaining:number|null;per_user_limit:number|null};
@@ -23,7 +24,8 @@ export default function ShopPanel({session}:{session:Session|null}){
   window.addEventListener('hashchange',sync);
   return()=>window.removeEventListener('hashchange',sync);
  },[]);
- const choices=games.some(row=>row.game_key==='poker')?games:[...games,{game_key:'poker',name:'PØker'}];
+ const listed=games.some(row=>row.game_key==='poker')?games:[...games,{game_key:'poker',name:'PØker'}];
+ const choices=listed.map(row=>row.game_key==='poker'?{...row,name:'PØker'}:row);
  const game=choices.some(row=>row.game_key===selection)?selection:choices[0]?.game_key;
  const gameName=choices.find(row=>row.game_key===game)?.name??'';
 
@@ -75,6 +77,7 @@ export default function ShopPanel({session}:{session:Session|null}){
   {session?<div className="wallet-strip"><div><Coins size={17}/><span>YOUR {gameName} WALLETS</span></div>{gameWallets.length?gameWallets.map(w=><b key={w.currency_code}>{w.balance.toLocaleString()} <small>{w.currency_code}</small></b>):<span className="shop-muted">No wallet provisioned for this destination yet.</span>}</div>:<div className="shop-callout">SIGN IN TO VIEW YOUR GAME WALLETS, INVENTORY, AND PURCHASE HISTORY.</div>}
   <div className="shop-section-head"><div><span>AVAILABLE CATALOG</span><b>{gameName}</b></div><small>{shown.length+(game==='poker'?1:0)} LISTED</small></div>
   {(shown.length>0||game==='poker')?<div className="shop-grid">{game==='poker'&&<PokerHostPass session={session}/>}{shown.map(p=><article className="shop-product" key={p.id}><div className="shop-product-type">{p.item_type.toUpperCase()} / {p.sku}</div><h2>{p.name}</h2><p>{p.description||'No description supplied.'}</p><div className="shop-product-price">{p.price.toLocaleString()} <small>{p.currency_code}</small></div>{p.stock_remaining!==null&&<small className="shop-muted">{p.stock_remaining} REMAINING</small>}{p.per_user_limit!==null&&<small className="shop-muted">LIMIT {p.per_user_limit} PER PLAYER</small>}<div className="shop-buy-row"><input aria-label={'Quantity for '+p.name} type="number" min="1" max="99" step="1" value={quantity[p.id]||1} onChange={e=>setQuantity(v=>({...v,[p.id]:Math.max(1,Math.min(99,Math.floor(Number(e.target.value)||1)))}))}/><button className="social-action" disabled={busy||!session||p.stock_remaining===0} onClick={()=>void buy(p)}><ShoppingBag size={14}/> BUY</button></div></article>)}</div>:<div className="empty-state">NO ITEMS ARE LISTED FOR {gameName}. THE CATALOG WILL POPULATE WHEN PRODUCTS ARE APPROVED.</div>}
+  {game==='poker'&&<PokerSkinCatalog/>}
   <div className="shop-lower-grid"><section><div className="shop-section-head"><div><span><Backpack size={13}/> PLAYER INVENTORY</span><b>{gameName}</b></div><small>{owned.length} STACKS</small></div>{owned.length?<div className="shop-owned">{owned.map(i=><div key={i.id}><b>{i.item_key}</b><span>{i.item_type.toUpperCase()}</span><strong>×{i.quantity}</strong></div>)}</div>:<div className="empty-state">NO ITEMS OWNED IN THIS DESTINATION.</div>}</section><section><div className="shop-section-head"><div><span>PURCHASE HISTORY</span><b>RECENT RECEIPTS</b></div><small>LAST 10</small></div>{receipts.filter(r=>r.game_key===game).length?<div className="shop-owned">{receipts.filter(r=>r.game_key===game).map(r=><div key={r.id}><b>{r.quantity} ITEM{r.quantity===1?'':'S'}</b><span>{new Date(r.created_at).toLocaleDateString()}</span><strong>−{r.total_price.toLocaleString()} {r.currency_code}</strong></div>)}</div>:<div className="empty-state">NO PURCHASES IN THIS DESTINATION.</div>}</section></div>
   <div className="shop-footnote"><ArrowUpRight size={13}/> Purchases are atomic and recorded in the selected game's ledger. A wallet must be provisioned by a trusted backend before purchases can occur.</div>
  </section>;

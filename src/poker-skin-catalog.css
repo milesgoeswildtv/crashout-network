@@ -1,0 +1,68 @@
+.poker-skin-catalog {
+  max-width: 1100px;
+  margin-top: 34px;
+}
+
+.poker-skin-catalog > h2 {
+  margin: 0;
+  color: #eeeae2;
+  font: 700 27px/1.1 'Barlow Condensed', sans-serif;
+}
+
+.poker-skin-catalog > p {
+  margin: 6px 0 14px;
+  max-width: 62ch;
+  color: #b6b2ad;
+  font: 14px/1.5 'DM Sans', sans-serif;
+}
+
+.poker-skin-grid .poker-skin-card {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  align-content: start;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.poker-skin-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: #101010;
+}
+
+.poker-skin-detail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px;
+  border-top: 1px solid #3c3c34;
+}
+
+.poker-skin-detail h3 {
+  margin: 0;
+  color: #eeeae2;
+  font: 700 23px/1 'Barlow Condensed', sans-serif;
+}
+
+.poker-skin-detail p {
+  margin: 0 0 5px;
+  color: #b6b2ad;
+  font: 13px/1.35 'DM Sans', sans-serif;
+}
+
+.poker-skin-status {
+  margin-top: auto;
+  color: #c8c1e3;
+  font: 11px/1.3 'DM Mono', monospace;
+}
+
+.poker-skin-card[data-skin="default"] .poker-skin-status { color: var(--acid); }
+
+@media (max-width: 640px) {
+  .shop-page .poker-skin-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
