@@ -50,3 +50,6 @@ verify_jwt = false
 
 [functions.poker-host-access]
 verify_jwt = false
+
+[functions.guest-armory]
+verify_jwt = false

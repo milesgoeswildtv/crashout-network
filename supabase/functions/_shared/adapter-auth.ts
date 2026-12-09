@@ -1,7 +1,8 @@
-export const ALLOWED_GAME_KEYS = ["shyst", "poker", "realms", "rituals", "degen", "mmo"] as const;
+export const ALLOWED_GAME_KEYS = ["shyst", "poker", "realms", "rituals", "degen", "mmo", "guest-list"] as const;
 export type GameKey = typeof ALLOWED_GAME_KEYS[number];
 
 const secretEnv: Record<GameKey, string> = {
+  "guest-list": "CRASHOUT_GUEST_LIST_ADAPTER_KEY_SHA256",
   shyst: "CRASHOUT_SHYST_ADAPTER_KEY_SHA256",
   poker: "CRASHOUT_POKER_ADAPTER_KEY_SHA256",
   realms: "CRASHOUT_REALMS_ADAPTER_KEY_SHA256",
