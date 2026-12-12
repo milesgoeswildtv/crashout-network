@@ -53,3 +53,6 @@ verify_jwt = false
 
 [functions.guest-armory]
 verify_jwt = false
+
+[functions.network-game-events]
+verify_jwt = false

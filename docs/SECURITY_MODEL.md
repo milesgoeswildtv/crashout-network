@@ -11,3 +11,6 @@ Hub availability controls its own launch surface. Third-party authentication and
 See [Security implementation notes](SECURITY.md) and [Administrator bootstrap](ADMIN_BOOTSTRAP.md).
 
 The guest audience policy accepts Supabase’s database `anon` role with no user subject or client ID. Legacy public project keys retain their original claim check. Signed-in requests continue to require the exact hub audience as a string or a singleton array.
+
+
+The account economy extends the existing wallet, ledger, product, purchase and ownership tables. A dedicated account scope distinguishes CØIN from destination balances. The economy schema denies browser access and grants narrow RPC entry points with explicit membership or admin checks. Gameplay adapters authenticate with a destination-bound credential. The ingestion RPC is service-role only. The [economy runbook](NETWORK_ECONOMY_V01.md) describes the transaction and deployment boundaries.

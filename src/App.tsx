@@ -37,6 +37,7 @@ import NetworkChallenges, { ChallengeCard, useChallenges } from './NetworkChalle
 import type { Session } from '@supabase/supabase-js';
 import type { AppPreview, PreviewRoom } from './AppPreview';
 import { useMotion } from './motion/Motion';
+import { CosmeticMarket, EconomyBalance, RapSheet, RepBadge, RepRoadmap, useNetworkEconomy } from './NetworkEconomy';
 
 const nav = [
   { id: 'home', label: 'Home', icon: LayoutDashboard },
@@ -44,6 +45,8 @@ const nav = [
   { id: 'feed', label: 'Feed', icon: Newspaper },
   { id: 'events', label: 'Events', icon: CalendarDays },
   { id: 'challenges', label: 'Challenges', icon: Swords },
+  { id: 'missions', label: 'THE RAP SHEET', icon: Trophy },
+  { id: 'stash', label: 'THE STASH', icon: Store },
   { id: 'players', label: 'Players', icon: Users },
   { id: 'rankings', label: 'Progression', icon: Trophy },
   { id: 'shop', label: 'Shop', icon: Store },
@@ -124,6 +127,7 @@ export default function App({ preview }: { preview?: AppPreview }) {
   const [authError, setAuthError] = useState('');
   const dialogRef = useRef<HTMLDialogElement>(null);
   const userId = session?.user.id;
+  const economy = useNetworkEconomy(userId);
   const ownIdentity = identity?.userId === userId ? identity : undefined;
   const profile = ownIdentity?.profile ?? null;
   const role = ownIdentity?.role ?? 'player';
@@ -297,6 +301,10 @@ export default function App({ preview }: { preview?: AppPreview }) {
       />
     ) : active === 'events' ? (
       <NetworkEvents key={(eventId ?? 'calendar') + (userId ?? 'guest')} id={eventId} />
+    ) : active === 'missions' ? (
+      <RapSheet key={userId ?? 'guest'} state={economy} signedIn={!!session} onSignIn={() => openAuth('signin')} />
+    ) : active === 'stash' ? (
+      <CosmeticMarket key={userId ?? 'guest'} mode="stash" state={economy} signedIn={!!session} onSignIn={() => openAuth('signin')} />
     ) : active === 'challenges' ? null : active === 'feed' ? (
       <FeedPanel key={userId ?? 'guest'} signedIn={!!session} profile={profile}
         postId={postId} onSignIn={() => openAuth('signin')} />
@@ -307,7 +315,7 @@ export default function App({ preview }: { preview?: AppPreview }) {
         mode={active === 'players' ? 'PLAYERS' : 'NOTIFICATIONS'}
       />
     ) : active === 'account' ? (
-      <AccountPanel
+      <><RepBadge state={economy} /><AccountPanel
         key={userId ?? 'guest'}
         session={session}
         profile={profile}
@@ -317,11 +325,16 @@ export default function App({ preview }: { preview?: AppPreview }) {
               previous && { ...previous, profile: { ...next, created_at: previous.profile?.created_at } },
           )
         }
-      />
+      /></>
     ) : active === 'shop' ? (
-      <ShopPanel key={userId ?? 'guest'} session={session} />
+      <>
+        {(!hash.startsWith('#shop/') || economy.data?.enabled) &&
+          <CosmeticMarket key={hash + (userId ?? 'guest')} mode="market" state={economy} signedIn={!!session}
+            initialGame={hash.split('/')[1]} onSignIn={() => openAuth('signin')} />}
+        <ShopPanel key={userId ?? 'guest'} session={session} />
+      </>
     ) : active === 'rankings' ? (
-      <ProgressPanel key={userId ?? 'guest'} session={session} role={role} />
+      <><RepRoadmap state={economy} /><ProgressPanel key={userId ?? 'guest'} session={session} role={role} /></>
     ) : staff ? (
       <AdminPanel key={userId} role={role} />
     ) : (
@@ -337,7 +350,7 @@ export default function App({ preview }: { preview?: AppPreview }) {
     <HangoutProvider userId={userId} onSignIn={() => openAuth('signin')}>
     <div className={preview ? 'shell asset08-root' : 'shell'}>
       {preview ? <preview.Frame active={active} routeKey={hash || '#home'} room={room} profile={profile} signedIn={!!session}
-        staff={staff} unreadCount={unreadCount} leftCollapsed={leftCollapsed} toggleLeft={toggleLeft}
+        staff={staff} unreadCount={unreadCount} economy={economy} leftCollapsed={leftCollapsed} toggleLeft={toggleLeft}
         onSignIn={() => openAuth('signin')} onSignOut={() => void signOut()}>
         <HangoutMain active={active} userId={userId} unreadCount={unreadCount} challengeTarget={challengeTarget}
           rightCollapsed={rightCollapsed} mobileHangout={false} toggleRight={toggleRight}
@@ -353,6 +366,7 @@ export default function App({ preview }: { preview?: AppPreview }) {
           </span>
         </a>
         <div className="top-right">
+          <EconomyBalance state={economy} />
           {session && (
             <a className="header-inbox" href="#notifications" aria-label="Open notification inbox">
               <Bell size={19} aria-hidden="true" />
@@ -399,24 +413,27 @@ export default function App({ preview }: { preview?: AppPreview }) {
           <nav aria-label="Network" id="network-side-links">
             {nav
               .filter(item => (item.id !== 'admin' || staff) && (item.id !== 'challenges' || !!session))
-              .map((item) => (
-                <a
+              .map((item) => {
+                const label = item.id === 'missions' ? economy.names.missions : item.id === 'stash' ? economy.names.stash
+                  : item.id === 'shop' ? economy.names.market : item.id === 'rankings' ? economy.names.rep : item.label;
+                return <a
                   key={item.id}
                   href={'#' + item.id}
                   onClick={() => setMenu(false)}
                   aria-current={active === item.id ? 'page' : undefined}
-                  aria-label={item.label}
-                  title={leftCollapsed ? item.label : undefined}
+                  aria-label={label}
+                  title={leftCollapsed ? label : undefined}
                   className={'nav-item ' + (active === item.id ? 'selected' : '')}
                 >
                   <item.icon size={17} aria-hidden="true" />
-                  <span className="nav-label">{item.label}</span>
+                  <span className="nav-label">{label}</span>
+                  {item.id === 'missions' && !!economy.data?.unclaimed && <span className="nav-unread" aria-label="Unclaimed missions">{economy.data.unclaimed}</span>}
                   {item.id === 'notifications' && !!unreadCount && (
                     <span className="nav-unread">{unreadCount > 99 ? '99+' : unreadCount}</span>
                   )}
                   <ChevronRight className="nav-arrow" size={14} aria-hidden="true" />
-                </a>
-              ))}
+                </a>;
+              })}
           </nav>
           <div className="side-bottom">
             {session ? (

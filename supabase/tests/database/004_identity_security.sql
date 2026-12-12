@@ -19,9 +19,10 @@ select is(
   (select count(*)::integer
    from pg_proc p join pg_namespace n on n.oid=p.pronamespace
    where n.nspname='public' and p.prosecdef
-     and has_function_privilege('anon',p.oid,'EXECUTE')),
+     and has_function_privilege('anon',p.oid,'EXECUTE')
+     and p.oid <> 'public.network_economy_config_v1()'::regprocedure),
   0,
-  'anonymous users cannot execute public SECURITY DEFINER functions'
+  'anonymous users can only execute the approved public economy catalog function'
 );
 
 select is(
@@ -29,7 +30,17 @@ select is(
    from pg_proc p join pg_namespace n on n.oid=p.pronamespace
    where n.nspname='public' and p.prosecdef
      and has_function_privilege('authenticated',p.oid,'EXECUTE')
-     and position('auth.uid()' in pg_get_functiondef(p.oid))=0),
+     and position('auth.uid()' in pg_get_functiondef(p.oid))=0
+     and p.oid <> 'public.network_economy_config_v1()'::regprocedure
+     and not (
+       p.proname in ('network_purchase_v1','network_claim_v1','network_equip_v1','network_member_economy_v1',
+         'network_reroll_v1','network_profile_cosmetics_v1','purchase_shop_product')
+       and position('network_economy.member()' in pg_get_functiondef(p.oid))>0
+     )
+     and not (
+       p.proname in ('network_admin_read_v1','network_admin_save_v1','network_admin_adjust_v1')
+       and position('network_economy.admin()' in pg_get_functiondef(p.oid))>0
+     )),
   0,
   'every authenticated-callable SECURITY DEFINER function binds behavior to auth.uid()'
 );

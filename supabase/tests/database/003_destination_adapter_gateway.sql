@@ -3,7 +3,7 @@ create extension if not exists pgtap with schema extensions;
 select plan(12);
 select ok(to_regclass('public.destination_integrations') is not null,'destination integration registry exists');
 select ok(to_regclass('public.destination_link_sessions') is not null,'one-time destination link sessions exist');
-select is((select count(*)::integer from public.destination_integrations),6,'all six known destinations have registry entries');
+select is((select count(*) from public.games g left join public.destination_integrations i on i.game_key=g.key where i.game_key is null),0::bigint,'every game enum registry entry has an adapter configuration');
 select is((select count(*)::integer from public.destination_integrations where enabled),0,'no destination is enabled before its adapter is verified');
 select ok(not has_table_privilege('authenticated','public.destination_integrations','UPDATE'),'browser users cannot enable or edit destination integrations');
 select ok(not has_table_privilege('authenticated','public.destination_link_sessions','SELECT'),'browser users cannot inspect link session tokens or metadata');

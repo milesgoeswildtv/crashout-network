@@ -1,4 +1,4 @@
-import { authenticateAdapter, isGameKey, json } from "./adapter-auth.ts";
+import { authenticateAdapter, authenticateProgressionAdapter, isGameKey, json } from "./adapter-auth.ts";
 
 async function sha256Hex(value: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
@@ -50,5 +50,21 @@ Deno.test("destination adapter authentication is destination-scoped and fail-clo
   } finally {
     if (previous === undefined) Deno.env.delete(envName);
     else Deno.env.set(envName, previous);
+  }
+});
+
+Deno.test("slug-based progression credentials cannot authenticate another game", async () => {
+  const variable = "CRASHOUT_KILLER_AMONG_US_ADAPTER_KEY_SHA256";
+  const previous = Deno.env.get(variable);
+  const key = "test-killer-adapter-key-that-is-longer-than-thirty-two";
+  const request = new Request("https://gateway.invalid", { headers: { "x-crashout-adapter-key": key } });
+  try {
+    Deno.env.set(variable, await sha256Hex(key));
+    assert(await authenticateProgressionAdapter(request, "killer-among-us"), "verified slug key should authenticate");
+    assert(!await authenticateProgressionAdapter(request, "killer_among_us"), "slug alias must not reuse the same secret");
+    assert(!await authenticateProgressionAdapter(request, "poker"), "Killer key must not authenticate Poker");
+  } finally {
+    if (previous === undefined) Deno.env.delete(variable);
+    else Deno.env.set(variable, previous);
   }
 });

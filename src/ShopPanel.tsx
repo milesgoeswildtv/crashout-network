@@ -71,8 +71,8 @@ export default function ShopPanel({session}:{session:Session|null}){
  const gameWallets=wallets.filter(w=>w.game_key===game);
  const owned=inventory.filter(i=>i.game_key===game);
  return <section className="social-page shop-page">
-  <div className="eyebrow">NETWORK / PLAYER MARKET</div><h1>THE <em>SHOP.</em></h1>
-  <p className="social-lead">Each destination keeps its own currency, purchases, and inventory. Nothing transfers between games.</p>
+  <div className="eyebrow">NETWORK / PLAYER MARKET</div><h1>DESTINATION <em>COMMERCE</em></h1>
+  <p className="social-lead">Browse destination catalogs, the signature armory, and PØKER host access.</p>
   {(error||catalogError)&&<div className="auth-error">{error||catalogError}</div>}{message&&<div className="auth-message">{message}</div>}
   <div className="shop-toolbar"><label>DESTINATION<select value={game??''} onChange={e=>setSelection(e.target.value)} disabled={!choices.length}>{choices.map(g=><option key={g.game_key} value={g.game_key}>{g.name}</option>)}</select></label><button className="social-muted" onClick={()=>void load()} disabled={busy}><RefreshCw size={14}/> REFRESH</button></div>
   {session?<div className="wallet-strip"><div><Coins size={17}/><span>YOUR {gameName} WALLETS</span></div>{gameWallets.length?gameWallets.map(w=><b key={w.currency_code}>{w.balance.toLocaleString()} <small>{w.currency_code}</small></b>):<span className="shop-muted">No wallet provisioned for this destination yet.</span>}</div>:<div className="shop-callout">SIGN IN TO VIEW YOUR GAME WALLETS, INVENTORY, AND PURCHASE HISTORY.</div>}
