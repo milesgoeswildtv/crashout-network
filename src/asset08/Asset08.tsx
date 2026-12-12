@@ -5,6 +5,7 @@ import {
 import App from '../App';
 import { previewRooms, type AppPreview, type PreviewFrameProps, type PreviewRailProps } from '../AppPreview';
 import { friendProfileIds, readAcceptedFriendships, readPlayerSummaries, type PlayerSummary } from '../friendships';
+import { EconomyBalance, equippedAvatar, RepBadge } from '../NetworkEconomy';
 import { supabase } from '../lib';
 import './wordmark.css';
 import './asset08.css';
@@ -49,9 +50,11 @@ const navigation = [
 ] as const;
 
 function Frame({
-  active, routeKey, room, profile, signedIn, staff, unreadCount, leftCollapsed, toggleLeft, onSignIn, onSignOut, children,
+  active, routeKey, room, profile, signedIn, staff, unreadCount, economy, leftCollapsed, toggleLeft, onSignIn, onSignOut, children,
 }: PreviewFrameProps) {
   const { engine, settings } = useMotion()!;
+  const avatar = equippedAvatar(economy) ?? profile?.avatar_url;
+  const economyEnabled = economy.data?.enabled === true;
   const effects = settings.profile !== 'dead';
   const fixture = useVfxTarget<HTMLSpanElement>('fixture');
   const inbox = useVfxTarget<HTMLAnchorElement>('inbox');
@@ -62,6 +65,7 @@ function Frame({
     { href: '#home', title: previewRooms.network.title, description: previewRooms.network.description, selected: room === 'network' },
     { href: '#home/lounge', title: previewRooms.friends.title, description: previewRooms.friends.description, selected: room === 'friends' },
     { href: '#events', title: 'Side quests', description: 'Events and giveaways', selected: active === 'events' },
+    { href: '#missions', title: economy.names.missions, description: '', selected: active === 'missions' },
     { href: '#challenges', title: 'Call Øuts', description: 'Settle it in The Ø', selected: active === 'challenges' },
   ];
 
@@ -77,12 +81,14 @@ function Frame({
         </a>)}
       </nav>
       <div className="a08-top-actions">
+        <EconomyBalance state={economy} />
+        <RepBadge state={economy} compact />
         <a className="a08-icon" href="#players" aria-label="Find players" title="Find players"><Search size={18} /></a>
         <a ref={inbox} className="a08-icon a08-inbox" href="#notifications" aria-label="Notifications" title="Notifications">
           <Bell size={18} />{!!unreadCount && <span>{unreadCount > 99 ? '99+' : unreadCount}</span>}
         </a>
         {signedIn ? <a href="#account" className="a08-avatar a08-me" aria-label="Your account">
-          {profile?.avatar_url ? <img src={profile.avatar_url} alt="" /> : profile?.display_name.slice(0, 1) || <UserRound size={18} />}
+          {avatar ? <img src={avatar} alt="" referrerPolicy="no-referrer" /> : profile?.display_name.slice(0, 1) || <UserRound size={18} />}
         </a> : <button className="a08-icon a08-me" aria-label="Sign in" title="Sign in" onClick={onSignIn}><LogIn size={18} /></button>}
       </div>
     </header>
@@ -113,8 +119,12 @@ function Frame({
                   <summary aria-label="Network tools">Tools</summary>
                   <nav aria-label="Network tools">
                     <a href="#dashboard">Network dashboard</a>
-                    <a href="#rankings">Progression</a>
-                    <a href="#shop">Shop</a>
+                    <a href="#rankings">{economyEnabled ? economy.names.rep : 'Progression'}</a>
+                    {economyEnabled && <>
+                      <a href="#missions">{economy.names.missions}</a>
+                      <a href="#stash">{economy.names.stash}</a>
+                    </>}
+                    <a href="#shop">{economyEnabled ? economy.names.market : 'Shop'}</a>
                     <a href="#account">Account</a>
                     {staff && <a href="#admin">Administration</a>}
                     {signedIn && <button onClick={onSignOut}>Sign out</button>}
@@ -127,10 +137,11 @@ function Frame({
               </div>
             </div>
             <nav className="a08-rooms" id="a08-room-links" aria-label="Rooms">
-              {rooms.map(({ href, title, description, selected }) => <a href={href} key={href} className="a08-room-link"
+              {rooms.filter(room => economyEnabled || room.href !== '#missions').map(({ href, title, description, selected }) => <a href={href} key={href} className="a08-room-link"
                 aria-label={title} title={title} aria-current={selected ? 'page' : undefined}>
                 <span className="a08-room-mark" aria-hidden="true">{href === '#challenges' ? 'Ø' : '#'}</span>
-                <span className="a08-room-text"><strong>{title}</strong><small>{description}</small></span>
+                {href === '#missions' && !!economy.data?.unclaimed && <span aria-label="Unclaimed missions" className="economy-nav-count">{economy.data.unclaimed}</span>}
+                <span className="a08-room-text"><strong>{title}</strong>{description && <small>{description}</small>}</span>
               </a>)}
             </nav>
           </section>

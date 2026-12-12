@@ -29,6 +29,13 @@ const migrations = [
   '20261123205156_limit_public_destination_rows.sql',
   '20261124041847_destination_website_sign_in.sql',
   '20261202062649_enable_killer_among_us_playtest_launch.sql',
+  '20261202170031_network_hangout.sql',
+  '20261207081611_poker_host_access.sql',
+  '20261209000100_guest_list_game_key.sql',
+  '20261209000200_signature_armory.sql',
+  '20261212174051_progression_foundation.sql',
+  '20261212174055_progression_missions.sql',
+  '20261212174058_progression_operations.sql',
 ];
 for (const name of migrations) {
   const path = new URL('../supabase/migrations/' + name, import.meta.url);

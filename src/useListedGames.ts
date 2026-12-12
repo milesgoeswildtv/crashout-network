@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { readDestinations } from './NetworkHub';
 
-type ListedGame = { game_key: string; name: string };
+type ListedGame = { slug: string; game_key: string; name: string };
 
 export default function useListedGames() {
   const [games, setGames] = useState<ListedGame[]>([]);

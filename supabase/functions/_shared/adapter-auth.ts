@@ -45,3 +45,14 @@ export async function authenticateAdapter(request: Request, gameKey: GameKey): P
   if (!/^[a-f0-9]{64}$/.test(expectedHash)) return false;
   return constantTimeEqual(await sha256Hex(key), expectedHash);
 }
+
+// New destination slugs can register a credential without changing the game enum.
+export async function authenticateProgressionAdapter(request: Request, slug: string): Promise<boolean> {
+  if (!/^[a-z][a-z0-9-]{1,47}$/.test(slug)) return false;
+  if (isGameKey(slug)) return authenticateAdapter(request, slug);
+  const key = request.headers.get("x-crashout-adapter-key") ?? "";
+  if (key.length < 32 || key.length > 256) return false;
+  const variable = "CRASHOUT_" + slug.toUpperCase().replaceAll("-", "_") + "_ADAPTER_KEY_SHA256";
+  const expected = Deno.env.get(variable) ?? "";
+  return /^[a-f0-9]{64}$/.test(expected) && constantTimeEqual(await sha256Hex(key), expected);
+}

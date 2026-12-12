@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Gamepad2, Radio } from 'lucide-react';
+import EconomyAdmin from './EconomyAdmin';
 import { supabase } from './lib';
 import { availabilityLabels, readAnnouncements, readDestinations, type Announcement, type DestinationCard } from './NetworkHub';
 
@@ -61,6 +62,7 @@ export default function NetworkAdmin() {
   }
 
   return <div className="network-admin">
+    <EconomyAdmin />
     {error && <p role="alert" className="auth-error">{error}</p>}
     {message && <p role="status" className="auth-message">{message}</p>}
     <section className="admin-section">

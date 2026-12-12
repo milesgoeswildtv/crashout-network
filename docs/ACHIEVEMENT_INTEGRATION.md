@@ -1,4 +1,6 @@
-# Achievement and activity integration contract
+# Legacy achievement and activity integration contract
+
+New game integrations use the [NetwØrk game event contract](NETWORK_GAME_EVENTS_V1.md). Existing destination achievements retain their data and behavior. This page records the legacy interface.
 
 Migration: 0010_achievements_progress.sql.
 

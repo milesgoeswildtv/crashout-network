@@ -1,4 +1,5 @@
 import type { ComponentType, ReactNode } from 'react';
+import type { EconomyState } from './NetworkEconomy';
 import type { Profile } from './NetworkHub';
 
 export const previewRooms = {
@@ -14,6 +15,7 @@ export type PreviewFrameProps = {
   signedIn: boolean;
   staff: boolean;
   unreadCount: number | null;
+  economy: EconomyState;
   leftCollapsed: boolean;
   toggleLeft: () => void;
   onSignIn: () => void;
