@@ -82,3 +82,16 @@ test('uses the dossier, confirmation modal and stash on a phone', async ({ page 
   await expect(page.getByRole('heading', { name: 'THE STASH' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
+
+test('keeps the existing shop available before economy migrations are installed', async ({ page }) => {
+  const url = process.env.VITE_SUPABASE_URL;
+  if (!url || new URL(url).hostname !== '127.0.0.1') throw new Error('Run this fixture with a local API URL.');
+  const missingSchema = page.waitForResponse(response => response.url().endsWith('/rpc/network_economy_config_v1'));
+  await page.route(url + '/rest/v1/rpc/network_economy_config_v1', route =>
+    route.fulfill({ status: 404, json: { code: 'PGRST202', message: 'Function is not in the schema cache' } }));
+  await page.goto('/#shop/poker');
+  expect((await missingSchema).status()).toBe(404);
+  await expect(page.getByRole('heading', { name: 'Permanent host access' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'THE BLACK MARKET' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'THE RAP SHEET' })).toHaveCount(0);
+});

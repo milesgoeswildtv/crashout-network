@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { supabase } from './lib';
 import { requestError } from './hangout';
-import { economyRequest } from './NetworkEconomy';
+import { economyRequest, economySchemaMissing } from './NetworkEconomy';
 
 type Row = Record<string, unknown>;
 type Transaction = { id: string; player_id: string; created_at: string; delta: number; source: string; reason: string };
@@ -81,7 +81,7 @@ export default function EconomyAdmin() {
       setData(result);
       setDailyReward(result.settings.difficulty.standard[0]);
       setWeeklyReward(result.settings.difficulty.weekly[0]);
-    }).catch(failure => { if (live) setError(requestError(failure)); });
+    }).catch(failure => { if (live && !economySchemaMissing(failure)) setError(requestError(failure)); });
     return () => { live = false; };
   }, []);
 
@@ -149,6 +149,8 @@ export default function EconomyAdmin() {
       setSaveMessage('Asset uploaded.');
     });
   }
+
+  if (!data && !error) return null;
 
   const stats = data?.analytics;
   const perDay = daily * dailyReward + weekly * weeklyReward / 7;

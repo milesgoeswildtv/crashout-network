@@ -128,6 +128,7 @@ export default function App({ preview }: { preview?: AppPreview }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const userId = session?.user.id;
   const economy = useNetworkEconomy(userId);
+  const economyEnabled = economy.data?.enabled === true;
   const ownIdentity = identity?.userId === userId ? identity : undefined;
   const profile = ownIdentity?.profile ?? null;
   const role = ownIdentity?.role ?? 'player';
@@ -328,7 +329,7 @@ export default function App({ preview }: { preview?: AppPreview }) {
       /></>
     ) : active === 'shop' ? (
       <>
-        {(!hash.startsWith('#shop/') || economy.data?.enabled) &&
+        {economyEnabled &&
           <CosmeticMarket key={hash + (userId ?? 'guest')} mode="market" state={economy} signedIn={!!session}
             initialGame={hash.split('/')[1]} onSignIn={() => openAuth('signin')} />}
         <ShopPanel key={userId ?? 'guest'} session={session} />
@@ -412,10 +413,12 @@ export default function App({ preview }: { preview?: AppPreview }) {
           </div>
           <nav aria-label="Network" id="network-side-links">
             {nav
-              .filter(item => (item.id !== 'admin' || staff) && (item.id !== 'challenges' || !!session))
+              .filter(item => (item.id !== 'admin' || staff) && (item.id !== 'challenges' || !!session)
+                && (economyEnabled || (item.id !== 'missions' && item.id !== 'stash')))
               .map((item) => {
                 const label = item.id === 'missions' ? economy.names.missions : item.id === 'stash' ? economy.names.stash
-                  : item.id === 'shop' ? economy.names.market : item.id === 'rankings' ? economy.names.rep : item.label;
+                  : economyEnabled && item.id === 'shop' ? economy.names.market
+                    : economyEnabled && item.id === 'rankings' ? economy.names.rep : item.label;
                 return <a
                   key={item.id}
                   href={'#' + item.id}

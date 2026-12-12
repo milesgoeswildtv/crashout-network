@@ -54,6 +54,7 @@ function Frame({
 }: PreviewFrameProps) {
   const { engine, settings } = useMotion()!;
   const avatar = equippedAvatar(economy) ?? profile?.avatar_url;
+  const economyEnabled = economy.data?.enabled === true;
   const effects = settings.profile !== 'dead';
   const fixture = useVfxTarget<HTMLSpanElement>('fixture');
   const inbox = useVfxTarget<HTMLAnchorElement>('inbox');
@@ -118,10 +119,12 @@ function Frame({
                   <summary aria-label="Network tools">Tools</summary>
                   <nav aria-label="Network tools">
                     <a href="#dashboard">Network dashboard</a>
-                    <a href="#rankings">{economy.names.rep}</a>
-                    <a href="#missions">{economy.names.missions}</a>
-                    <a href="#stash">{economy.names.stash}</a>
-                    <a href="#shop">{economy.names.market}</a>
+                    <a href="#rankings">{economyEnabled ? economy.names.rep : 'Progression'}</a>
+                    {economyEnabled && <>
+                      <a href="#missions">{economy.names.missions}</a>
+                      <a href="#stash">{economy.names.stash}</a>
+                    </>}
+                    <a href="#shop">{economyEnabled ? economy.names.market : 'Shop'}</a>
                     <a href="#account">Account</a>
                     {staff && <a href="#admin">Administration</a>}
                     {signedIn && <button onClick={onSignOut}>Sign out</button>}
@@ -134,7 +137,7 @@ function Frame({
               </div>
             </div>
             <nav className="a08-rooms" id="a08-room-links" aria-label="Rooms">
-              {rooms.map(({ href, title, description, selected }) => <a href={href} key={href} className="a08-room-link"
+              {rooms.filter(room => economyEnabled || room.href !== '#missions').map(({ href, title, description, selected }) => <a href={href} key={href} className="a08-room-link"
                 aria-label={title} title={title} aria-current={selected ? 'page' : undefined}>
                 <span className="a08-room-mark" aria-hidden="true">{href === '#challenges' ? 'Ø' : '#'}</span>
                 {href === '#missions' && !!economy.data?.unclaimed && <span aria-label="Unclaimed missions" className="economy-nav-count">{economy.data.unclaimed}</span>}

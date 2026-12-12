@@ -68,6 +68,10 @@ export async function economyRequest<T>(name: string, args?: Record<string, unkn
   return data as T;
 }
 
+export function economySchemaMissing(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'code' in error && error.code === 'PGRST202';
+}
+
 export function useNetworkEconomy(userId?: string) {
   const [result, setResult] = useState<{ key: string; data?: Economy; error?: string }>();
   const [revision, setRevision] = useState(0);
@@ -79,7 +83,12 @@ export function useNetworkEconomy(userId?: string) {
       if (document.hidden) return;
       void economyRequest<Economy>(userId ? 'network_member_economy_v1' : 'network_economy_config_v1')
         .then(data => { if (live) setResult({ key, data }); })
-        .catch(cause => { if (live) setResult({ key, error: requestError(cause) }); });
+        .catch(cause => {
+          if (!live) return;
+          setResult(economySchemaMissing(cause)
+            ? { key, data: { enabled: false, names: economyNames, catalog: [] } }
+            : { key, error: requestError(cause) });
+        });
     };
     read();
     const timer = userId ? window.setInterval(read, 60000) : undefined;
