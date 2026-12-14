@@ -94,7 +94,9 @@ async function stagingOAuthClients(serverKey) {
     result = await fetchClients();
   }
   assert(result.response.ok, `The staging OAuth clients endpoint returned HTTP ${result.response.status}`);
-  const clients = Array.isArray(result.data) ? result.data : result.data.clients;
+  const body = result.data;
+  // GoTrue omits the clients property when no OAuth client has been registered.
+  const clients = Array.isArray(body) ? body : body?.clients ?? (body && Object.keys(body).length === 0 ? [] : null);
   assert(Array.isArray(clients), 'The staging OAuth clients endpoint did not return a client list');
   assert(Number(result.response.headers.get('x-total-count')) <= 100, 'The staging project has more than 100 OAuth clients');
   return clients;
