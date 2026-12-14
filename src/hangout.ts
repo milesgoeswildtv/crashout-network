@@ -67,7 +67,7 @@ export async function feedRequest<T>(name: string, args?: Record<string, unknown
   return data as T;
 }
 
-export const feedThread = (id: string) => '#feed/post/' + id;
+export const feedThread = (id: string) => '/feed/post/' + id;
 
 export function eventTime(event: NetworkEvent) {
   return new Date(event.starts_at).toLocaleString(undefined, {

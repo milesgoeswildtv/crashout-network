@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { ArrowUpRight, Award, Check, ClipboardList, Flame, Lock, RotateCcw, Shield, Zap } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { ArrowUpRight, Award, Check, Flame, Lock, RotateCcw, Shield, SlidersHorizontal, X, Zap } from 'lucide-react';
 import { supabase } from './lib';
 import { requestError } from './hangout';
-import useListedGames from './useListedGames';
+import { useDestinationCatalog } from './useListedGames';
 import './economy.css';
 
 export const economyNames = {
@@ -20,6 +20,9 @@ const rankIcon = (icon?: string) => icon && Object.prototype.hasOwnProperty.call
 
 type Names = typeof economyNames;
 type Rep = { xp: number; level: number; floor: number; next: number | null; rank: { name: string; color: string; icon: string } };
+type RankTier = Rep['rank'] & { from: number; to: number };
+type Milestone = { level: number; id: string; name: string; placeholder: boolean; status?: string; preview?: string | null };
+type RepCatalog = { ranks: RankTier[]; milestones: Milestone[] };
 type Reward = { id: string; name: string; rarity: string; color: string };
 type Mission = {
   id: string | null; name: string; description: string; category: string; game: string | null;
@@ -57,7 +60,7 @@ export type { ProfileCosmetics };
 type Economy = {
   enabled: boolean; names: Names; catalog: Item[]; stash?: Item[]; rep?: Rep; balance?: number; unclaimed?: number;
   missions?: Mission[]; daily_reset?: string; weekly_reset?: string; server_now?: string; reroll?: boolean;
-  milestones?: { level: number; id: string; name: string; placeholder: boolean; status: string }[];
+  milestones?: Milestone[]; rep_catalog?: RepCatalog;
   history?: { id: string; delta: number; reason: string; source: string; created_at: string }[];
 };
 
@@ -107,7 +110,7 @@ const styleColor = (color: string) => ({ '--economy-accent': color }) as CSSProp
 export function EconomyBalance({ state }: { state: EconomyState }) {
   const { data, names } = state;
   if (!data?.enabled || data.balance === undefined) return null;
-  return <a href="#stash" className="economy-balance" aria-label={format(data.balance) + ' ' + names.coin}>
+  return <a href="/stash" className="economy-balance" aria-label={format(data.balance) + ' ' + names.coin}>
     <span aria-hidden="true">{names.symbol}</span><b key={data.balance}>{format(data.balance)}</b>
   </a>;
 }
@@ -121,7 +124,7 @@ export function RepBadge({ state, compact = false }: { state: EconomyState; comp
   if (!state.data?.enabled || !state.data.rep) return null;
   const { rep } = state.data;
   const Icon = rankIcon(rep.rank.icon);
-  return <a className={'economy-rep' + (compact ? ' compact' : '')} href="#rankings" style={styleColor(rep.rank.color)}
+  return <a className={'economy-rep' + (compact ? ' compact' : '')} href="/progression" style={styleColor(rep.rank.color)}
     aria-label={state.names.rep + ' level ' + rep.level + ' · ' + rep.rank.name}>
     <span><Icon size={17} aria-hidden="true" /> {rep.level}</span><b>{rep.rank.name}</b>
   </a>;
@@ -137,27 +140,67 @@ function Countdown({ expiry, serverNow }: { expiry: string; serverNow?: string }
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, [serverNow]);
-  const seconds = Math.max(0, Math.floor((due - now - offset.current) / 1000));
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor(seconds / 60) % 60;
-  return <time dateTime={expiry} title={new Date(expiry).toLocaleString()}>{hours}h {String(minutes).padStart(2, '0')}m</time>;
+  const minutes = Math.max(0, Math.floor((due - now - offset.current) / 60000));
+  const days = Math.floor(minutes / 1440);
+  const hours = Math.floor(minutes / 60) % 24;
+  const remaining = minutes % 60;
+  const label = days ? `${days}d ${hours}h` : hours ? `${hours}h ${remaining}m` : remaining ? `${remaining}m` : '<1m';
+  return <time dateTime={expiry} title={new Date(expiry).toLocaleString()}>{label}</time>;
 }
 
-export function RapSheet({ state, signedIn, onSignIn }: { state: EconomyState; signedIn: boolean; onSignIn: () => void }) {
+const historical = ['claimed', 'expired', 'replaced'];
+
+export function RapSheet({ state, signedIn, onSignIn, streetOnly = false }: {
+  state: EconomyState; signedIn: boolean; onSignIn: () => void; streetOnly?: boolean;
+}) {
   const { data, names } = state;
-  const { games } = useListedGames();
-  const [category, setCategory] = useState('all');
+  const { games } = useDestinationCatalog();
+  const [category, setCategory] = useState('daily');
+  const [showFilters, setShowFilters] = useState(false);
   const [status, setStatus] = useState('all');
   const [game, setGame] = useState('all');
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const missions = data?.missions ?? [];
-  const categories: Record<string, string> = { daily: 'DAILY', weekly: 'WEEKLY', street: names.street, event: 'EVENT' };
-  const destinations = Array.from(new Set(missions.map(mission => mission.game ?? 'network')));
-  const gameName = (slug: string) => gameNames[slug] ?? games.find(row => row.slug === slug)?.name ?? title(slug);
-  const visible = missions.filter(mission => (category === 'all' || category === mission.category)
-    && (status === 'all' || status === mission.status) && (game === 'all' || game === (mission.game ?? 'network')));
+  const currentCategory = streetOnly ? 'street' : category;
+  const categories = [
+    { id: 'daily', label: 'Daily' },
+    { id: 'weekly', label: 'Weekly' },
+    { id: 'street', label: names.street },
+    ...(missions.some(item => item.category === 'event') ? [{ id: 'event', label: 'Event' }] : []),
+  ];
+  const dailyReset = Date.parse(data?.daily_reset ?? '');
+  const current = missions.filter(item => {
+    const end = Date.parse(item.expires_at ?? '');
+    return item.category === 'daily' && end <= dailyReset && end > dailyReset - 86400000 &&
+      !['expired', 'replaced'].includes(item.status);
+  });
+  const completed = current.filter(item => ['claimed', 'completed'].includes(item.status)).length;
+  const destinations = Array.from(new Set(missions.filter(item => item.category === currentCategory).map(item => item.game ?? 'network')));
+  const gameName = (slug: string) => games.find(row => row.slug === slug)?.name ?? gameNames[slug] ?? title(slug);
+  const visible = missions.filter(item => item.category === currentCategory &&
+    (status === 'all' || status === item.status) && (game === 'all' || game === (item.game ?? 'network')));
+  const archive = status === 'all' ? visible.filter(item => historical.includes(item.status)) : [];
+  const active = status === 'all' ? visible.filter(item => !historical.includes(item.status)) : visible;
+  const expiry = currentCategory === 'daily' ? data?.daily_reset : currentCategory === 'weekly' ? data?.weekly_reset : undefined;
+
+  function selectCategory(next: string) {
+    setCategory(next);
+    setGame('all');
+    setStatus('all');
+    setShowFilters(false);
+  }
+
+  function tabKey(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    const offsets: Record<string, number> = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: categories.length - 1 };
+    const offset = offsets[event.key];
+    if (offset === undefined) return;
+    event.preventDefault();
+    const next = categories[(offset + categories.length) % categories.length].id;
+    selectCategory(next);
+    document.getElementById('mission-tab-' + next)?.focus();
+  }
 
   async function action(mission: Mission, operation: 'claim' | 'reroll') {
     if (!mission.id || busy) return;
@@ -170,22 +213,58 @@ export function RapSheet({ state, signedIn, onSignIn }: { state: EconomyState; s
     } catch (reason) { setError(requestError(reason)); } finally { setBusy(''); }
   }
 
-  return <section className="social-page economy-page">
-    <header className="economy-heading"><ClipboardList size={22} aria-hidden="true" /><h1>{names.missions}</h1><RepBadge state={state} /></header>
+  function card(mission: Mission) {
+    const canProgress = ['available', 'in progress'].includes(mission.status);
+    const canReroll = mission.category === 'daily' && !!data?.reroll && canProgress && !!mission.id;
+    return <article className="mission-card" key={mission.id ?? mission.name} data-status={mission.status}>
+      <header>
+        <span className="mission-game">{mission.game ? gameName(mission.game) : 'NETWØRK'}</span>
+        {!canProgress && <span className="mission-state">{title(mission.status)}</span>}
+      </header>
+      <h2>{mission.name}</h2><p>{mission.description}</p>
+      <div className="economy-progress"><progress aria-label={'Progress for ' + mission.name} value={mission.count}
+        max={mission.target} /><span>{mission.count} / {mission.target}</span></div>
+      <div className="mission-footer">
+        <div className="mission-rewards">
+          {!!mission.coin && <span>{format(mission.coin)} {names.coin}</span>}
+          {!!mission.xp && <span>{format(mission.xp)} {names.xp}</span>}
+          {mission.rewards.map(reward => <span key={reward.id} style={styleColor(reward.color)}>{reward.name}</span>)}
+        </div>
+        <div className="mission-actions">
+          {mission.status === 'completed' && mission.id && <button type="button" className="mission-claim" disabled={!!busy}
+            onClick={() => void action(mission, 'claim')}><Check size={15} /> Claim</button>}
+          {canReroll && <button type="button" className="mission-tool" disabled={!!busy}
+            onClick={() => void action(mission, 'reroll')}><RotateCcw size={14} /> Reroll</button>}
+          {mission.game && canProgress && <a className="mission-tool" href={'/games/' + encodeURIComponent(mission.game)}>
+            Game <ArrowUpRight size={14} /></a>}
+        </div>
+      </div>
+    </article>;
+  }
+
+  return <section className="economy-page mission-dossier">
+    <header className="app-page-title"><h1>{streetOnly ? names.street : names.missions}</h1></header>
     {!signedIn ? <button className="hangout-action" onClick={onSignIn}>Sign in to view your missions</button>
       : state.error ? <p role="alert">{state.error} <button onClick={state.reload}>Try again</button></p>
       : !data ? <p role="status">Loading missions…</p>
       : !data.enabled ? <p className="hangout-empty">Missions are currently unavailable.</p>
       : <>
-        <div className="economy-reset">
-          <span>Daily reset {data.daily_reset && <Countdown expiry={data.daily_reset} serverNow={data.server_now} />}</span>
-          <span>Weekly reset {data.weekly_reset && <Countdown expiry={data.weekly_reset} serverNow={data.server_now} />}</span>
-          <span>{data.reroll ? '1 free daily reroll' : 'Daily reroll used'}</span>
+        <div className="mission-summary">
+          {!streetOnly && <span><strong>{completed}/{current.length}</strong> daily complete</span>}
+          {expiry && <span>{currentCategory === 'weekly' ? 'Weekly' : 'Daily'} reset in <Countdown expiry={expiry} serverNow={data.server_now} /></span>}
+          {!!data.unclaimed && !streetOnly && <span className="mission-unclaimed" aria-label="Unclaimed rewards">{data.unclaimed} to claim</span>}
         </div>
-        <div className="economy-controls">
-          <label>Category<select value={category} onChange={event => setCategory(event.target.value)}>
-            <option value="all">All categories</option>{Object.entries(categories).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-          </select></label>
+        <div className="mission-navigation">
+          {!streetOnly && <div className="mission-tabs" role="tablist" aria-label="Mission categories">
+            {categories.map(({ id, label }, index) => <button key={id} type="button" role="tab"
+              id={'mission-tab-' + id} aria-controls="mission-results" aria-selected={currentCategory === id}
+              tabIndex={currentCategory === id ? 0 : -1} onKeyDown={event => tabKey(event, index)}
+              onClick={() => selectCategory(id)}>{label}</button>)}
+          </div>}
+          <button type="button" className="mission-tool mission-filter" aria-expanded={showFilters} aria-controls="mission-filters"
+            onClick={() => setShowFilters(value => !value)}><SlidersHorizontal size={16} /> Filters{(game !== 'all' || status !== 'all') && <span aria-label="Filters applied">•</span>}</button>
+        </div>
+        <div id="mission-filters" className="economy-controls mission-filters" hidden={!showFilters}>
           <label>Game<select value={game} onChange={event => setGame(event.target.value)}>
             <option value="all">All games</option>{destinations.map(slug => <option key={slug} value={slug}>{gameName(slug)}</option>)}
           </select></label>
@@ -193,48 +272,94 @@ export function RapSheet({ state, signedIn, onSignIn }: { state: EconomyState; s
             <option value="all">All statuses</option>{['available', 'in progress', 'completed', 'claimed', 'expired', 'replaced', 'locked'].map(item =>
               <option key={item} value={item}>{title(item)}</option>)}
           </select></label>
+          {(game !== 'all' || status !== 'all') && <button className="mission-tool" type="button"
+            onClick={() => { setGame('all'); setStatus('all'); }}>Clear filters</button>}
         </div>
         {notice && <p className="auth-message" role="status">{notice}</p>}
         {error && <p className="auth-error" role="alert">{error}</p>}
-        {visible.length ? <div className="economy-grid">
-          {visible.map(mission => <article className="economy-card" key={mission.id ?? mission.name} data-status={mission.status}>
-            <div className="economy-meta"><span>{categories[mission.category]} / {mission.game ? gameName(mission.game) : 'NETWØRK'}</span><span>{title(mission.status)}</span></div>
-            <h2>{mission.name}</h2><p>{mission.description}</p>
-            <div className="economy-progress"><progress aria-label={'Progress for ' + mission.name} value={mission.count} max={mission.target} /><span>{mission.count} / {mission.target}</span></div>
-            <div className="economy-rewards">
-              {!!mission.coin && <span>{names.symbol} {format(mission.coin)} {names.coin}</span>}
-              {!!mission.xp && <span>{format(mission.xp)} {names.xp}</span>}
-              {mission.rewards.map(reward => <span key={reward.id} style={styleColor(reward.color)}>{reward.name}</span>)}
-            </div>
-            <div className="economy-card-actions">
-              {mission.expires_at && !['completed','claimed'].includes(mission.status) && <small>Ends {new Date(mission.expires_at).toLocaleString()}</small>}
-              {mission.status === 'completed' && <button className="hangout-action" disabled={!!busy} onClick={() => void action(mission, 'claim')}><Check size={15} /> Claim</button>}
-              {mission.category === 'daily' && data.reroll && ['available','in progress'].includes(mission.status) &&
-                <button className="hangout-action" disabled={!!busy} onClick={() => void action(mission, 'reroll')}><RotateCcw size={14} /> Reroll</button>}
-              {mission.game && ['available','in progress'].includes(mission.status) && <a className="hangout-action" href="#destinations">Find game <ArrowUpRight size={14} /></a>}
-            </div>
-          </article>)}
-        </div> : <p className="hangout-empty">{category === 'event' ? 'No event missions are scheduled.' : 'No missions match this selection.'}</p>}
+        <div id="mission-results" role={streetOnly ? undefined : 'tabpanel'}
+          aria-labelledby={streetOnly ? undefined : 'mission-tab-' + currentCategory}>
+          {active.length ? <div className="mission-list">{active.map(card)}</div> :
+            <p className="hangout-empty">{visible.length ? 'All current missions are complete.' : 'No missions match this selection.'}</p>}
+          {!!archive.length && <details className="mission-history">
+            <summary>Mission history ({archive.length})</summary><div className="mission-list">{archive.map(card)}</div>
+          </details>}
+        </div>
       </>}
   </section>;
 }
 
-export function RepRoadmap({ state }: { state: EconomyState }) {
+export function RepRoadmap({ state, signedIn, onSignIn }: {
+  state: EconomyState; signedIn: boolean; onSignIn: () => void;
+}) {
   const { data, names } = state;
-  if (!data?.enabled || !data.rep) return null;
-  const { rep } = data;
-  return <section className="social-page economy-page">
-    <header className="economy-heading"><h1>{names.rep}</h1><RepBadge state={state} /></header>
-    <div className="economy-rep-summary">
-      <strong>{format(rep.xp)} {names.xp}</strong>
-      <progress aria-label={names.xp + ' to next level'} value={rep.next === null ? 1 : rep.xp - rep.floor} max={rep.next === null ? 1 : rep.next - rep.floor} />
-      <span>{rep.next === null ? 'Level cap reached' : format(rep.next - rep.xp) + ' ' + names.xp + ' to level ' + (rep.level + 1)}</span>
-    </div>
-    <h2>{names.ranks} · Level rewards</h2>
-    <ol className="economy-roadmap">{data.milestones?.map(item => <li key={item.id}>
+  const [catalog, setCatalog] = useState<RepCatalog>();
+  const [preview, setPreview] = useState<Milestone>();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const rep = data?.enabled ? data.rep : undefined;
+  useEffect(() => {
+    if (!signedIn || !data?.enabled) return;
+    let current = true;
+    void economyRequest<Economy>('network_economy_config_v1').then(result => {
+      if (current) setCatalog(result?.rep_catalog);
+    }).catch(() => { if (current) setCatalog(undefined); });
+    return () => { current = false; };
+  }, [signedIn, data?.enabled]);
+  useEffect(() => {
+    if (preview && !dialog.current?.open) dialog.current?.showModal();
+  }, [preview]);
+  const publicCatalog = data?.enabled ? data.rep_catalog ?? catalog : undefined;
+  const catalogItems = new Map(publicCatalog?.milestones.map(item => [item.id, item]));
+  const milestones = (data?.milestones ?? publicCatalog?.milestones ?? []).map(item => ({
+    ...item, preview: catalogItems.get(item.id)?.preview ?? item.preview,
+  }));
+  const upcoming = milestones.filter(item => !item.status || item.status === 'locked' || item.status === 'available');
+  const unlocked = milestones.filter(item => item.status === 'unlocked' || item.status === 'equipped');
+
+  function list(items: Milestone[]) {
+    return <ol className="economy-roadmap">{items.map(item => <li key={item.id}>
       <strong>{item.level}</strong><span>{item.name}{item.placeholder && <small>Artwork pending</small>}</span>
-      <span>{item.status === 'locked' && <Lock size={13} aria-hidden="true" />}{title(item.status)}</span>
-    </li>)}</ol>
+      <span>{item.status === 'locked' && <Lock size={13} aria-hidden="true" />}{item.status && title(item.status)}
+        {item.preview && !item.placeholder && <button type="button" className="mission-tool"
+          aria-label={'Preview ' + item.name} onClick={() => setPreview(item)}>Preview</button>}</span>
+    </li>)}</ol>;
+  }
+
+  return <section className="economy-page rep-page">
+    <header className="app-page-title"><h1>{names.rep} Progression</h1></header>
+    {rep ? <div className="economy-rep-summary">
+      <div><RepBadge state={state} /><strong>{format(rep.xp)} lifetime {names.xp}</strong></div>
+      <progress aria-label={names.xp + ' to next level'} value={rep.next === null ? 1 : rep.xp - rep.floor}
+        max={rep.next === null ? 1 : rep.next - rep.floor} />
+      <span>{rep.next === null ? 'Level cap reached' : format(rep.next - rep.xp) + ' ' + names.xp + ' to level ' + (rep.level + 1)}</span>
+    </div> : !signedIn ? <button className="hangout-action" onClick={onSignIn}>Sign in to see your {names.rep}</button>
+      : <p role={state.error ? 'alert' : 'status'}>{state.error ?? (data ? 'Progression is currently unavailable.' : 'Loading progression…')}</p>}
+    <div className="rep-columns">
+      <section aria-labelledby="rep-upcoming"><h2 id="rep-upcoming">Upcoming rewards</h2>
+        {upcoming.length ? list(upcoming) : <p>No upcoming rewards to display.</p>}
+        <h2>Unlocked rewards</h2>
+        {unlocked.length ? <>{list(unlocked)}<a className="hub-link" href="/stash">Manage rewards in {names.stash}</a></> :
+          <p>{signedIn ? 'Your unlocked rewards will appear here.' : 'Sign in to see your unlocked rewards.'}</p>}
+      </section>
+      <section aria-labelledby="rep-ranks"><h2 id="rep-ranks">{names.ranks}</h2>
+        {publicCatalog?.ranks.length ? <ol className="rep-tiers">{publicCatalog.ranks.map(tier => {
+          const Icon = rankIcon(tier.icon);
+          return <li key={tier.from} aria-current={rep && rep.level >= tier.from && rep.level <= tier.to ? 'true' : undefined}>
+            <Icon size={16} style={{ color: tier.color }} aria-hidden="true" />
+            <strong>{tier.name}</strong><small>{tier.from === tier.to ? tier.from : tier.from + '–' + tier.to}</small>
+          </li>;
+        })}</ol> : <p>Rank details are unavailable.</p>}
+      </section>
+    </div>
+    <dialog ref={dialog} className="economy-dialog" aria-labelledby="rep-preview-title" onClose={() => setPreview(undefined)}
+      onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
+      {preview && <div className="economy-card">
+        <button type="button" className="app-icon" aria-label="Close preview" onClick={() => dialog.current?.close()}><X size={20} /></button>
+        <h2 id="rep-preview-title">{preview.name}</h2>
+        <img className="economy-preview" src={preview.preview ?? undefined} alt={preview.name} referrerPolicy="no-referrer" />
+        <p>Level {preview.level}</p>
+      </div>}
+    </dialog>
   </section>;
 }
 
@@ -242,7 +367,7 @@ export function CosmeticMarket({ state, mode, signedIn, onSignIn, initialGame }:
   state: EconomyState; mode: 'market' | 'stash'; signedIn: boolean; onSignIn: () => void; initialGame?: string;
 }) {
   const { data, names } = state;
-  const { games } = useListedGames();
+  const { games } = useDestinationCatalog();
   const [game, setGame] = useState(initialGame ?? 'all');
   const [rarity, setRarity] = useState('all');
   const [category, setCategory] = useState('all');
@@ -296,7 +421,10 @@ export function CosmeticMarket({ state, mode, signedIn, onSignIn, initialGame }:
   }
 
   return <section className="social-page economy-page">
-    <header className="economy-heading"><h1>{isStash ? names.stash : names.market}</h1><EconomyBalance state={state} /></header>
+    <header className="economy-heading app-page-title"><h1>{isStash ? names.stash : names.market}</h1>
+      <a className="hub-link" href={isStash ? '/black-market' : '/stash'}>{isStash ? names.market : names.stash}</a>
+      {isStash && signedIn && <a className="hub-link" href="/settings/account">Edit profile</a>}
+    </header>
     {notice && <p role="status" className="auth-message">{notice}</p>}
     {isStash && !signedIn ? <button className="hangout-action" onClick={onSignIn}>Sign in to view your inventory</button>
       : state.error ? <p role="alert">{state.error} <button onClick={state.reload}>Try again</button></p>
@@ -340,6 +468,10 @@ export function CosmeticMarket({ state, mode, signedIn, onSignIn, initialGame }:
         <ItemPreview item={itemView} />
         <span className="economy-meta">{itemView.rarity_name}</span><h2 id="economy-item-heading">{itemView.name}</h2>
         <p>{itemView.description}</p>
+        {games.some(game => itemView.games.includes(game.slug)) && <div className="app-home-links">
+          {games.filter(game => itemView.games.includes(game.slug)).map(game =>
+            <a key={game.slug} href={'/games/' + encodeURIComponent(game.slug)} onClick={() => dialog.current?.close()}>{game.name}</a>)}
+        </div>}
         {error && <p className="auth-error" role="alert">{error}</p>}
         {isStash && !itemView.placeholder && itemView.category !== 'bundle' && <label>Equip in<select value={context} onChange={event => setContext(event.target.value)}>
           {(itemView.games.length ? itemView.games : Object.keys(destinations)).map(slug => <option key={slug} value={slug}>{destinations[slug] ?? title(slug)}</option>)}

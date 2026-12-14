@@ -1,31 +1,32 @@
 import { expect, test } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
 import { localSql, seedNetworkSession } from './helpers/networkSession';
-
-const id = 'ab555555-0000-4000-8000-000000000011';
-const thread = 'Hangout invitation fixture';
 
 test('opens both panels, locks in an event, and replies from the condensed feed', async ({ page }) => {
   const member = await seedNetworkSession(page, 'Hangout QA');
+  const id = randomUUID();
+  const giveaway = 'Hangout giveaway ' + id.slice(0, 8);
+  const thread = 'Hangout invitation ' + id.slice(0, 8);
   localSql(`insert into public.network_events(id,kind,title,description,starts_at,ends_at)
-    values ('${id}','giveaway','Hangout giveaway fixture','Join the giveaway on the Network.',now()+interval '1 hour',now()+interval '2 hours');
+    values ('${id}','giveaway','${giveaway}','Join the giveaway on the Network.',now()+interval '1 hour',now()+interval '2 hours');
     insert into network_feed.entries(author_id,audience,body) values ('${member}','network','${thread}');`);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
   const rail = page.getByRole('complementary', { name: 'What’s happening at CrashØut' });
-  const home = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'The hangout' });
+  const home = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'The Hangout' });
   const eventWindow = rail.locator('.side-event-window');
-  await expect(rail.getByRole('link', { name: /Hangout giveaway fixture/ })).toBeVisible();
+  await expect(rail.getByRole('link', { name: new RegExp(giveaway) })).toBeVisible();
   const before = await eventWindow.boundingBox();
   await rail.getByRole('button', { name: 'My Lock-In’s', exact: true }).click();
   await expect(rail.getByText('Events you lock in will show up here.')).toBeVisible();
   expect(await eventWindow.boundingBox()).toEqual(before);
   await rail.getByRole('button', { name: 'Minimize My Lock-In’s' }).click();
-  await rail.getByRole('link', { name: /Hangout giveaway fixture/ }).click();
+  await rail.getByRole('link', { name: new RegExp(giveaway) }).click();
   await page.getByRole('main').getByRole('button', { name: 'Lock in', exact: true }).click();
   await expect(page.getByText('Added to My Lock-In’s.')).toBeVisible();
   await home.click();
   await rail.getByRole('button', { name: 'My Lock-In’s', exact: true }).click();
-  await rail.locator('.itinerary-layer').getByRole('link', { name: /Hangout giveaway fixture/ }).click();
+  await rail.locator('.itinerary-layer').getByRole('link', { name: new RegExp(giveaway) }).click();
   await page.getByRole('main').getByRole('button', { name: 'Remove Lock-In' }).click();
   await expect(page.getByText('Removed from My Lock-In’s.')).toBeVisible();
   await home.click();
@@ -42,15 +43,16 @@ test('opens both panels, locks in an event, and replies from the condensed feed'
   await expect(page.getByRole('main').getByText('Already locked in.', { exact: true })).toBeVisible();
 
   await home.click();
-  await page.getByRole('button', { name: 'Minimize rooms' }).click();
+  await page.getByRole('button', { name: 'Collapse sidebar' }).click();
   await rail.getByRole('button', { name: 'Minimize right panel' }).click();
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Expand rooms' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Expand sidebar' })).toBeVisible();
   await expect(rail.getByRole('button', { name: 'Expand right panel' })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await rail.getByRole('button', { name: 'Expand right panel' }).click();
   await expect(rail.getByRole('heading', { name: 'CrashØut FM' })).toBeVisible();
-  await expect(page.getByRole('navigation', { name: 'Rooms', exact: true }).getByRole('link', { name: 'The lounge' })).toBeVisible();
+  await page.getByRole('button', { name: 'Open navigation' }).click();
+  await expect(page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Messages' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
 

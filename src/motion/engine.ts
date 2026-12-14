@@ -7,7 +7,7 @@ type Running = { owner: HTMLElement; group: string; ambient: boolean; dispose?: 
 type Override = { enabled?: boolean; duration?: number; cooldown?: number };
 
 const quiet = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
-const important = '[data-vfx-action], .a08-primary, .a08-nav-arena, .game-launch, .challenge-accept';
+const important = '[data-vfx-action], .a08-primary, [data-arena-link], .game-launch, .challenge-accept';
 const wordRoles = ['word-c', 'word-a', 'word-t', 'word-e', 'word-o'] as const;
 
 function elementVisible(node: HTMLElement) {
@@ -321,8 +321,7 @@ export class MotionEngine {
       for (const playback of this.playing.values()) playback.cancel();
       this.unschedule('sequence');
       if (this.root) delete this.root.dataset.vfxSequence;
-      const selected = this.root?.querySelector<HTMLElement>('.a08-room-link[aria-current="page"]')
-        ?? this.root?.querySelector<HTMLElement>('.a08-mainnav a[aria-current="page"]');
+      const selected = this.root?.querySelector<HTMLElement>('.app-nav-link[aria-current="page"]');
       if (selected) this.play('navigation', selected);
       if (previous === 'arena' && zone === 'network') this.play('return-network');
     }
@@ -512,7 +511,7 @@ export class MotionEngine {
       const existing = owner.querySelector<HTMLElement>(`[data-vfx-part="${cue.role}"]`);
       const competitive = ['enter-arena', 'launch-ignition', 'match-ignition', 'arena-focus', 'competitive-notice',
         'callout-incoming', 'callout-accepted'].includes(effect)
-        || (effect === 'navigation' && preferred?.matches('.a08-nav-arena'));
+        || (effect === 'navigation' && preferred?.matches('[data-arena-link]'));
       const tone = competitive ? 'green' : 'violet';
       const node = existing ?? this.layer(owner, cue.role, tone);
       node.dataset.tone = tone;
@@ -533,11 +532,11 @@ export class MotionEngine {
 
   private handlePointer = (event: PointerEvent) => {
     if (event.pointerType === 'touch') return;
-    const node = event.target instanceof Element ? event.target.closest<HTMLElement>('a[href="#destinations"]') : null;
+    const node = event.target instanceof Element ? event.target.closest<HTMLElement>('a[href="/games"]') : null;
     if (node && !(event.relatedTarget instanceof Node && node.contains(event.relatedTarget))) this.play('arena-focus', node);
   };
   private handleFocus = (event: FocusEvent) => {
-    const node = event.target instanceof Element ? event.target.closest<HTMLElement>('a[href="#destinations"]') : null;
+    const node = event.target instanceof Element ? event.target.closest<HTMLElement>('a[href="/games"]') : null;
     if (node?.matches(':focus-visible')) this.play('arena-focus', node);
   };
 

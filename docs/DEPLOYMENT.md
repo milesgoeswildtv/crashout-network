@@ -32,3 +32,7 @@ The prior production Pages deployment is `57415a1e-c790-47fe-85b2-a0e7d53f5aba` 
 On 2026-12-03, Cloudflare Pages built GitHub main revision `f288a57` from PR #35 after production approval. Cloudflare marked deployment `b0864ee6-d0e1-4357-9a2e-de3523b53045` successful and promoted it to the production alias. The public site returned the same entry HTML as the immutable deployment URL. The release uses the existing production build configuration and requires zero database migrations. [Production site](https://crashout-network.pages.dev/) · [Deployment URL](https://b0864ee6.crashout-network.pages.dev)
 
 The previous working production deployment is `7172d88b-b041-489e-8a92-1d9259a5fe43` at revision `9742502`. Use the existing Pages rollback if the motion release needs to be reverted. [Production smoke checks](QA_REPORT.md#production-motion-smoke-checks)
+
+## Global navigation rollout
+
+Apply `20261214173110_rep_roadmap_catalog.sql` and `20261214183743_public_rep_catalog_publishable_key.sql` to expose configured rank ranges and milestone previews for members and guests. Cloudflare Pages' single-page application fallback serves direct requests such as `/rap-sheet`, `/progression`, `/games/killer-among-us`, and `/black-market/poker`. Verify direct entry and refresh on those routes, the original hash links, and `/oauth/consent` on the Pages preview.

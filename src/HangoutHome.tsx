@@ -85,7 +85,7 @@ export default function HangoutHome({ news, onRegister }: { news: Announcement[]
     id: announcement.id,
     label: 'Network news',
     render: () => <><h3>{announcement.title}</h3><p className="showcase-excerpt">{announcement.body}</p>
-      <a className="hangout-action" href={'#home/news/' + announcement.id}>Read announcement</a></>,
+      <a className="hangout-action" href={'/hangout/news/' + announcement.id}>Read announcement</a></>,
   });
   for (const event of upcoming?.slice(0, 6) ?? []) {
     const live = Date.parse(event.starts_at) <= now;
@@ -93,7 +93,7 @@ export default function HangoutHome({ news, onRegister }: { news: Announcement[]
       id: event.id, label: live ? 'Live now · ' + eventKinds[event.kind] : eventKinds[event.kind],
       render: () => <><h3>{event.title}</h3><p><time dateTime={event.starts_at}>{eventTime(event)}</time></p>
         <p className="showcase-excerpt">{event.description}</p>
-        <a className="hangout-action" href={'#events/' + event.id}>View event</a></>,
+        <a className="hangout-action" href={'/events/' + event.id}>View event</a></>,
     });
   }
 
@@ -118,7 +118,7 @@ export default function HangoutHome({ news, onRegister }: { news: Announcement[]
     const stat = royalty.stat;
     highlights.push({ id: 'achievement', label: 'Leaderboard', render: () => <>
       <h3>{stat.player_name}</h3><p>{stat.game_name} · {stat.achievement} · {stat.progress.toLocaleString()}</p>
-      <a className="hub-link" href="#rankings">View progression</a>
+      <a className="hub-link" href="/progression">View progression</a>
     </> });
   }
 
@@ -130,13 +130,13 @@ export default function HangoutHome({ news, onRegister }: { news: Announcement[]
     <div className="hangout-showcases">
       <Showcase id="whats-happening" title="What’s Happening" slides={features} editorial empty={<>
         <h3>What’s on tonight?</h3><p>{upcoming ? 'No events on the calendar yet.' : 'Check the calendar for upcoming events.'}</p>
-        <a className="hangout-action" href="#events">Open calendar</a>
+        <a className="hangout-action" href="/events">Open calendar</a>
       </>} />
       <Showcase id="crashout-royalty" title="CrashØut Royalty" slides={highlights} empty={<>
         <Clapperboard className="showcase-empty-icon" size={36} strokeWidth={1.3} />
         <h3>Today’s top clip</h3>
         <p>{signedIn ? error ? 'Highlights are unavailable.' : 'The best moments from the Network land here.' : 'Sign in to see today’s clips and posts.'}</p>
-        <a className="hangout-action" href="#feed">{signedIn ? 'Open feed' : 'Explore the feed'}</a>
+        <a className="hangout-action" href="/feed">{signedIn ? 'Open feed' : 'Explore the feed'}</a>
       </>} />
     </div>
   </>;

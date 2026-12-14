@@ -41,8 +41,9 @@ export function readAnnouncements(limit = 10) {
   return supabase?.from('network_announcements').select('id,title,body,published_at').order('published_at', { ascending: false }).limit(limit);
 }
 
-export default function NetworkHub({ directory, directoryIntro, session, profile, unreadCount, announcementId, onRegister }: {
+export default function NetworkHub({ directory, destinationSlug, directoryIntro, session, profile, unreadCount, announcementId, onRegister }: {
   directory: boolean;
+  destinationSlug?: string;
   directoryIntro?: ReactNode;
   session: Session | null;
   profile: Profile | null;
@@ -117,7 +118,7 @@ export default function NetworkHub({ directory, directoryIntro, session, profile
   }
 
   function openDestination(destination: DestinationCard, className = 'game-launch', text = 'Play') {
-    if (!destination.launch_url) return null;
+    if (destination.availability !== 'available' || !destination.launch_url) return null;
     return <a className={className} href={destination.launch_url} onClick={event => void launch(event, destination)}
       aria-label={`Enter ${destination.name}`}>
       {launching === destination.slug ? 'Opening…' : text}
@@ -133,6 +134,7 @@ export default function NetworkHub({ directory, directoryIntro, session, profile
     item?.scrollIntoView({ block: 'center' });
   }, [announcementId, news]);
   const shown = destinations?.filter(destination => filter === 'all' || destination.availability === filter);
+  const selected = destinationSlug ? destinations?.find(destination => destination.slug === destinationSlug) : undefined;
   const continueGame = visits?.map(visit => destinations?.find(game => game.slug === visit.slug && game.launch_url)).find(Boolean);
   const refresh = () => setReload(value => value + 1);
 
@@ -155,7 +157,7 @@ export default function NetworkHub({ directory, directoryIntro, session, profile
           </div>
           <div className="destination-content">
             <p className="destination-category">{destination.category}</p>
-            {compact ? <h3>{destination.name}</h3> : <h2>{destination.name}</h2>}
+            {compact ? <h3>{destination.name}</h3> : !destinationSlug && <h2><a href={'/games/' + encodeURIComponent(destination.slug)}>{destination.name}</a></h2>}
             {!compact && <>
               <p className="destination-description">{destination.description}</p>
               {destination.launch_url && <small>{destination.website_network_sign_in
@@ -175,18 +177,19 @@ export default function NetworkHub({ directory, directoryIntro, session, profile
       {directory ? (
         <section className="hub-directory" aria-labelledby="directory-heading">
           <div className="hub-section-title">
-            {directoryIntro ? <h2 id="directory-heading">The Ø / Games</h2>
-              : <h1 id="directory-heading">Destinations<span>.</span></h1>}
-            <label className="directory-filter">
+            <h1 id="directory-heading">{destinationSlug ? selected?.name ?? 'Game details' : 'Game Library'}</h1>
+            {destinationSlug ? <a className="hub-link" href="/games">All games</a> : <label className="directory-filter">
               <span><SlidersHorizontal size={15} aria-hidden="true" /> Availability</span>
               <select value={filter} onChange={event => setFilter(event.target.value)}>
                 <option value="all">All destinations</option>
                 {Object.entries(availabilityLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
               </select>
-            </label>
+            </label>}
           </div>
           {directoryIntro}
-          {games(shown, false)}
+          {destinationSlug && destinations && !selected ? <p className="hub-empty">That game is unavailable in the destination registry.</p>
+            : games(destinationSlug && selected ? [selected] : shown, false)}
+          {selected && <p><a className="hub-link" href={'/black-market/' + encodeURIComponent(selected.slug)}>Browse game cosmetics</a></p>}
         </section>
       ) : (
         <div className="hub-home">
@@ -195,7 +198,7 @@ export default function NetworkHub({ directory, directoryIntro, session, profile
           <section className="home-games" aria-labelledby="home-games-heading">
             <div className="home-section-heading">
               <h2 id="home-games-heading">The Ø<span>.</span></h2>
-              <a className="hub-link" href="#destinations">View directory</a>
+              <a className="hub-link" href="/games">View directory</a>
             </div>
             {continueGame && <div className="hub-resume">
               <span>Continue playing</span><strong>{continueGame.name}</strong>
@@ -219,7 +222,7 @@ export default function NetworkHub({ directory, directoryIntro, session, profile
                 {profile
                   ? <p className="hub-player-id"><span>PLAYER ID</span> {profile.player_id}</p>
                   : <p>Player details are unavailable.</p>}
-                <a className="hub-link" href="#account">Manage account</a>
+                <a className="hub-link" href="/settings/account">Manage account</a>
               </section>
               <section className="hub-module">
                 <h2>Network activity</h2>
@@ -237,7 +240,7 @@ export default function NetworkHub({ directory, directoryIntro, session, profile
                     </li>;
                   })}</ul> : <p>Games you open from the hub will appear here.</p>}
                 </>}
-                <a className="hub-link" href="#rankings">Player progression</a>
+                <a className="hub-link" href="/progression">Player progression</a>
               </section>
             </>}
             <section className="hub-module">
@@ -251,7 +254,7 @@ export default function NetworkHub({ directory, directoryIntro, session, profile
             {session && <section className="hub-module">
               <h2>Notifications</h2>
               <p>{unreadCount === null ? 'Unread count unavailable.' : `${unreadCount} unread ${unreadCount === 1 ? 'notification' : 'notifications'}`}</p>
-              <a className="hub-link" href="#notifications"><Bell size={16} aria-hidden="true" /> Open inbox</a>
+              <a className="hub-link" href="/notifications"><Bell size={16} aria-hidden="true" /> Open inbox</a>
             </section>}
           </div>
         </div>

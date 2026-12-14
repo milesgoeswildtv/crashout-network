@@ -22,9 +22,14 @@ test('uses a test-only Network session, records a launch, and enforces administr
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Afterhours' })).toBeVisible();
+  const menu = page.getByRole('button', { name: 'Open navigation' });
+  await menu.click();
+  const close = page.getByRole('button', { name: 'Close navigation' });
+  await expect(close).toBeFocused();
   await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();
-  await page.getByText('Tools', { exact: true }).click();
-  await page.getByRole('link', { name: 'Network dashboard' }).click();
+  await close.press('Escape');
+  await expect(menu).toBeFocused();
+  await page.getByRole('link', { name: 'Community bulletin' }).click();
   await expect(page.getByRole('heading', { name: 'Network QA' })).toBeVisible();
   await expect(page.locator('.hub-player-id')).toHaveText(/PLAYER ID\s+[A-Z0-9]{6}/);
   await expect(page.locator('.compact-cards h3')).toHaveText(['Guest Łist','Shyst','Pokeя','Killeя Amøng Us']);
