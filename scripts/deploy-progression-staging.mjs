@@ -16,6 +16,7 @@ const pagesProject = 'crashout-network-staging';
 const consentSite = `https://${pagesProject}.pages.dev`;
 const accountId = '79ccbd1a6b7972cb51ca01329547a726';
 const clientName = 'KILLEЯ AMØNG US Staging';
+const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const privateFile = join(process.env.RUNNER_TEMP ?? '/tmp', 'crashout-staging-secrets.json');
 const authOptions = { auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false } };
 
@@ -165,7 +166,10 @@ async function configureAuth() {
     });
   }
   const client = authData(registration, 'Register the staging OAuth client');
-  assert(client.client_id && client.client_secret, 'Expected confidential OAuth credentials');
+  assert.match(client.client_id, uuid, 'Expected a registered OAuth client ID');
+  assert(client.client_secret, 'Expected confidential OAuth credentials');
+  const fixtureSql = await readFile(new URL('./staging-auth-fixtures.sql', import.meta.url), 'utf8');
+  await queryDatabase(fixtureSql, false);
   const adapterKey = randomBytes(32).toString('base64url');
   const digest = createHash('sha256').update(adapterKey).digest('hex');
   mask(client.client_secret);
@@ -189,12 +193,20 @@ async function verificationClients() {
   return { admin, createPlayer, secrets };
 }
 
-async function createTestMember(admin, player) {
+function queryDatabase(query, readOnly = true) {
+  return management('/database/query', 'POST', { query, read_only: readOnly });
+}
+
+async function createTestMember(admin, player, clientId) {
+  assert.match(clientId, uuid);
   const unique = randomBytes(6).toString('hex');
   const email = `progression-${unique}@example.net`;
   const password = randomBytes(24).toString('base64url');
   mask(password);
+  await queryDatabase(`insert into network_economy.staging_auth_fixtures (email,client_id,expires_at)
+    values ('${email}','${clientId}',now()+interval '2 hours');`, false);
   const { user } = authData(await admin.createUser({ email, password, email_confirm: true,
+    app_metadata: { staging_verification: true },
     user_metadata: { username: `stage_${unique}` } }), 'Create staging test account');
   try {
     authData(await player.auth.signInWithPassword({ email, password }), 'Sign in to hosted staging Auth');
@@ -256,7 +268,7 @@ async function verify() {
   assert.equal(adapter.status, 404, 'A signed entitlement request for an unknown account must reach the staging database');
 
   const player = createPlayer();
-  const userId = await createTestMember(admin, player);
+  const userId = await createTestMember(admin, player, secrets.CRASHOUT_OIDC_CLIENT_ID);
   try {
     const cookie = await openGameSession(player, secrets.CRASHOUT_OIDC_CLIENT_ID);
     await gameRequest(cookie, '/api/auth/logout', {});
@@ -279,8 +291,8 @@ async function gameRequest(cookie, path, payload) {
 async function verifyMatch() {
   const { admin, createPlayer, secrets } = await verificationClients();
   await verifyHostedMatch({
-    query: (query, readOnly = true) => management('/database/query', 'POST', { query, read_only: readOnly }),
-    createPlayer, createMember: (player) => createTestMember(admin, player),
+    query: queryDatabase,
+    createPlayer, createMember: (player) => createTestMember(admin, player, secrets.CRASHOUT_OIDC_CLIENT_ID),
     gameRequest, openSession: (player) => openGameSession(player, secrets.CRASHOUT_OIDC_CLIENT_ID),
     replayEvent: (payload) => sendAdapterRequest(secrets.NETWORK_PROGRESSION_ADAPTER_KEY, payload),
   });
