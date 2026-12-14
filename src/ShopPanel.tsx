@@ -12,22 +12,16 @@ type Product={id:string;game_key:GameKey;sku:string;name:string;description:stri
 type Owned={id:string;game_key:GameKey;item_key:string;item_type:string;quantity:number;acquired_at:string};
 type Wallet={game_key:GameKey;currency_code:string;balance:number};
 type Receipt={id:string;game_key:GameKey;currency_code:string;quantity:number;unit_price:number;total_price:number;created_at:string};
-export default function ShopPanel({session}:{session:Session|null}){
+export default function ShopPanel({session,initialGame}:{session:Session|null;initialGame?:string}){
  const [products,setProducts]=useState<Product[]>([]);
  const [wallets,setWallets]=useState<Wallet[]>([]);
  const [inventory,setInventory]=useState<Owned[]>([]);
  const [receipts,setReceipts]=useState<Receipt[]>([]);
  const {games,error:catalogError}=useListedGames();
- const gameFromRoute=()=>window.location.hash==='#shop/poker'?'poker':window.location.hash==='#shop/guest-list'?'guest-list':'';
- const [selection,setSelection]=useState(gameFromRoute);
- useEffect(()=>{
-  const sync=()=>{const selected=gameFromRoute();if(selected)setSelection(selected);};
-  window.addEventListener('hashchange',sync);
-  return()=>window.removeEventListener('hashchange',sync);
- },[]);
- const listed=games.some(row=>row.game_key==='poker')?games:[...games,{game_key:'poker',name:'PØker'}];
+ const [selection,setSelection]=useState(initialGame??'');
+ const listed=games.some(row=>row.game_key==='poker')?games:[...games,{slug:'poker',game_key:'poker',name:'PØker'}];
  const choices=listed.map(row=>row.game_key==='poker'?{...row,name:'PØker'}:row);
- const game=choices.some(row=>row.game_key===selection)?selection:choices[0]?.game_key;
+ const game=choices.find(row=>row.game_key===selection||row.slug===selection)?.game_key??choices[0]?.game_key;
  const gameName=choices.find(row=>row.game_key===game)?.name??'';
 
  const [quantity,setQuantity]=useState<Record<string,number>>({});

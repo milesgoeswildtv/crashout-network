@@ -6,11 +6,15 @@ import { readAnnouncements, type Announcement, type Profile } from './NetworkHub
 import { feedRequest, feedThread, requestError, useHangout, type FeedEntry, type FeedPage } from './hangout';
 import NetworkClip, { clipLimit, publishClip } from './NetworkClip';
 import { EventSections } from './NetworkEvents';
-import { previewRooms, type PreviewRoom } from './AppPreview';
+import { navigate, routes } from './navigation';
 
 type Audience = 'network' | 'friends';
 type ReportReason = 'spam' | 'harassment' | 'other';
 
+const conversations = {
+  network: { title: 'Afterhours', description: 'Posts and conversations from the NetwØrk.' },
+  friends: { title: 'The Lounge', description: 'Conversations shared with your friends.' },
+};
 const audiences = { network: 'Network', friends: 'Friends only' };
 
 function Avatar({ name, src }: { name?: string; src?: string | null }) {
@@ -21,12 +25,12 @@ function Avatar({ name, src }: { name?: string; src?: string | null }) {
   );
 }
 
-function Composer({ reply, profile, onPublish, room }: {
-  reply: boolean; profile: Profile | null; room?: PreviewRoom; onPublish: (body: string, audience: Audience, clip?: File) => Promise<void>;
+function Composer({ reply, profile, onPublish, conversation }: {
+  reply: boolean; profile: Profile | null; conversation?: Audience; onPublish: (body: string, audience: Audience, clip?: File) => Promise<void>;
 }) {
   const [body, setBody] = useState('');
   const [clip, setClip] = useState<File>();
-  const [audience, setAudience] = useState<Audience>(room ?? 'network');
+  const [audience, setAudience] = useState<Audience>(conversation ?? 'network');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const maxLength = reply ? 1000 : 2000;
@@ -53,10 +57,10 @@ function Composer({ reply, profile, onPublish, room }: {
   }
 
   const input = (
-    <textarea id="feed-composer-text" aria-label={room ? 'Write a post' : undefined} value={body} onChange={event => setBody(event.target.value)}
-        required disabled={busy} maxLength={maxLength} rows={room ? 1 : reply ? 3 : 4}
-        placeholder={room ? 'Say something questionable…' : reply ? 'Add to the conversation…' : 'What are you playing or working on?'}
-        onKeyDown={room ? event => {
+    <textarea id="feed-composer-text" aria-label={conversation ? 'Write a post' : undefined} value={body} onChange={event => setBody(event.target.value)}
+        required disabled={busy} maxLength={maxLength} rows={conversation ? 1 : reply ? 3 : 4}
+        placeholder={conversation ? 'Share an update…' : reply ? 'Add to the conversation…' : 'What are you playing or working on?'}
+        onKeyDown={conversation ? event => {
           if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
           event.preventDefault();
           if (!busy && body.trim()) event.currentTarget.form?.requestSubmit();
@@ -65,14 +69,14 @@ function Composer({ reply, profile, onPublish, room }: {
 
   return (
     <form className="feed-card feed-composer" onSubmit={submit}>
-      {!room && <div className="feed-composer-head">
+      {!conversation && <div className="feed-composer-head">
         <Avatar name={profile?.display_name} src={profile?.avatar_url} />
         <div>
           <label htmlFor="feed-composer-text">{reply ? 'Write a reply' : 'Write a post'}</label>
           {profile && <small>Posting as @{profile.username}</small>}
         </div>
       </div>}
-      {room ? <div className="a08-compose-row">
+      {conversation ? <div className="a08-compose-row">
         {input}
         <button className="primary" disabled={busy || !body.trim()}><Send size={17} aria-hidden="true" /> {busy ? 'Sending…' : 'Send'}</button>
       </div> : input}
@@ -81,7 +85,7 @@ function Composer({ reply, profile, onPublish, room }: {
           onChange={event => setClip(event.target.files?.[0])} />
         <small>MP4 or WebM, up to 25 MB.</small>
       </label>}
-      {room ? <p className="a08-compose-hint">Visible to {room === 'friends' ? 'friends only' : 'signed-in Network members'}. Enter to send.</p>
+      {conversation ? <p className="a08-compose-hint">Visible to {conversation === 'friends' ? 'friends only' : 'signed-in Network members'}. Enter to send.</p>
         : <div className="feed-composer-actions">
           {reply ? <small>Replies follow the post’s visibility.</small> : (
             <label className="feed-select">Audience
@@ -97,8 +101,8 @@ function Composer({ reply, profile, onPublish, room }: {
   );
 }
 
-function EntryCard({ entry, thread, onUpdate, room }: {
-  entry: FeedEntry; thread?: boolean; room?: boolean; onUpdate: (entry: FeedEntry | null, id: string) => void;
+function EntryCard({ entry, thread, onUpdate, conversation }: {
+  entry: FeedEntry; thread?: boolean; conversation?: boolean; onUpdate: (entry: FeedEntry | null, id: string) => void;
 }) {
   const [editor, setEditor] = useState<'edit' | 'report' | null>(null);
   const [draft, setDraft] = useState('');
@@ -181,7 +185,7 @@ function EntryCard({ entry, thread, onUpdate, room }: {
           {thread ? <span className="feed-action"><MessageCircle size={18} /> {entry.reply_count} replies</span>
             : <a className="feed-action" href={postLink}><MessageCircle size={18} /> {entry.reply_count} replies</a>}
         </>}
-        {room ? <details className="a08-post-options">
+        {conversation ? <details className="a08-post-options">
           <summary className="feed-action" aria-label="Post options"><Ellipsis size={18} aria-hidden="true" /></summary>
           <div>{options}</div>
         </details> : options}
@@ -211,8 +215,8 @@ function EntryCard({ entry, thread, onUpdate, room }: {
   );
 }
 
-function FeedStream({ view, postId, profile, onPublish, clipsOnly, room }: {
-  clipsOnly: boolean; room?: PreviewRoom; view: Audience; postId: string | null; profile: Profile | null; onPublish: (audience: Audience) => void;
+function FeedStream({ view, postId, profile, onPublish, clipsOnly, conversation }: {
+  clipsOnly: boolean; conversation?: Audience; view: Audience; postId: string | null; profile: Profile | null; onPublish: (audience: Audience) => void;
 }) {
   const { refreshFeed } = useHangout();
   const motion = useMotion()?.engine;
@@ -286,7 +290,7 @@ function FeedStream({ view, postId, profile, onPublish, clipsOnly, room }: {
   function update(entry: FeedEntry | null, id: string) {
     refreshFeed();
     if (postId === id && !entry) {
-      location.hash = 'feed';
+      navigate(routes.feed);
       return;
     }
     setPage(current => current && {
@@ -299,20 +303,20 @@ function FeedStream({ view, postId, profile, onPublish, clipsOnly, room }: {
 
   const entries = <>
     {postId ? <>
-      <a className="feed-back" href="#feed"><ArrowLeft size={18} /> Back to feed</a>
+      <a className="feed-back" href={routes.feed}><ArrowLeft size={18} /> Back to feed</a>
       {page?.post && <>
         <EntryCard entry={page.post} thread onUpdate={update} />
         <Composer reply profile={profile} onPublish={publish} />
         <h2>Replies</h2>
       </>}
-    </> : !room && <Composer reply={false} profile={profile} onPublish={publish} />}
+    </> : !conversation && <Composer reply={false} profile={profile} onPublish={publish} />}
     {announcement && <article className="feed-card feed-announcement">
       <span className="feed-announcement-label"><Radio size={16} /> Network announcement</span>
       <h2>{announcement.title}</h2>
       <p className="feed-body">{announcement.body}</p>
     </article>}
     {!page && !error && <p role="status">Loading {postId ? 'thread' : 'feed'}…</p>}
-    {page?.items.map(item => <EntryCard key={item.id} entry={item} onUpdate={update} room={!!room} />)}
+    {page?.items.map(item => <EntryCard key={item.id} entry={item} onUpdate={update} conversation={!!conversation} />)}
     {page && !page.items.length && <p className="feed-empty">{postId ? 'No replies yet.' : view === 'friends'
       ? 'No posts from your circle yet. Add friends to see their posts here.' : clipsOnly ? 'No clips yet.' : 'No Network posts yet.'}</p>}
     {page?.has_more && <button className="social-muted" disabled={loadingMore} onClick={() => void loadMore()}>
@@ -325,28 +329,27 @@ function FeedStream({ view, postId, profile, onPublish, clipsOnly, room }: {
   </>;
   return (
     <div ref={feed} className="feed-stream">
-      {room ? <><div className="a08-chatlog">
-        <div className="a08-day">Recent posts</div>{entries}
-      </div><Composer reply={false} profile={profile} onPublish={publish} room={room} /></> : entries}
+      {conversation ? <><div className="a08-chatlog">
+        {entries}
+      </div><Composer reply={false} profile={profile} onPublish={publish} conversation={conversation} /></> : entries}
     </div>
   );
 }
 
-export default function FeedPanel({ signedIn, profile, postId, onSignIn, onRegister, room }: {
-  signedIn: boolean; profile: Profile | null; postId: string | null; onSignIn: () => void; onRegister?: () => void; room?: PreviewRoom;
+export default function FeedPanel({ signedIn, profile, postId, onSignIn, onRegister, conversation }: {
+  signedIn: boolean; profile: Profile | null; postId: string | null; onSignIn: () => void; onRegister?: () => void; conversation?: Audience;
 }) {
   const [view, setView] = useState<Audience>('network');
   const [clipsOnly, setClipsOnly] = useState(false);
-  if (room) {
-    const { title, description } = previewRooms[room];
-    return <section className="a08-panel a08-conversation" aria-labelledby="a08-room-title">
-      <header className="a08-room-head">
-        <span className="a08-room-mark" aria-hidden="true">#</span>
-        <div><h2 id="a08-room-title">{title}</h2><p>{description}</p></div>
-        <span className="a08-room-audience">{room === 'friends' ? 'Friends only' : 'Network members'}</span>
+  if (conversation) {
+    const { title, description } = conversations[conversation];
+    return <section className="a08-conversation" aria-labelledby="a08-conversation-title">
+      <header className="a08-conversation-head">
+        <div><h2 id="a08-conversation-title">{title}</h2><p>{description}</p></div>
+        <span className="a08-conversation-audience">{conversation === 'friends' ? 'Friends only' : 'Network members'}</span>
       </header>
-      {signedIn ? <FeedStream view={room} room={room} clipsOnly={false} postId={null} profile={profile} onPublish={setView} />
-        : <div className="a08-room-guest">
+      {signedIn ? <FeedStream view={conversation} conversation={conversation} clipsOnly={false} postId={null} profile={profile} onPublish={setView} />
+        : <div className="a08-conversation-guest">
           <p>Sign in to read and post in {title}.</p>
           <div className="hangout-actions">
             <button className="primary" onClick={onSignIn}>Sign in</button>
@@ -367,7 +370,7 @@ export default function FeedPanel({ signedIn, profile, postId, onSignIn, onRegis
           <button type="button" aria-pressed={view === 'network' && !clipsOnly} onClick={() => { setView('network'); setClipsOnly(false); }}>Network</button>
           <button type="button" aria-pressed={view === 'friends'} onClick={() => { setView('friends'); setClipsOnly(false); }}>Friends</button>
           <button type="button" aria-pressed={clipsOnly} onClick={() => { setView('network'); setClipsOnly(true); }}>Clips</button>
-          {view === 'friends' && <a className="feed-find" href="#players">Find players</a>}
+          {view === 'friends' && <a className="feed-find" href={routes.players}>Find players</a>}
         </nav>}
         <FeedStream key={postId ?? (clipsOnly ? 'clips' : view)} view={view} clipsOnly={clipsOnly}
           profile={profile} postId={postId} onPublish={audience => { setView(audience); if (audience === 'friends') setClipsOnly(false); }} />

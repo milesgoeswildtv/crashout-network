@@ -9,7 +9,12 @@ test('uses the dossier, confirmation modal and stash on a phone', async ({ page 
   const mission = 'e2000000-0000-4000-8000-000000000002';
   const item = 'e2000000-0000-4000-8000-000000000003';
   const now = new Date().toISOString();
-  const later = new Date(Date.now() + 3600_000).toISOString();
+  const later = new Date(Date.parse(now) + 3600_000).toISOString();
+  const weeklyReset = new Date(Date.parse(now) + (6 * 24 + 6) * 3600_000).toISOString();
+  const starter = { level: 1, id: 'starter', name: 'Starter title', placeholder: false };
+  const future = { level: 5, id: 'future', name: 'NetwØrk banner', placeholder: true };
+  const ranks = [{ from: 1, to: 4, name: 'LURKER', color: '#A9B697', icon: 'shield' },
+    { from: 5, to: 9, name: 'REGULAR', color: '#A9B697', icon: 'shield' }];
   let balance = 0;
   let claimed = false;
   let purchased = false;
@@ -21,7 +26,7 @@ test('uses the dossier, confirmation modal and stash on a phone', async ({ page 
     featured: true, created_at: now, preview: null, asset: null, placeholder: false,
     source: 'purchase', eligible: true, games: [],
   };
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 320, height: 740 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(({ player, now, url }) => {
     const expires = Math.floor(Date.now() / 1000) + 1800;
@@ -49,12 +54,14 @@ test('uses the dossier, confirmation modal and stash on a phone', async ({ page 
     const payload = name === 'network_member_economy_v1' ? {
       enabled: true, names: {}, balance, unclaimed: Number(!claimed),
       rep: { xp: claimed ? 150 : 0, level: 1, next: 500, floor: 0, rank: { name: 'LURKER', color: '#A9B697' } },
-      daily_reset: later, weekly_reset: later, server_now: now, reroll: true,
+      daily_reset: later, weekly_reset: weeklyReset, server_now: now, reroll: true,
       missions: [{ id: mission, name: 'BAD COMPANY', description: 'Complete 2 eligible matches.',
         category: 'daily', game: 'killer-among-us', target: 2, count: 2, coin: 100, xp: 150,
         expires_at: later, rewards: [], status: claimed ? 'claimed' : 'completed' }],
       catalog: [product], stash: purchased ? [{ ...product, acquired_at: now, equipped: equipped ? ['network'] : [] }] : [],
-      history: [], milestones: [],
+      history: [], milestones: [{ ...starter, status: 'unlocked' }, { ...future, status: 'locked' }],
+    } : name === 'network_economy_config_v1' ? {
+      enabled: true, names: {}, catalog: [], rep_catalog: { ranks, milestones: [starter, future] },
     } : name === 'profiles' ? { id: player, player_id: 'TEST42', display_name: 'Fixture', username: 'fixture' }
       : name === 'user_roles' ? { role: 'player' } : name === 'user' ? { id: player } : [];
     await route.fulfill({ json: payload });
@@ -62,14 +69,33 @@ test('uses the dossier, confirmation modal and stash on a phone', async ({ page 
 
   await page.goto('/#missions');
   await expect(page.getByRole('heading', { name: 'THE RAP SHEET' })).toBeVisible();
-  await expect(page.getByLabel('Unclaimed missions')).toHaveText('1');
+  await expect(page.getByLabel('Unclaimed rewards')).toHaveText('1 to claim');
+  await expect(page.getByRole('tab', { name: 'Daily', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('tab', { name: 'Daily', exact: true }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('tab', { name: 'Weekly', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('.mission-summary')).toContainText(/6d [56]h/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.keyboard.press('ArrowLeft');
+  await page.getByRole('button', { name: 'Filters' }).click();
   await page.getByLabel('Status').selectOption('completed');
   await expect(page.getByRole('progressbar', { name: 'Progress for BAD COMPANY' })).toHaveAttribute('value', '2');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await page.getByRole('button', { name: 'Claim', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('Rewards claimed');
-  await expect(page.getByLabel('Unclaimed missions')).toHaveCount(0);
+  await expect(page.getByLabel('Unclaimed rewards')).toHaveCount(0);
   await expect(page.getByRole('link', { name: '100 CØIN', exact: true })).toBeVisible();
-  await page.goto('/#shop');
+  const menu = page.getByRole('button', { name: 'Open navigation' });
+  const nav = page.getByRole('navigation', { name: 'Main navigation' });
+  await menu.click();
+  await nav.getByRole('link', { name: 'Progression', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'REP Progression' })).toBeVisible();
+  await expect(page.getByText('150 lifetime XP')).toBeVisible();
+  await expect(page.locator('.rep-tiers [aria-current="true"]')).toContainText('LURKER');
+  await expect(page.getByText('Starter title')).toBeVisible();
+  await expect(page.getByText('Artwork pending')).toBeVisible();
+  await menu.click();
+  await nav.getByRole('link', { name: 'THE BLACK MARKET', exact: true }).click();
   await page.getByRole('button', { name: 'Preview Signal Banner' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.getByRole('button', { name: 'Confirm purchase · 50 CØIN' }).click();
@@ -80,7 +106,7 @@ test('uses the dossier, confirmation modal and stash on a phone', async ({ page 
   await page.getByRole('button', { name: 'Equip', exact: true }).click();
   await expect(page.getByText(/Equipped · Purchased/)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'THE STASH' })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
 test('keeps the existing shop available before economy migrations are installed', async ({ page }) => {

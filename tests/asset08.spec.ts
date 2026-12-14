@@ -147,14 +147,21 @@ async function mockNetwork(page: Page, signedIn: boolean, motionFixture: {
 }
 
 async function ready(page: Page) {
-  await page.locator('.a08-brand .cn-base').waitFor();
+  await page.locator('.app-brand .cn-base').waitFor();
   await page.evaluate(async () => {
     await document.fonts.ready;
     await Promise.all([...document.images].filter(image => image.loading !== 'lazy').map(image => image.decode()));
   });
 }
 
-test('renders the supplied artwork in the social room and arena across viewports', async ({ page }, info) => {
+async function openNavigation(page: Page) {
+  await page.locator('.app-header').waitFor();
+  const menu = page.getByRole('button', { name: 'Open navigation' });
+  if (await menu.isVisible() && await menu.getAttribute('aria-expanded') !== 'true') await menu.click();
+  return page.getByRole('navigation', { name: 'Main navigation' });
+}
+
+test('renders the supplied artwork in the Hangout and Game Library across viewports', async ({ page }, info) => {
   await mockNetwork(page, true);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -168,7 +175,7 @@ test('renders the supplied artwork in the social room and arena across viewports
     expect(await page.locator('.cn-wordmark .cn-layer').count()).toBe(8);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     await page.screenshot({ path: info.outputPath(`hangout-fixture-${width}.png`), fullPage: true });
-    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'The Ø' }).click();
+    await (await openNavigation(page)).getByRole('link', { name: 'Game Library' }).click();
     await expect(page.locator('.hub-directory .destination-card h2')).toHaveText(gameNames);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     await page.screenshot({ path: info.outputPath(`arena-fixture-${width}.png`), fullPage: true });
@@ -183,25 +190,26 @@ test('uses existing private posting, reactions, thread, itinerary and launch act
   await main.getByRole('button', { name: 'React', exact: true }).first().click();
   await expect(main.getByRole('button', { name: 'Remove reaction', exact: true })).toBeVisible();
   await main.getByRole('link', { name: '0 replies' }).first().click();
-  await expect(page).toHaveURL(new RegExp('/asset-08#feed/post/' + postId));
+  await expect(page).toHaveURL(new RegExp('/feed/post/' + postId));
   await expect(main.getByLabel('Write a reply')).toBeVisible();
-  await page.getByRole('navigation', { name: 'Rooms', exact: true }).getByRole('link', { name: 'The lounge' }).click();
+  await (await openNavigation(page)).getByRole('link', { name: 'Messages' }).click();
   await expect(main.getByText('Friends only', { exact: true })).toBeVisible();
   await main.getByRole('textbox', { name: 'Write a post' }).fill('Friends-only preview post');
   await main.getByRole('textbox', { name: 'Write a post' }).press('Enter');
   await expect(main.getByText('Friends-only preview post')).toBeVisible();
   expect(api.published).toEqual([{ body: 'Friends-only preview post', audience: 'friends' }]);
+  await (await openNavigation(page)).getByRole('link', { name: 'The Hangout' }).click();
   const rail = page.locator('.a08-rail');
   await rail.getByRole('link', { name: /Afterhours arcade bracket/ }).click();
   await main.getByRole('button', { name: 'Lock in', exact: true }).click();
   await expect(main.getByText('Added to My Lock-In’s.')).toBeVisible();
-  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'The hangout' }).click();
+  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'The Hangout' }).click();
   await rail.getByRole('button', { name: 'My Lock-In’s', exact: true }).click();
   await expect(rail.locator('.itinerary-layer').getByRole('link', { name: /Afterhours arcade bracket/ })).toBeVisible();
   await expect(rail.getByRole('heading', { name: 'CrashØut FM' })).toBeVisible();
   await page.goto('/asset-08#admin');
   await expect(main.getByText('Staff access is required.')).toBeVisible();
-  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'The Ø' }).click();
+  await (await openNavigation(page)).getByRole('link', { name: 'Game Library' }).click();
   await main.getByRole('link', { name: 'Enter Guest Łist' }).click();
   await expect(page).toHaveURL(launcher);
   expect(api.launched).toEqual(['guest-list']);
@@ -217,11 +225,11 @@ test('shares release preferences between routes and starts the regular auth flow
   await page.getByRole('main').getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByRole('dialog').getByRole('button', { name: 'Continue with Discord' })).toBeVisible();
   await page.keyboard.press('Escape');
+  await (await openNavigation(page)).getByRole('link', { name: 'Application Preferences' }).click();
   await page.getByRole('button', { name: 'Effects on' }).click();
   await expect(page.getByRole('button', { name: 'Effects off' })).toHaveAttribute('aria-pressed', 'false');
   await page.reload();
   await expect(page.locator('.cn-wordmark')).toHaveAttribute('data-motion', 'off');
-  await expect(page.locator('.a08-mast-tube')).toBeHidden();
   await expect(page.locator('.cn-base')).toBeVisible();
   await page.getByRole('button', { name: 'Effects off' }).click();
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -277,7 +285,7 @@ test('uses real application transitions and event handlers for motion cues', asy
   await expect(root).not.toHaveAttribute('data-vfx-sequence', 'ignition');
   await expect.poll(api.subscribed).toBeTruthy();
   api.notify('New game challenge');
-  const inbox = page.locator('.a08-inbox [data-vfx-part="inbox"]');
+  const inbox = page.locator('.app-notifications [data-vfx-part="inbox"]');
   await expect(inbox).toHaveAttribute('data-tone', 'green');
   await expect(inbox).toHaveCount(0);
   api.refreshNotification('New reply to your post');
@@ -290,20 +298,20 @@ test('uses real application transitions and event handlers for motion cues', asy
   await expect(page.getByRole('main').getByText('A verified feed update')).toBeVisible();
   await expect(root).toHaveAttribute('data-vfx-effect', 'community-activity');
 
-  await page.getByRole('navigation', { name: 'Rooms', exact: true }).getByRole('link', { name: 'Call Øuts' }).click();
+  await page.getByRole('main').getByRole('link', { name: /Call Øuts/i }).first().click();
   const challenge = page.locator('.challenge-card').filter({ hasText: 'Vale challenged you' });
   await challenge.getByRole('button', { name: 'Accept', exact: true }).click();
   await expect(challenge.getByRole('status')).toHaveText('Accepted');
   await expect(root).toHaveAttribute('data-vfx-effect', 'callout-accepted');
   await page.screenshot({ path: info.outputPath('callout-accepted.png') });
 
-  await nav.getByRole('link', { name: 'The Ø' }).click();
+  await nav.getByRole('link', { name: 'Game Library' }).click();
   await expect(page.getByText('Loading games…')).toBeVisible();
   await expect(root).not.toHaveAttribute('data-vfx-sequence', 'enter-arena');
   loadCatalog();
   await expect(root).toHaveAttribute('data-vfx-sequence', 'enter-arena');
   await page.screenshot({ path: info.outputPath('the-o-ignition-desktop.png') });
-  await nav.getByRole('link', { name: 'The hangout' }).click();
+  await nav.getByRole('link', { name: 'The Hangout' }).click();
   await expect(root).toHaveAttribute('data-vfx-sequence', 'return-network');
   await page.reload();
   await expect(root).not.toHaveAttribute('data-vfx-sequence', 'ignition');
@@ -316,6 +324,7 @@ test('motion controls survive a reload and honor keyboard, touch, reduced motion
     await mockNetwork(page, false);
     await page.goto('http://127.0.0.1:5173/');
     const root = page.locator('.vfx-root');
+    await (await openNavigation(page)).getByRole('link', { name: 'Application Preferences' }).click();
     const open = page.getByRole('button', { name: 'Motion settings' });
     const settings = page.getByRole('dialog', { name: 'Motion settings' });
     await open.tap();
@@ -334,7 +343,7 @@ test('motion controls survive a reload and honor keyboard, touch, reduced motion
     await page.reload();
     await expect(root).toHaveAttribute('data-vfx-profile', 'overload');
     await expect(root).toHaveAttribute('data-vfx-atmosphere', 'fixed');
-    const arena = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'The Ø' });
+    const arena = (await openNavigation(page)).getByRole('link', { name: 'Game Library' });
     await arena.tap();
     await expect(root).toHaveAttribute('data-vfx-zone', 'arena');
     await expect(root).not.toHaveAttribute('data-vfx-sequence', 'enter-arena');
@@ -353,6 +362,7 @@ test('motion controls survive a reload and honor keyboard, touch, reduced motion
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await expect(root).toHaveAttribute('data-vfx-state', 'static');
     await expect(root).toHaveAttribute('data-vfx-active', '0');
+    await (await openNavigation(page)).getByRole('link', { name: 'Application Preferences' }).click();
     await open.tap();
     await expect(settings.getByRole('status')).toContainText('Reduced motion is enabled');
     await settings.getByLabel('Intensity').selectOption('dead');
@@ -409,3 +419,74 @@ test('local-time profiles and future asset playback have bounded fallbacks and c
   expect(result).toEqual({ missing: 'unavailable', fallback: 'fallback', completed: 'completed', cancelled: 'cancelled',
     overlays: 0, scheduled: false, periods: ['afterhours', 'afterhours', 'daylight', 'daylight', 'evening', 'evening'] });
 });
+
+for (const width of [320, 375, 390, 430, 768]) {
+  test(`mobile navigation preserves the application at ${width}px`, async ({ page }) => {
+    await mockNetwork(page, true);
+    await page.setViewportSize({ width, height: 700 });
+    await page.emulateMedia({ reducedMotion: width === 390 ? 'no-preference' : 'reduce' });
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: 'The Hangout', exact: true })).toBeVisible();
+    const menu = page.getByRole('button', { name: 'Open navigation' });
+    const drawer = page.getByRole('dialog', { name: 'NetwØrk navigation' });
+    await expect(drawer).toHaveCount(0);
+    const header = await page.locator('.app-header').boundingBox();
+    expect(header?.height).toBeGreaterThanOrEqual(56);
+    expect(header?.height).toBeLessThanOrEqual(64);
+    await menu.click();
+    await expect(drawer).toBeVisible();
+    const close = drawer.getByRole('button', { name: 'Close navigation' });
+    await expect(close).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(drawer.getByRole('button', { name: 'Sign out' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(close).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeFocused();
+    await menu.click();
+    await page.locator('.app-scrim').click({ position: { x: width - 10, y: 100 } });
+    await expect(menu).toBeFocused();
+    const nav = await openNavigation(page);
+    await expect(nav.getByRole('link', { name: 'Administration' })).toHaveCount(0);
+    await nav.getByRole('link', { name: 'Messages' }).click();
+    await expect(page).toHaveURL(/\/messages$/);
+    await expect(drawer).toHaveCount(0);
+    await expect(page.getByRole('main')).toBeFocused();
+    await expect(page.getByRole('heading', { name: 'Messages', exact: true })).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole('heading', { name: 'The Hangout', exact: true })).toBeVisible();
+    await page.goForward();
+    await expect(page.getByRole('heading', { name: 'Messages', exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('link', { name: 'Your account' })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  });
+}
+
+for (const width of [1024, 1440]) {
+  test(`desktop sidebar respects group and width preferences at ${width}px`, async ({ page }) => {
+    await mockNetwork(page, true);
+    await page.setViewportSize({ width, height: 800 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/games');
+    const nav = await openNavigation(page);
+    const sidebar = page.locator('.app-sidebar');
+    const library = nav.getByRole('link', { name: 'Game Library' });
+    await expect(library).toHaveAttribute('aria-current', 'page');
+    expect((await sidebar.boundingBox())?.width).toBe(250);
+    const gameGroup = nav.getByRole('button', { name: 'THE Ø', exact: true });
+    await gameGroup.click();
+    await expect(library).toBeHidden();
+    await page.reload();
+    await expect(gameGroup).toHaveAttribute('aria-expanded', 'false');
+    await page.getByRole('button', { name: 'Collapse sidebar' }).click();
+    await expect(library).toHaveAttribute('title', 'Game Library');
+    expect((await sidebar.boundingBox())?.width).toBe(68);
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Expand sidebar' })).toBeVisible();
+    await nav.getByRole('link', { name: /Killeя Amøng Us/i }).click();
+    await expect(page).toHaveURL(/\/games\/killer-among-us$/);
+    await expect(library).not.toHaveAttribute('aria-current');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  });
+}

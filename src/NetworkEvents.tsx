@@ -13,7 +13,7 @@ export function EventRows({ events, empty = 'Nothing on the calendar yet.' }: {
   if (!events.length) return <p className="hangout-empty">{empty}</p>;
   return <ul className="hangout-event-list">
     {events.map(event => <li key={event.id}>
-      <a className="hangout-event-row" href={'#events/' + event.id}>
+      <a className="hangout-event-row" href={'/events/' + event.id}>
         {event.kind === 'giveaway' ? <Gift size={17} /> : <CalendarDays size={17} />}
         <span><strong>{event.title}</strong><small>
           {Date.parse(event.starts_at) <= now && Date.parse(event.ends_at) > now ? 'Live now · ' : ''}
@@ -29,7 +29,7 @@ export function EventPreview() {
   const [showItinerary, setShowItinerary] = useState(false);
   return <section className="hangout-panel-section" aria-labelledby="side-events-title">
     <div className="hangout-section-heading">
-      <h2 id="side-events-title">Upcoming events</h2><a href="#events">Calendar</a>
+      <h2 id="side-events-title">Upcoming events</h2><a href="/events">Calendar</a>
     </div>
     <div className="side-event-window" id="hangout-event-window">
       <div className="side-event-layer" hidden={showItinerary}><EventRows events={upcoming?.slice(0, 6)} /></div>
@@ -104,7 +104,7 @@ export default function NetworkEvents({ id }: { id: string | null }) {
   return <section className="feed-page hangout-detail">
     <header className="feed-header"><h1>{event?.title ?? 'Events'}<span>.</span></h1></header>
     {!id ? <EventSections /> : <>
-      <a className="hub-link" href="#events">Back to calendar</a>
+      <a className="hub-link" href="/events">Back to calendar</a>
       {event === undefined && !error && <p role="status">Loading event…</p>}
       {event === null && !error && <p>Event unavailable.</p>}
       {event && <article className="hangout-panel-section">

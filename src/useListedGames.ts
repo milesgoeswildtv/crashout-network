@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react';
-import { readDestinations } from './NetworkHub';
+import { readDestinations, type DestinationCard } from './NetworkHub';
 
-type ListedGame = { slug: string; game_key: string; name: string };
-
-export default function useListedGames() {
-  const [games, setGames] = useState<ListedGame[]>([]);
+export function useDestinationCatalog() {
+  const [games, setGames] = useState<DestinationCard[]>([]);
   const [error, setError] = useState('');
   useEffect(() => {
     let active = true;
@@ -16,9 +14,14 @@ export default function useListedGames() {
     void request.then(({ data, error: failure }) => {
       if (!active) return;
       if (failure) setError('The destination catalog could not be loaded.');
-      else setGames((data ?? []).filter(row => row.game_key));
+      else setGames(data ?? []);
     });
     return () => { active = false; };
   }, []);
   return { games, error };
+}
+
+export default function useListedGames() {
+  const { games, error } = useDestinationCatalog();
+  return { games: games.filter((row): row is DestinationCard & { game_key: string } => !!row.game_key), error };
 }

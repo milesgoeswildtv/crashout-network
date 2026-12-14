@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { Heart, MessageCircle, PanelRightClose, PanelRightOpen, Swords, X } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Heart, MessageCircle, PanelRightClose, PanelRightOpen, Swords } from 'lucide-react';
 import { EventPreview } from './NetworkEvents';
 import CrashoutFM from './CrashoutFM';
 import { feedRequest, feedThread, requestError, useHangout, type FeedEntry, type FeedPage } from './hangout';
@@ -76,7 +76,7 @@ function QuickFeed({ visible }: { visible: boolean }) {
 
   return <section className="hangout-panel-section side-feed" aria-labelledby="side-feed-title">
     <div className="hangout-section-heading">
-      <h2 id="side-feed-title">Feed</h2><a href="#feed">Full feed</a>
+      <h2 id="side-feed-title">Feed</h2><a href="/feed">Full feed</a>
     </div>
     {!signedIn ? <button className="hangout-action" onClick={onSignIn}>Sign in to join the feed</button> : <>
       <div className="side-feed-tabs" aria-label="Condensed feed audience">
@@ -92,44 +92,26 @@ function QuickFeed({ visible }: { visible: boolean }) {
   </section>;
 }
 
-export default function HangoutSide({ collapsed, mobileOpen, onToggle, onCloseMobile, pending, embedded }: {
-  collapsed: boolean; mobileOpen: boolean; onToggle: () => void; onCloseMobile: () => void; pending: number; embedded?: boolean;
+export default function HangoutSide({ collapsed, onToggle, pending }: {
+  collapsed: boolean; onToggle: () => void; pending: number;
 }) {
   const { signedIn, userId } = useHangout();
-  const close = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (mobileOpen) close.current?.focus();
-  }, [mobileOpen]);
-  function containFocus(event: KeyboardEvent<HTMLElement>) {
-    if (!mobileOpen || event.key !== 'Tab') return;
-    const controls = [...event.currentTarget.querySelectorAll<HTMLElement>('a[href], button:not(:disabled), textarea:not(:disabled), audio[controls]')]
-      .filter(node => node.getClientRects().length > 0);
-    const first = controls[0];
-    const last = controls.at(-1);
-    if (event.shiftKey && event.target === first && last) { event.preventDefault(); last.focus(); }
-    if (!event.shiftKey && event.target === last && first) { event.preventDefault(); first.focus(); }
-  }
-  return <aside id="hangout-side" className={embedded ? 'hangout-side hangout-side-embedded' : 'hangout-side'} aria-label="What’s happening at CrashØut" data-mobile-open={mobileOpen}
-    role={mobileOpen ? 'dialog' : undefined} aria-modal={mobileOpen || undefined} onKeyDown={containFocus}
-    onClick={event => {
-      if (mobileOpen && event.target instanceof Element && event.target.closest('a[href^="#"]')) onCloseMobile();
-    }}>
+  return <aside id="hangout-side" className="hangout-side hangout-side-embedded" aria-label="What’s happening at CrashØut">
     <header className="hangout-side-header">
-      {(!collapsed || mobileOpen) && <span>{embedded ? 'On the NetwØrk' : 'The hangout'}</span>}
+      <span>On the NetwØrk</span>
       <button className="hangout-icon hangout-side-toggle" onClick={onToggle} aria-expanded={!collapsed}
         aria-controls="hangout-side-content" aria-label={collapsed ? 'Expand right panel' : 'Minimize right panel'}>
         {collapsed ? <PanelRightOpen size={20} /> : <PanelRightClose size={20} />}
       </button>
-      <button ref={close} className="hangout-icon hangout-side-close" onClick={onCloseMobile} aria-label="Close hangout panel"><X size={21} /></button>
     </header>
-    <div className="hangout-side-body" id="hangout-side-content" data-collapsed={collapsed} hidden={embedded && collapsed}>
+    <div className="hangout-side-body" id="hangout-side-content" hidden={collapsed}>
       <EventPreview />
-      {embedded ? <details className="a08-recent-posts">
+      <details className="a08-recent-posts">
         <summary>Recent posts</summary>
         <QuickFeed key={userId ?? 'guest'} visible={!collapsed} />
-      </details> : <QuickFeed key={userId ?? 'guest'} visible={!collapsed || mobileOpen} />}
-      {signedIn && <a className="hangout-action side-challenges" href="#challenges">
-        <Swords size={17} /> Challenges {pending > 0 && <span>{pending}</span>}
+      </details>
+      {signedIn && pending > 0 && <a className="hangout-action side-challenges" href="/challenges">
+        <Swords size={17} /> Pending challenges <span>{pending}</span>
       </a>}
       <CrashoutFM />
     </div>

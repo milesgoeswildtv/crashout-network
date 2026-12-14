@@ -22,7 +22,7 @@ test("Guest Łist shares the central shop and filters its signature families", a
         : path === "guest_weapon_families"
           ? rows
           : [];
-    return route.fulfill({ json: data });
+    return route.fulfill({ json: data, headers: { "Access-Control-Allow-Origin": "*" } });
   });
   await page.goto("/#shop/guest-list");
   await expect(
