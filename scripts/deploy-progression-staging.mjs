@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { appendFile, readFile, writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
 
@@ -37,7 +37,24 @@ async function management(path, method = 'GET', data) {
     headers: { authorization: `Bearer ${required('SUPABASE_ACCESS_TOKEN')}`, 'content-type': 'application/json' },
     body: data === undefined ? undefined : JSON.stringify(data),
   });
-  if (!response.ok) throw new Error(`Supabase ${method} ${path} returned HTTP ${response.status}`);
+  if (!response.ok) {
+    const kind = response.headers.get('content-type') ?? '';
+    let scope = '';
+    if (response.status === 403 && path === '') {
+      const listing = await request('https://api.supabase.com/v1/projects', {
+        headers: { authorization: `Bearer ${required('SUPABASE_ACCESS_TOKEN')}` },
+      });
+      scope = `; project inventory HTTP ${listing.status}`;
+      if (listing.ok) {
+        const projects = await listing.json();
+        if (Array.isArray(projects)) {
+          scope += projects.some(({ ref, id }) => ref === projectRef || id === projectRef)
+            ? ', staging project visible' : ', staging project absent for this token';
+        }
+      }
+    }
+    throw new Error(`Supabase ${method} ${path || 'project'} returned HTTP ${response.status} (${kind})${scope}`);
+  }
   const body = await response.text();
   return body ? JSON.parse(body) : null;
 }
@@ -58,12 +75,6 @@ function projectKey(keys, name) {
 function authData({ data, error }, operation) {
   if (error) throw new Error(`${operation} failed (${error.code ?? error.status ?? error.name})`);
   return data;
-}
-
-async function publicConfig() {
-  const key = projectKey(await projectKeys(), 'default');
-  assert.match(key, /^sb_publishable_[\w-]+$/, 'Expected a publishable staging key');
-  await appendFile(required('GITHUB_ENV'), `VITE_SUPABASE_URL=${database}\nVITE_SUPABASE_ANON_KEY=${key}\n`);
 }
 
 async function ensurePagesProject() {
@@ -197,7 +208,7 @@ async function verify() {
   }
 }
 
-const operations = { 'public-config': publicConfig, 'pages-project': ensurePagesProject, 'configure-auth': configureAuth, verify };
+const operations = { 'pages-project': ensurePagesProject, 'configure-auth': configureAuth, verify };
 const operation = operations[process.argv[2]];
 if (!operation) throw new Error('Choose a staging deployment operation');
 await operation();
