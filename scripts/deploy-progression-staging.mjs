@@ -4,6 +4,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { createClient } from '@supabase/supabase-js';
+import { verifyHostedMatch } from './verify-progression-staging-match.mjs';
 
 const projectRef = 'ehoiimqjovoecqjgpksl';
 const database = `https://${projectRef}.supabase.co`;
@@ -78,14 +79,25 @@ function authData({ data, error }, operation) {
   return data;
 }
 
-async function stagingOAuthClients(admin) {
+async function stagingOAuthClients(serverKey) {
   const deadline = Date.now() + 120_000;
-  let response = await admin.oauth.listClients({ perPage: 100 });
-  while (response.error?.code === 'feature_disabled' && Date.now() < deadline) {
+  const fetchClients = async () => {
+    const response = await request(`${issuer}/admin/oauth/clients?page=1&per_page=100`, {
+      headers: { apikey: serverKey, authorization: `Bearer ${serverKey}` },
+    });
+    const data = await response.json();
+    return { response, data };
+  };
+  let result = await fetchClients();
+  while (!result.response.ok && (result.data.code ?? result.data.error_code) === 'feature_disabled' && Date.now() < deadline) {
     await sleep(5_000);
-    response = await admin.oauth.listClients({ perPage: 100 });
+    result = await fetchClients();
   }
-  return authData(response, 'List staging OAuth clients after enabling the OAuth server').clients;
+  assert(result.response.ok, `The staging OAuth clients endpoint returned HTTP ${result.response.status}`);
+  const clients = Array.isArray(result.data) ? result.data : result.data.clients;
+  assert(Array.isArray(clients), 'The staging OAuth clients endpoint did not return a client list');
+  assert(Number(result.response.headers.get('x-total-count')) <= 100, 'The staging project has more than 100 OAuth clients');
+  return clients;
 }
 
 async function ensurePagesProject() {
@@ -133,7 +145,7 @@ async function configureAuth() {
   const serverKey = projectKey(keys, 'service_role');
   mask(serverKey);
   const admin = createClient(database, serverKey, authOptions).auth.admin;
-  const clients = await stagingOAuthClients(admin);
+  const clients = await stagingOAuthClients(serverKey);
   const matching = clients.filter((client) => client.client_name === clientName);
   assert(matching.length < 2, 'More than one OAuth client uses the staging game name');
   const existing = matching[0];
@@ -165,69 +177,114 @@ async function configureAuth() {
   }), { mode: 0o600 });
 }
 
-async function verify() {
+async function verificationClients() {
   const keys = await projectKeys();
   const serverKey = projectKey(keys, 'service_role');
   mask(serverKey);
   const admin = createClient(database, serverKey, authOptions).auth.admin;
-  const player = createClient(database, projectKey(keys, 'default'), authOptions).auth;
+  const createPlayer = () => createClient(database, projectKey(keys, 'default'), authOptions);
   const secrets = JSON.parse(await readFile(privateFile, 'utf8'));
+  return { admin, createPlayer, secrets };
+}
+
+async function createTestMember(admin, player) {
+  const unique = randomBytes(6).toString('hex');
+  const email = `progression-${unique}@example.net`;
+  const password = randomBytes(24).toString('base64url');
+  mask(password);
+  const { user } = authData(await admin.createUser({ email, password, email_confirm: true,
+    user_metadata: { username: `stage_${unique}` } }), 'Create staging test account');
+  try {
+    authData(await player.auth.signInWithPassword({ email, password }), 'Sign in to hosted staging Auth');
+  } catch (error) {
+    await admin.deleteUser(user.id);
+    throw error;
+  }
+  return user.id;
+}
+
+async function openGameSession(player, clientId) {
+  const start = await request(`${game}/api/auth/network/start`);
+  assert.equal(start.status, 302);
+  const authorization = new URL(start.headers.get('location'));
+  assert.equal(authorization.origin + authorization.pathname, `${issuer}/oauth/authorize`);
+  assert.equal(authorization.searchParams.get('client_id'), clientId);
+  const flow = start.headers.getSetCookie()[0].split(';')[0];
+
+  const authorizationResponse = await request(authorization);
+  assert.equal(authorizationResponse.status, 302, 'Supabase rejected the staged OAuth authorization request');
+  const consent = new URL(authorizationResponse.headers.get('location'));
+  assert.equal(consent.origin + consent.pathname, `${consentSite}/oauth/consent`);
+  const consentId = consent.searchParams.get('authorization_id');
+  assert(consentId, 'The hosted OAuth server did not create an authorization');
+  const approved = authData(await player.auth.oauth.approveAuthorization(consentId, { skipBrowserRedirect: true }), 'Approve staging OAuth consent');
+  const returnUrl = new URL(approved.redirect_url);
+  assert.equal(returnUrl.origin + returnUrl.pathname, callback);
+  const result = await request(returnUrl, { headers: { cookie: flow } });
+  assert.equal(result.status, 302);
+  assert.equal(result.headers.get('location'), '/', 'The Worker rejected the hosted OAuth callback');
+  const session = result.headers.getSetCookie().find((cookie) => cookie.startsWith('__Host-kau-session='))?.split(';')[0];
+  assert(session, 'The Worker did not create a session');
+  const status = await request(`${game}/api/auth/session`, { headers: { cookie: session } });
+  assert(status.ok && (await status.json()).player, 'The Worker did not recognize the hosted OAuth session');
+  return session;
+}
+
+async function sendAdapterRequest(key, payload) {
+  return request(edgeUrl, {
+    method: 'POST', headers: {
+      'content-type': 'application/json',
+      'x-crashout-destination': 'killer-among-us',
+      'x-crashout-adapter-key': key,
+    }, body: JSON.stringify(payload),
+  });
+}
+
+async function verify() {
+  const { admin, createPlayer, secrets } = await verificationClients();
 
   const health = await request(`${game}/api/health`);
   assert(health.ok && (await health.json()).hostedPlaytest, 'Staging game did not report the hosted playtest');
   const site = await request(`${consentSite}/oauth/consent`);
   assert(site.ok && (await site.text()).includes('<div id="root">'), 'Staging consent route did not serve the site');
   assert.equal((await request(edgeUrl, { method: 'POST', body: '{}' })).status, 401);
-  const adapter = await request(edgeUrl, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'x-crashout-destination': 'killer-among-us',
-      'x-crashout-adapter-key': secrets.NETWORK_PROGRESSION_ADAPTER_KEY,
-    },
-    body: JSON.stringify({ operation: 'entitlements', player: randomUUID() }),
+  const adapter = await sendAdapterRequest(secrets.NETWORK_PROGRESSION_ADAPTER_KEY, {
+    operation: 'entitlements', player: randomUUID(),
   });
   assert.equal(adapter.status, 404, 'A signed entitlement request for an unknown account must reach the staging database');
 
-  const unique = randomBytes(6).toString('hex');
-  const email = `progression-${unique}@example.net`;
-  const password = randomBytes(24).toString('base64url');
-  mask(password);
-  const { user } = authData(await admin.createUser({ email, password, email_confirm: true,
-    user_metadata: { username: `stage_${unique}` } }), 'Create disposable staging account');
+  const player = createPlayer();
+  const userId = await createTestMember(admin, player);
   try {
-    authData(await player.signInWithPassword({ email, password }), 'Sign in to the hosted staging Auth project');
-    const start = await request(`${game}/api/auth/network/start`);
-    assert.equal(start.status, 302);
-    const authorization = new URL(start.headers.get('location'));
-    assert.equal(authorization.origin + authorization.pathname, `${issuer}/oauth/authorize`);
-    assert.equal(authorization.searchParams.get('client_id'), secrets.CRASHOUT_OIDC_CLIENT_ID);
-    const flow = start.headers.getSetCookie()[0].split(';')[0];
-
-    const authorizationResponse = await request(authorization);
-    assert.equal(authorizationResponse.status, 302, 'Supabase rejected the staged OAuth authorization request');
-    const consent = new URL(authorizationResponse.headers.get('location'));
-    assert.equal(consent.origin + consent.pathname, `${consentSite}/oauth/consent`);
-    const consentId = consent.searchParams.get('authorization_id');
-    assert(consentId, 'The hosted OAuth server did not create an authorization');
-    const approved = authData(await player.oauth.approveAuthorization(consentId, { skipBrowserRedirect: true }), 'Approve staging OAuth consent');
-    const returnUrl = new URL(approved.redirect_url);
-    assert.equal(returnUrl.origin + returnUrl.pathname, callback);
-    const result = await request(returnUrl, { headers: { cookie: flow } });
-    assert.equal(result.status, 302);
-    assert.equal(result.headers.get('location'), '/', 'The Worker rejected the hosted OAuth callback');
-    const session = result.headers.getSetCookie().find((cookie) => cookie.startsWith('__Host-kau-session='));
-    assert(session, 'The Worker did not create a session');
-    const status = await request(`${game}/api/auth/session`, { headers: { cookie: session.split(';')[0] } });
-    assert(status.ok && (await status.json()).player, 'The Worker did not recognize the hosted OAuth session');
+    const cookie = await openGameSession(player, secrets.CRASHOUT_OIDC_CLIENT_ID);
+    await gameRequest(cookie, '/api/auth/logout', {});
     console.log('Hosted staging site, Worker, OAuth callback, and adapter authentication passed.');
   } finally {
-    await player.signOut();
-    authData(await admin.deleteUser(user.id), 'Remove the disposable staging smoke-test account');
+    await player.auth.signOut();
+    authData(await admin.deleteUser(userId), 'Remove the disposable staging smoke-test account');
   }
 }
 
-const operations = { 'pages-project': ensurePagesProject, 'configure-auth': configureAuth, verify };
+async function gameRequest(cookie, path, payload) {
+  const response = await request(game + path, { method: payload === undefined ? 'GET' : 'POST',
+    headers: { cookie, origin: game, 'content-type': 'application/json' },
+    body: payload === undefined ? undefined : JSON.stringify(payload),
+  });
+  if (!response.ok) throw new Error(`Staging game ${path} returned HTTP ${response.status}`);
+  return response.status === 204 ? null : response.json();
+}
+
+async function verifyMatch() {
+  const { admin, createPlayer, secrets } = await verificationClients();
+  await verifyHostedMatch({
+    query: (query, readOnly = true) => management('/database/query', 'POST', { query, read_only: readOnly }),
+    createPlayer, createMember: (player) => createTestMember(admin, player),
+    gameRequest, openSession: (player) => openGameSession(player, secrets.CRASHOUT_OIDC_CLIENT_ID),
+    replayEvent: (payload) => sendAdapterRequest(secrets.NETWORK_PROGRESSION_ADAPTER_KEY, payload),
+  });
+}
+
+const operations = { 'pages-project': ensurePagesProject, 'configure-auth': configureAuth, verify, 'verify-match': verifyMatch };
 const operation = operations[process.argv[2]];
 if (!operation) throw new Error('Choose a staging deployment operation');
 await operation();

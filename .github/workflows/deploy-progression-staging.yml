@@ -14,7 +14,7 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 48
     environment: staging
     env:
       CLOUDFLARE_ACCOUNT_ID: 79ccbd1a6b7972cb51ca01329547a726
@@ -87,6 +87,10 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: node scripts/deploy-progression-staging.mjs verify
+      - name: Play a hosted match and verify rewards
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: node scripts/deploy-progression-staging.mjs verify-match
       - name: Clear staging secret file
         if: always()
         run: rm -f "$RUNNER_TEMP/crashout-staging-secrets.json"
