@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { createClient } from '@supabase/supabase-js';
 
 const projectRef = 'ehoiimqjovoecqjgpksl';
@@ -77,6 +78,16 @@ function authData({ data, error }, operation) {
   return data;
 }
 
+async function stagingOAuthClients(admin) {
+  const deadline = Date.now() + 120_000;
+  let response = await admin.oauth.listClients({ perPage: 100 });
+  while (response.error?.code === 'feature_disabled' && Date.now() < deadline) {
+    await sleep(5_000);
+    response = await admin.oauth.listClients({ perPage: 100 });
+  }
+  return authData(response, 'List staging OAuth clients after enabling the OAuth server').clients;
+}
+
 async function ensurePagesProject() {
   assert.equal(required('CLOUDFLARE_ACCOUNT_ID'), accountId);
   const headers = { authorization: `Bearer ${required('CLOUDFLARE_API_TOKEN')}`, 'content-type': 'application/json' };
@@ -101,7 +112,7 @@ async function configureAuth() {
   const jwks = await request(`${issuer}/.well-known/jwks.json`);
   assert(jwks.ok && (await jwks.json()).keys.some(({ alg }) => ['ES256', 'RS256'].includes(alg)),
     'The staging OAuth issuer requires an asymmetric signing key');
-  await management('/config/auth', 'PATCH', {
+  const settings = {
     site_url: consentSite,
     disable_signup: true,
     external_email_enabled: true,
@@ -110,11 +121,19 @@ async function configureAuth() {
     oauth_server_enabled: true,
     oauth_server_authorization_path: '/oauth/consent',
     oauth_server_allow_dynamic_registration: false,
-  });
+  };
+  const current = await management('/config/auth');
+  if (Object.entries(settings).some(([name, value]) => current[name] !== value)) {
+    await management('/config/auth', 'PATCH', settings);
+  }
+  const saved = await management('/config/auth');
+  for (const [name, value] of Object.entries(settings)) {
+    assert.equal(saved[name], value, `The staging Auth setting ${name} did not persist`);
+  }
   const serverKey = projectKey(keys, 'service_role');
   mask(serverKey);
   const admin = createClient(database, serverKey, authOptions).auth.admin;
-  const { clients } = authData(await admin.oauth.listClients({ perPage: 100 }), 'List staging OAuth clients');
+  const clients = await stagingOAuthClients(admin);
   const matching = clients.filter((client) => client.client_name === clientName);
   assert(matching.length < 2, 'More than one OAuth client uses the staging game name');
   const existing = matching[0];
