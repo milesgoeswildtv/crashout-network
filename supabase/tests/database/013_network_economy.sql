@@ -39,6 +39,16 @@ select ok(not exists(select from jsonb_array_elements(public.network_economy_con
  where item ? 'acquired_at' or item ? 'equipped' or (item->>'placeholder')::boolean and item->>'preview' is not null),
  'REP catalog omits account ownership and placeholder artwork');
 
+set local role anon;
+select set_config('request.jwt.claims','{"role":"anon"}',true);
+select is(public.network_economy_config_v1() #>> '{rep_catalog,ranks,0,name}','LURKER',
+ 'Guest publishable key can load the REP catalog through the definer RPC');
+select set_config('request.jwt.claims','{"role":"anon","sub":"e1000000-0000-4000-8000-000000000001","client_id":"game-client"}',true);
+select is(public.network_economy_config_v1(),null::jsonb,'A subject or client identity cannot use the publishable-key path');
+reset role;
+select pg_temp.as_member('e1000000-0000-4000-8000-000000000001');
+
+
 select is((select count(*) from network_economy.assignments where category='daily'),3::bigint,'Three available daily assignments');
 select is((select count(*) from network_economy.assignments where category='weekly'),1::bigint,'One weekly assignment');
 select ok(not exists(select from network_economy.assignments a join network_economy.missions m on m.id=a.mission

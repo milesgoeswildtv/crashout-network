@@ -35,4 +35,4 @@ The previous working production deployment is `7172d88b-b041-489e-8a92-1d9259a5f
 
 ## Global navigation rollout
 
-Apply `20261214173110_rep_roadmap_catalog.sql` to expose configured rank ranges and milestone previews. Cloudflare Pages' single-page application fallback serves direct requests such as `/rap-sheet`, `/progression`, `/games/killer-among-us`, and `/black-market/poker`. Verify direct entry and refresh on those routes, the original hash links, and `/oauth/consent` on the Pages preview.
+Apply `20261214173110_rep_roadmap_catalog.sql` and `20261214183743_public_rep_catalog_publishable_key.sql` to expose configured rank ranges and milestone previews for members and guests. Cloudflare Pages' single-page application fallback serves direct requests such as `/rap-sheet`, `/progression`, `/games/killer-among-us`, and `/black-market/poker`. Verify direct entry and refresh on those routes, the original hash links, and `/oauth/consent` on the Pages preview.
