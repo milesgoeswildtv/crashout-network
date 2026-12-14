@@ -231,7 +231,14 @@ async function openGameSession(player, clientId) {
   assert.equal(consent.origin + consent.pathname, `${consentSite}/oauth/consent`);
   const consentId = consent.searchParams.get('authorization_id');
   assert(consentId, 'The hosted OAuth server did not create an authorization');
-  const approved = authData(await player.auth.oauth.approveAuthorization(consentId, { skipBrowserRedirect: true }), 'Approve staging OAuth consent');
+  // Loading consent details binds the pending authorization to the signed-in user.
+  const details = authData(await player.auth.oauth.getAuthorizationDetails(consentId), 'Load staging OAuth consent');
+  if (!details.redirect_url) {
+    assert.equal(details.authorization_id, consentId);
+    assert.equal(details.redirect_uri, callback);
+  }
+  const approved = details.redirect_url ? details : authData(
+    await player.auth.oauth.approveAuthorization(consentId, { skipBrowserRedirect: true }), 'Approve staging OAuth consent');
   const returnUrl = new URL(approved.redirect_url);
   assert.equal(returnUrl.origin + returnUrl.pathname, callback);
   const result = await request(returnUrl, { headers: { cookie: flow } });
