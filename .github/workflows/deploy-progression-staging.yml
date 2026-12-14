@@ -1,0 +1,91 @@
+name: Deploy progression staging
+
+on:
+  push:
+    branches: [staging/network-progression]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: network-progression-staging
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: staging
+    env:
+      CLOUDFLARE_ACCOUNT_ID: 79ccbd1a6b7972cb51ca01329547a726
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: milesgoeswildtv/KILLER-AMONG-US
+          ref: a19017fcc5dc2ae6f6574a47369d3964d5346667
+          path: game
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            game/package-lock.json
+            game/prototypes/vertical-slice-001/package-lock.json
+      - name: Check staging credentials
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          for name in SUPABASE_ACCESS_TOKEN CLOUDFLARE_API_TOKEN; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing staging environment secret $name"
+              exit 1
+            fi
+          done
+      - name: Install and verify builds
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          npm run check:migrations
+          cd game
+          npm ci --no-audit --no-fund
+          npm test
+          node scripts/build-rooms.mjs
+          npm run build:realtime
+          npx --no-install wrangler deploy --env staging --dry-run
+      - name: Get the staging publishable key
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: node scripts/deploy-progression-staging.mjs public-config
+      - name: Build the staging NetwØrk site
+        run: npm run build
+      - name: Publish the dedicated staging Pages project
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          node scripts/deploy-progression-staging.mjs pages-project
+          game/node_modules/.bin/wrangler pages deploy dist --project-name crashout-network-staging --branch staging --commit-dirty=true
+      - name: Configure OAuth and stage adapter credentials
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: node scripts/deploy-progression-staging.mjs configure-auth
+      - name: Deploy the isolated game Worker
+        working-directory: game
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx --no-install wrangler deploy --env staging --secrets-file "$RUNNER_TEMP/crashout-staging-secrets.json"
+      - name: Verify hosted OAuth and adapter authentication
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: node scripts/deploy-progression-staging.mjs verify
+      - name: Clear staging secret file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/crashout-staging-secrets.json"
