@@ -3,6 +3,7 @@ import { Activity, Search, Shield, Users, Bell, RefreshCw, ShoppingBag } from 'l
 import { supabase } from './lib';
 import { EventAdmin } from './NetworkEvents';
 import NetworkAdmin from './NetworkAdmin';
+import { AchievementAdmin } from './ProgressPanel';
 import FeedModeration from './FeedModeration';
 import useListedGames from './useListedGames';
 
@@ -139,7 +140,7 @@ export default function AdminPanel({role}:{role:Role}) {
    <div className="shop-admin-list">{shopProducts.filter(p=>games.some(g=>g.game_key===p.game_key)).map(p=><article key={p.id}><div><b>{p.name}</b><span>{p.game_key.toUpperCase()} / {p.sku} / {p.price} {p.currency_code}</span></div><button className={p.active?'social-muted danger':'social-action'} disabled={busy} onClick={()=>toggleShopProduct(p)}>{p.active?'DEACTIVATE':'PUBLISH'}</button></article>)}</div>
   </div>}
   <FeedModeration/>
-  {(role==='admin'||role==='superadmin')&&<><EventAdmin/><NetworkAdmin/></>}
+  {(role==='admin'||role==='superadmin')&&<><EventAdmin/><NetworkAdmin/><AchievementAdmin/></>}
   {overview&&<><div className="admin-section"><div className="settings-title"><Activity/><div><b>RECENT AUDIT EVENTS</b><span>Latest 25 recorded administrative and identity events.</span></div></div>{overview.recent_audit.length?<div className="audit-list">{overview.recent_audit.map(a=><div key={a.id}><b>{a.action}</b><span>{a.target_type||'event'} / {a.target_id||'—'}</span><small>{new Date(a.created_at).toLocaleString()}</small></div>)}</div>:<div className="empty-state">NO AUDIT EVENTS RECORDED YET.</div>}</div></>}
  </section>;
 }

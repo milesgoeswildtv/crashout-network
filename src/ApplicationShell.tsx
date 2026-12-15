@@ -58,6 +58,8 @@ export default function ApplicationShell({
   const inbox = useVfxTarget<HTMLAnchorElement>('inbox');
   const avatar = equippedAvatar(economy) ?? profile?.avatar_url;
   const rep = data?.enabled ? data.rep : undefined;
+  const unclaimedObjectives = data?.missions?.filter(mission => mission.category !== 'street' && mission.status === 'completed').length
+    ?? data?.unclaimed;
   const [compact, setCompact] = usePreference('compact', false);
   const [closedGroups, setClosedGroups] = usePreference<Record<string, boolean>>('groups', {});
   const [mobile, setMobile] = useState(() => matchMedia(drawerQuery).matches);
@@ -201,13 +203,13 @@ export default function ApplicationShell({
                 <div id={'app-nav-' + group.id} role="group" aria-label={group.label} hidden={closed}>
                   {group.links.filter(item => (item.page !== 'admin' || staff) && (data?.enabled || !['missions','stash'].includes(item.page))).map(item => {
                     const label = labels[item.page] ?? item.label;
-                    const count = item.page === 'missions' ? data?.unclaimed : item.page === 'notifications' ? unreadCount : null;
+                    const count = item.page === 'missions' ? unclaimedObjectives : item.page === 'notifications' ? unreadCount : null;
                     const selected = (route.page === item.page || route.page === 'dashboard' && item.page === 'home')
                       && (item.page !== 'destinations' || !route.detail);
                     return <a key={item.page} className="app-nav-link" href={routes[item.page]} aria-current={selected ? 'page' : undefined}
                       aria-label={label} title={iconOnly ? label : undefined} data-arena-link={item.page === 'destinations' ? true : undefined}>
                       <item.icon size={19} aria-hidden="true" /><span className="app-nav-label">{label}</span>
-                      {!!count && <span className="app-nav-count" aria-label={item.page === 'missions' ? 'Unclaimed missions' : 'Unread notifications'}>{shortened(count)}</span>}
+                      {!!count && <span className="app-nav-count" aria-label={item.page === 'missions' ? 'Unclaimed objectives' : 'Unread notifications'}>{shortened(count)}</span>}
                     </a>;
                   })}
                   {group.id === 'games' && games.map(game => <a className="app-nav-link app-game-link" key={game.slug}

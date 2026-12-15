@@ -1,123 +1,282 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from '@playwright/test';
 
-test.use({ launchOptions: { executablePath: process.env.ASSET08_CHROMIUM } });
+const player = 'e2000000-0000-4000-8000-000000000001';
+const objective = 'e2000000-0000-4000-8000-000000000002';
+const banner = 'e2000000-0000-4000-8000-000000000003';
 
-test('uses the dossier, confirmation modal and stash on a phone', async ({ page }) => {
-  const url = process.env.VITE_SUPABASE_URL;
-  if (!url || new URL(url).hostname !== '127.0.0.1') throw new Error('Run this fixture with a local API URL.');
-  const player = 'e2000000-0000-4000-8000-000000000001';
-  const mission = 'e2000000-0000-4000-8000-000000000002';
-  const item = 'e2000000-0000-4000-8000-000000000003';
+async function fixture(page: Page, options: { emptyCatalog?: boolean } = {}) {
+  const api = process.env.VITE_SUPABASE_URL;
+  if (!api || new URL(api).hostname !== '127.0.0.1') throw new Error('The economy fixture requires a local API URL.');
   const now = new Date().toISOString();
-  const later = new Date(Date.parse(now) + 3600_000).toISOString();
-  const weeklyReset = new Date(Date.parse(now) + (6 * 24 + 6) * 3600_000).toISOString();
-  const starter = { level: 1, id: 'starter', name: 'Starter title', placeholder: false };
-  const future = { level: 5, id: 'future', name: 'NetwØrk banner', placeholder: true };
+  const expires = new Date(Date.parse(now) + 3_600_000).toISOString();
+  const weekly = new Date(Date.parse(now) + (6 * 24 + 6) * 3_600_000).toISOString();
+  const catalog = options.emptyCatalog ? [] : [
+    { id: banner, name: 'Signal Banner', category: 'banner', description: 'A NetwØrk banner.', rarity: 'common',
+      rarity_name: 'COMMON', color: '#a3c99b', price: 50, featured: true, created_at: now,
+      preview: '/art/network/headquarters.webp', asset: '/art/network/experience/exchange.svg',
+      placeholder: false, source: 'purchase', eligible: true, games: [], collection_name: 'Afterimage' },
+    { id: 'display-card-1', name: 'Low Light Table', category: 'table', description: 'A charcoal table surface.',
+      rarity: 'rare', rarity_name: 'RARE', color: '#aac7e9', price: 125, featured: true, created_at: now,
+      preview: '/art/network/poker-skins/default.webp', asset: '/art/network/poker-skins/default.webp',
+      placeholder: false, source: 'purchase', eligible: true, games: ['poker'], collection_name: 'Afterimage' },
+    { id: 'display-card-2', name: 'Terminal Frame', category: 'profile-border', description: 'A profile frame.',
+      rarity: 'epic', rarity_name: 'EPIC', color: '#e3baeb', price: 175, featured: false, created_at: now,
+      preview: '/art/network/experience/study.svg', asset: '/art/network/experience/study.svg',
+      placeholder: false, source: 'purchase', eligible: true, games: [], collection_name: 'Signal studies' },
+  ];
+  const games = [
+    { slug: 'poker', name: 'PØker', availability: 'available', game_key: 'poker' },
+    { slug: 'killer-among-us', name: 'Killeя Amøng Us', availability: 'coming_soon', game_key: null },
+    { slug: 'guest-list', name: 'Guest Łist', availability: 'available', game_key: 'guest-list' },
+    { slug: 'shyst', name: 'Shyst', availability: 'maintenance', game_key: 'shyst' },
+  ];
+  const milestones = [
+    { level: 1, id: 'starter', name: 'Starter title', placeholder: false, status: 'unlocked' },
+    { level: 5, id: 'future', name: 'NetwØrk banner', placeholder: false, status: 'locked', preview: '/art/network/experience/vault.svg' },
+    { level: 10, id: 'higher', name: 'Archive frame', placeholder: true, status: 'locked' },
+    { level: 20, id: 'later', name: 'Signature title', placeholder: true, status: 'locked' },
+  ];
   const ranks = [{ from: 1, to: 4, name: 'LURKER', color: '#A9B697', icon: 'shield' },
-    { from: 5, to: 9, name: 'REGULAR', color: '#A9B697', icon: 'shield' }];
+    { from: 5, to: 9, name: 'REGULAR', color: '#a9c6b9', icon: 'shield' },
+    { from: 10, to: 50, name: 'LOCKED IN', color: '#ceb994', icon: 'shield' }];
+  const baseline = { name: 'BAD COMPANY', description: 'Complete 2 eligible matches.', game: 'killer-among-us',
+    target: 2, count: 2, coin: 100, xp: 150, expires_at: expires, rewards: [] };
   let balance = 0;
   let claimed = false;
   let purchased = false;
   let equipped = false;
   let purchaseBody: Record<string, unknown> | undefined;
-  const product = {
-    id: item, name: 'Signal Banner', category: 'banner', description: 'A NetwØrk banner.',
-    rarity: 'common', rarity_name: 'CØMMØN', color: '#37B66A', price: 50,
-    featured: true, created_at: now, preview: null, asset: null, placeholder: false,
-    source: 'purchase', eligible: true, games: [],
-  };
-  await page.setViewportSize({ width: 320, height: 740 });
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.addInitScript(({ player, now, url }) => {
-    const expires = Math.floor(Date.now() / 1000) + 1800;
-    localStorage.setItem(`sb-${new URL(url).hostname.split('.')[0]}-auth-token`, JSON.stringify({
-      access_token: 'fixture-token', refresh_token: 'fixture-refresh', expires_at: expires,
+  let rejectPurchase = false;
+  await page.addInitScript(({ now, api, player }) => {
+    const expiry = Math.floor(Date.now() / 1000) + 1800;
+    localStorage.setItem(`sb-${new URL(api).hostname.split('.')[0]}-auth-token`, JSON.stringify({
+      access_token: 'fixture-token', refresh_token: 'fixture-refresh', expires_at: expiry,
       token_type: 'bearer', user: { id: player, aud: 'authenticated', created_at: now, user_metadata: {}, app_metadata: {} },
     }));
-  }, { player, now, url });
-  await page.route(url + '/**', async route => {
-    const request = route.request();
-    const path = new URL(request.url()).pathname;
-    const name = path.split('/').at(-1);
+  }, { now, api, player });
+  await page.route(api + '/**', async route => {
+    const req = route.request();
+    const name = new URL(req.url()).pathname.split('/').at(-1);
+    const respond = (json: unknown) => route.fulfill({ json, headers: { 'Access-Control-Allow-Origin': '*' } });
     if (name === 'network_claim_v1') {
-      expect(request.postDataJSON()).toEqual({ p_id: mission });
+      expect(req.postDataJSON()).toEqual({ p_id: objective });
       claimed = true; balance = 100;
+      return respond({ coin: 100, xp: 150 });
     }
     if (name === 'network_purchase_v1') {
-      purchaseBody = request.postDataJSON();
+      purchaseBody = req.postDataJSON();
+      if (rejectPurchase) {
+        rejectPurchase = false;
+        return route.fulfill({ status: 409, json: { code: 'P0001', message: 'Could not confirm your purchase. Please retry.' },
+          headers: { 'Access-Control-Allow-Origin': '*' } });
+      }
       purchased = true; balance = 50;
+      return respond({ item_id: banner });
     }
     if (name === 'network_equip_v1') {
-      expect(request.postDataJSON()).toEqual({ p_context: 'network', p_category: 'banner', p_item: item });
-      equipped = true;
+      const args = req.postDataJSON();
+      expect(args).toMatchObject({ p_context: 'network', p_category: 'banner' });
+      equipped = args.p_item === banner;
+      return respond(null);
     }
-    const payload = name === 'network_member_economy_v1' ? {
-      enabled: true, names: {}, balance, unclaimed: Number(!claimed),
-      rep: { xp: claimed ? 150 : 0, level: 1, next: 500, floor: 0, rank: { name: 'LURKER', color: '#A9B697' } },
-      daily_reset: later, weekly_reset: weeklyReset, server_now: now, reroll: true,
-      missions: [{ id: mission, name: 'BAD COMPANY', description: 'Complete 2 eligible matches.',
-        category: 'daily', game: 'killer-among-us', target: 2, count: 2, coin: 100, xp: 150,
-        expires_at: later, rewards: [], status: claimed ? 'claimed' : 'completed' }],
-      catalog: [product], stash: purchased ? [{ ...product, acquired_at: now, equipped: equipped ? ['network'] : [] }] : [],
-      history: [], milestones: [{ ...starter, status: 'unlocked' }, { ...future, status: 'locked' }],
-    } : name === 'network_economy_config_v1' ? {
-      enabled: true, names: {}, catalog: [], rep_catalog: { ranks, milestones: [starter, future] },
-    } : name === 'profiles' ? { id: player, player_id: 'TEST42', display_name: 'Fixture', username: 'fixture' }
-      : name === 'user_roles' ? { role: 'player' } : name === 'user' ? { id: player } : [];
-    await route.fulfill({ json: payload });
+    if (name === 'network_member_economy_v1') return respond({
+      enabled: true, names: { missions: 'THE RAP SHEET', market: 'THE BLACK MARKET', stash: 'THE STASH', street: 'STREET CRED' },
+      balance, unclaimed: Number(!claimed), daily_reset: expires, weekly_reset: weekly, server_now: now, reroll: true,
+      rep: { xp: claimed ? 350 : 200, level: 1, next: 500, floor: 0, rank: { name: 'LURKER', color: '#A9B697' } },
+      missions: [
+        { ...baseline, id: objective, category: 'daily', status: claimed ? 'claimed' : 'completed' },
+        { ...baseline, id: 'daily-2', name: 'AFTER HOURS', category: 'daily', count: 1, status: 'in progress' },
+        { ...baseline, id: 'weekly', name: 'LOCK IN', category: 'weekly', count: 0, expires_at: weekly, status: 'available' },
+        { ...baseline, id: 'legacy', name: 'FIRST OFFENSE', category: 'street', count: 1, expires_at: null, status: 'in progress' },
+      ],
+      catalog, stash: purchased ? [{ ...catalog[0], acquired_at: now, equipped: equipped ? ['network'] : [] }] : [],
+      history: purchased ? [{ id: 'ledger-1', delta: -50, reason: 'Signal Banner', source: 'purchase', created_at: now }] : [], milestones,
+    });
+    if (name === 'network_economy_config_v1') return respond({ enabled: true, names: {}, catalog, rep_catalog: { ranks, milestones } });
+    if (name === 'get_network_progress') return respond({
+      achievements: [
+        { id: 'achievement-1', scope: 'game', game_key: 'shyst', name: 'Night Shift', description: 'Finish a verified run.',
+          category: 'milestone', target_count: 1, progress_count: 1, awarded_at: now },
+        { id: 'achievement-2', scope: 'network', game_key: null, name: 'In Good Company', description: 'Make five connections.',
+          category: 'social', target_count: 5, progress_count: 2, awarded_at: null },
+      ],
+    });
+    if (name === 'network_destination_catalog_v1') return respond(games);
+    if (name === 'read_network_feed_v1') return respond({ items: [
+      { id: 'abcdef12-3456-4123-8123-abcdef123456', body: 'Anyone around for a late game?',
+        audience: 'network', created_at: now, author: { username: 'scene', name: 'Scene', avatar: null },
+        reaction_count: 3, reply_count: 1, reacted: false, mine: false },
+    ], has_more: false });
+    if (name === 'profiles') return respond({ id: player, player_id: 'TEST42', display_name: 'Riley Vale', username: 'riley' });
+    if (name === 'user_roles') return respond({ role: 'player' });
+    if (name === 'user') return respond({ id: player });
+    return respond([]);
   });
+  return { getPurchase: () => purchaseBody, rejectNext: () => { rejectPurchase = true; } };
+}
 
-  await page.goto('/#missions');
-  await expect(page.getByRole('heading', { name: 'THE RAP SHEET' })).toBeVisible();
-  await expect(page.getByLabel('Unclaimed rewards')).toHaveText('1 to claim');
-  await expect(page.getByRole('tab', { name: 'Daily', exact: true })).toHaveAttribute('aria-selected', 'true');
-  await page.getByRole('tab', { name: 'Daily', exact: true }).focus();
-  await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('tab', { name: 'Weekly', exact: true })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('.mission-summary')).toContainText(/6d [56]h/);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-  await page.keyboard.press('ArrowLeft');
-  await page.getByRole('button', { name: 'Filters' }).click();
-  await page.getByLabel('Status').selectOption('completed');
-  await expect(page.getByRole('progressbar', { name: 'Progress for BAD COMPANY' })).toHaveAttribute('value', '2');
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-  await page.getByRole('button', { name: 'Claim', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('Rewards claimed');
-  await expect(page.getByLabel('Unclaimed rewards')).toHaveCount(0);
-  await expect(page.getByRole('link', { name: '100 CØIN', exact: true })).toBeVisible();
-  const menu = page.getByRole('button', { name: 'Open navigation' });
-  const nav = page.getByRole('navigation', { name: 'Main navigation' });
-  await menu.click();
-  await nav.getByRole('link', { name: 'Progression', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'REP Progression' })).toBeVisible();
-  await expect(page.getByText('150 lifetime XP')).toBeVisible();
-  await expect(page.locator('.rep-tiers [aria-current="true"]')).toContainText('LURKER');
-  await expect(page.getByText('Starter title')).toBeVisible();
-  await expect(page.getByText('Artwork pending')).toBeVisible();
-  await menu.click();
-  await nav.getByRole('link', { name: 'THE BLACK MARKET', exact: true }).click();
-  await page.getByRole('button', { name: 'Preview Signal Banner' }).click();
-  await expect(page.getByRole('dialog')).toBeVisible();
-  await page.getByRole('button', { name: 'Confirm purchase · 50 CØIN' }).click();
-  expect(purchaseBody).toMatchObject({ p_product: item, p_quote: 50, p_request: expect.any(String) });
-  await expect(page.getByRole('status').filter({ hasText: 'Signal Banner added' })).toBeVisible();
-  await page.goto('/#stash');
-  await page.getByRole('button', { name: 'Preview Signal Banner' }).click();
-  await page.getByRole('button', { name: 'Equip', exact: true }).click();
-  await expect(page.getByText(/Equipped · Purchased/)).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'THE STASH' })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-});
+async function capture(page: Page, info: TestInfo, name: string, width: number, fullPage = false) {
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  await page.evaluate(async () => { await document.fonts.ready; });
+  await page.screenshot({ path: info.outputPath(name + '.png'), fullPage, animations: 'disabled' });
+}
 
-test('keeps the existing shop available before economy migrations are installed', async ({ page }) => {
-  const url = process.env.VITE_SUPABASE_URL;
-  if (!url || new URL(url).hostname !== '127.0.0.1') throw new Error('Run this fixture with a local API URL.');
-  const missingSchema = page.waitForResponse(response => response.url().endsWith('/rpc/network_economy_config_v1'));
-  await page.route(url + '/rest/v1/rpc/network_economy_config_v1', route =>
+for (const width of [390, 1440]) {
+  test(`connects Objectives, REP, Exchange, Vault and Legacy at ${width}px`, async ({ page }, info) => {
+    test.setTimeout(100_000);
+    page.setDefaultTimeout(10_000);
+    const api = await fixture(page);
+    const errors: string[] = [];
+    page.on('pageerror', err => errors.push(err.message));
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 980 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/#missions');
+    await expect(page).toHaveURL(/\/objectives$/);
+    await expect(page.getByRole('heading', { name: 'OBJECTIVES', exact: true })).toBeVisible();
+    await expect(page.getByLabel('Unclaimed rewards')).toContainText('1 to claim');
+    await page.getByRole('tab', { name: 'Daily', exact: true }).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByRole('tab', { name: 'Weekly', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('.objective-summary')).toContainText(/6d [56]h/);
+    await page.keyboard.press('ArrowLeft');
+    await capture(page, info, '01-objectives-claimable', width, true);
+    await page.getByRole('button', { name: 'Filters' }).click();
+    await page.getByLabel('Status').selectOption('completed');
+    await expect(page.getByRole('progressbar', { name: 'Progress for BAD COMPANY' })).toHaveAttribute('value', '2');
+    await page.getByRole('button', { name: 'Claim', exact: true }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Rewards claimed' })).toContainText('+150 XP');
+    await expect(page.getByLabel('Unclaimed rewards')).toHaveCount(0);
+    await expect(page.getByRole('banner').getByRole('link', { name: '100 CØIN', exact: true })).toBeVisible();
+    await capture(page, info, '02-objectives-reward-feedback', width);
+
+    const nav = page.getByRole('navigation', { name: 'Main navigation' });
+    const menu = page.getByRole('button', { name: 'Open navigation' });
+    if (width === 390) await menu.click();
+    await expect(nav.getByRole('button', { name: 'MY NETWØRK' })).toBeVisible();
+    await capture(page, info, '03-sidebar', width);
+    await nav.getByRole('link', { name: 'REP', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'REP', exact: true })).toBeVisible();
+    await expect(page.getByText('350 lifetime XP')).toBeVisible();
+    await expect(page.locator('.rep-tiers [aria-current="true"]')).toContainText('LURKER');
+    await capture(page, info, '04-rep-reward-track', width, true);
+    await page.getByRole('button', { name: 'Preview NetwØrk banner', exact: true }).click();
+    await expect(page.getByRole('dialog')).toContainText('Locked');
+    await capture(page, info, '05-rep-milestone-detail', width);
+    await page.keyboard.press('Escape');
+
+    if (width === 390) await menu.click();
+    await nav.getByRole('link', { name: 'THE EXCHANGE', exact: true }).click();
+    await expect(page.getByRole('heading', { name: /THE\s*EXCHANGE/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Shop by game' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'New releases' })).toBeVisible();
+    await capture(page, info, '06-exchange', width, true);
+    await page.getByRole('main').getByRole('link', { name: 'PØker', exact: true }).click();
+    await expect(page).toHaveURL(/\/exchange\/poker$/);
+    await expect(page.getByRole('heading', { name: 'Permanent host access' })).toBeVisible();
+    await capture(page, info, '07-game-store', width, true);
+    await page.getByRole('button', { name: 'Preview Low Light Table', exact: true }).click();
+    await expect(page.getByRole('dialog')).toContainText('Insufficient CØIN');
+    await capture(page, info, '08-game-item-insufficient-balance', width);
+    await page.keyboard.press('Escape');
+
+    await page.goto('/black-market');
+    await expect(page).toHaveURL(/\/exchange$/);
+    await page.getByRole('searchbox', { name: 'Search cosmetics' }).fill('signal banner');
+    await expect(page.getByRole('button', { name: 'Preview Low Light Table' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Preview Signal Banner', exact: true }).click();
+    await capture(page, info, '09-product-detail', width);
+    await page.getByRole('button', { name: 'On profile' }).click();
+    await expect(page.getByRole('dialog').getByText('Riley Vale')).toBeVisible();
+    await page.getByRole('button', { name: 'Buy · 50 CØIN', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Confirm purchase' })).toBeVisible();
+    await capture(page, info, '10-purchase-confirmation', width);
+    if (width === 390) {
+      api.rejectNext();
+      await page.getByRole('button', { name: 'Confirm purchase · 50 CØIN' }).click();
+      await expect(page.getByRole('alert')).toContainText('Could not confirm your purchase');
+      const first = api.getPurchase();
+      expect(first?.p_request).toEqual(expect.any(String));
+      await capture(page, info, '10b-purchase-error-and-retry', width);
+      await page.getByRole('button', { name: 'Confirm purchase · 50 CØIN' }).click();
+      expect(api.getPurchase()?.p_request).toBe(first?.p_request);
+    } else {
+      await page.getByRole('button', { name: 'Confirm purchase · 50 CØIN' }).click();
+    }
+    expect(api.getPurchase()).toMatchObject({ p_product: banner, p_quote: 50, p_request: expect.any(String) });
+    await expect(page.getByRole('status').filter({ hasText: 'Signal Banner added' })).toBeVisible();
+    await page.goto('/stash');
+    await expect(page).toHaveURL(/\/vault$/);
+    await expect(page.getByRole('heading', { name: 'THE VAULT' })).toBeVisible();
+    await capture(page, info, '11-vault', width, true);
+    await page.getByRole('link', { name: 'Customize profile', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Customize profile' })).toBeVisible();
+    await page.getByRole('button', { name: 'Preview Signal Banner' }).click();
+    await capture(page, info, '12-profile-preview', width);
+    await page.getByRole('button', { name: 'Equip', exact: true }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Signal Banner equipped' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Preview Signal Banner' })).toContainText('Equipped');
+    await capture(page, info, '12b-profile-equipped', width);
+    await page.getByRole('button', { name: 'Preview Signal Banner' }).click();
+    await expect(page.getByRole('button', { name: 'Unequip', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Unequip', exact: true }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Signal Banner unequipped' })).toBeVisible();
+    await page.goto('/settings/account/wallet');
+    await expect(page.getByRole('heading', { name: 'CØIN Wallet' })).toBeVisible();
+    await expect(page.getByText('Signal Banner')).toBeVisible();
+    await page.goto('/street-cred');
+    await expect(page).toHaveURL(/\/legacy$/);
+    await expect(page.getByRole('heading', { name: 'LEGACY' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Night Shift' })).toBeVisible();
+    await capture(page, info, '13-legacy', width, true);
+    await page.getByRole('button', { name: 'Locked', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Night Shift' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'In Good Company' })).toBeVisible();
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: 'The Hangout', exact: true })).toBeVisible();
+    await expect(page.getByRole('main').getByText('Anyone around for a late game?')).toBeVisible();
+    const shortcut = page.getByRole('complementary', { name: 'Current objectives' });
+    await expect(shortcut).toBeInViewport();
+    await expect(shortcut.getByRole('link', { name: 'Objectives' })).toHaveAttribute('href', '/objectives');
+    await capture(page, info, '14-hangout', width, true);
+    await expect(page.getByRole('main')).toHaveCount(1);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('keeps destination commerce available when the central catalog is unavailable', async ({ page }) => {
+  const api = process.env.VITE_SUPABASE_URL;
+  if (!api || new URL(api).hostname !== '127.0.0.1') throw new Error('The economy fixture requires a local API URL.');
+  await page.route(api + '/rest/v1/rpc/network_economy_config_v1', route =>
     route.fulfill({ status: 404, json: { code: 'PGRST202', message: 'Function is not in the schema cache' } }));
   await page.goto('/#shop/poker');
-  expect((await missingSchema).status()).toBe(404);
+  await expect(page).toHaveURL(/\/exchange\/poker$/);
   await expect(page.getByRole('heading', { name: 'Permanent host access' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'THE BLACK MARKET' })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'THE RAP SHEET' })).toHaveCount(0);
+  await expect(page.getByText('NetwØrk cosmetics are currently unavailable.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'OBJECTIVES', exact: true })).toHaveCount(0);
+});
+
+
+test('keeps the redesigned pages contained at 320px and at tablet width', async ({ page }, info) => {
+  test.setTimeout(75_000);
+  await fixture(page, { emptyCatalog: true });
+  for (const width of [320, 768]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const [route, heading] of [
+      ['/exchange', 'THE EXCHANGE'], ['/vault', 'THE VAULT'], ['/rep', 'REP'],
+      ['/objectives', 'OBJECTIVES'], ['/legacy', 'LEGACY'],
+    ]) {
+      await page.goto(route);
+      await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      if (route === '/vault') await expect(page.getByText('No cosmetics in this view yet.')).toBeVisible();
+      if (route === '/exchange') {
+        await expect(page.getByRole('heading', { name: 'Shop by game' })).toBeVisible();
+        await expect(page.getByRole('link', { name: /PØker table designs/i })).toHaveAttribute('href', '/exchange/poker');
+        const tabs = page.getByRole('navigation', { name: 'Exchange departments' });
+        expect(await tabs.evaluate(element => element.scrollWidth)).toBe(await tabs.evaluate(element => element.clientWidth));
+        await expect(page.getByText('No NetwØrk cosmetics are on sale right now.')).toBeVisible();
+        await capture(page, info, 'exchange-' + width, width);
+      }
+    }
+  }
 });

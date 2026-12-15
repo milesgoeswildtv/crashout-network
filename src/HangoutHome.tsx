@@ -118,7 +118,7 @@ export default function HangoutHome({ news, onRegister }: { news: Announcement[]
     const stat = royalty.stat;
     highlights.push({ id: 'achievement', label: 'Leaderboard', render: () => <>
       <h3>{stat.player_name}</h3><p>{stat.game_name} · {stat.achievement} · {stat.progress.toLocaleString()}</p>
-      <a className="hub-link" href="/progression">View progression</a>
+      <a className="hub-link" href="/rep">View REP</a>
     </> });
   }
 

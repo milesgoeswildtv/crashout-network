@@ -189,7 +189,7 @@ export default function NetworkHub({ directory, destinationSlug, directoryIntro,
           {directoryIntro}
           {destinationSlug && destinations && !selected ? <p className="hub-empty">That game is unavailable in the destination registry.</p>
             : games(destinationSlug && selected ? [selected] : shown, false)}
-          {selected && <p><a className="hub-link" href={'/black-market/' + encodeURIComponent(selected.slug)}>Browse game cosmetics</a></p>}
+          {selected && <p><a className="hub-link" href={'/exchange/' + encodeURIComponent(selected.slug)}>Browse game cosmetics</a></p>}
         </section>
       ) : (
         <div className="hub-home">
@@ -240,7 +240,7 @@ export default function NetworkHub({ directory, destinationSlug, directoryIntro,
                     </li>;
                   })}</ul> : <p>Games you open from the hub will appear here.</p>}
                 </>}
-                <a className="hub-link" href="/progression">Player progression</a>
+                <a className="hub-link" href="/rep">REP</a>
               </section>
             </>}
             <section className="hub-module">
