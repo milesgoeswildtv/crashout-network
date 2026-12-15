@@ -145,6 +145,7 @@ for (const width of [390, 1440]) {
     await expect(page.getByRole('progressbar', { name: 'Progress for BAD COMPANY' })).toHaveAttribute('value', '2');
     await page.getByRole('button', { name: 'Claim', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Rewards claimed' })).toContainText('+150 XP');
+    await expect(page.getByRole('status').filter({ hasText: 'Rewards claimed' })).toContainText('You actually did something.');
     await expect(page.getByLabel('Unclaimed rewards')).toHaveCount(0);
     await expect(page.getByRole('banner').getByRole('link', { name: '100 CØIN', exact: true })).toBeVisible();
     await capture(page, info, '02-objectives-reward-feedback', width);
@@ -203,7 +204,7 @@ for (const width of [390, 1440]) {
       await page.getByRole('button', { name: 'Confirm purchase · 50 CØIN' }).click();
     }
     expect(api.getPurchase()).toMatchObject({ p_product: banner, p_quote: 50, p_request: expect.any(String) });
-    await expect(page.getByRole('status').filter({ hasText: 'Signal Banner added' })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Signal Banner added' })).toContainText('Questionable financial decisions look good on you.');
     await page.goto('/stash');
     await expect(page).toHaveURL(/\/vault$/);
     await expect(page.getByRole('heading', { name: 'THE VAULT' })).toBeVisible();

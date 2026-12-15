@@ -112,3 +112,5 @@ export type CommunityCue =
   | 'member-online' | 'member-offline' | 'member-idle' | 'private-message' | 'typing'
   | 'notification' | 'community-activity' | 'occupancy' | 'challenge-incoming' | 'challenge-accepted'
   | 'match-start' | 'match-end' | 'community-milestone';
+
+export type MotionTier = 'identity' | 'content' | 'utility';

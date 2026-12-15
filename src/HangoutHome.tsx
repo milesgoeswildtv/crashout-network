@@ -5,6 +5,7 @@ import { eventKinds, eventTime, feedRequest, feedThread, useHangout, type Royalt
 import type { Announcement } from './NetworkHub';
 import NetworkClip from './NetworkClip';
 import { useMotion } from './motion/Motion';
+import { LifeAtmosphere } from './motion/Life';
 
 type Slide = { id: string; label: string; render: (onPlayback: (playing: boolean) => void) => ReactNode };
 
@@ -41,17 +42,17 @@ function Showcase({ id, title, slides, empty, editorial }: {
     setIndex((activeIndex + direction + slides.length) % slides.length);
   }
 
-  return <section className={'hangout-showcase ' + (editorial ? 'showcase-events' : 'showcase-royalty')}
+  return <section className={'hangout-showcase ' + (editorial ? 'showcase-events life-surface' : 'showcase-royalty')}
     aria-labelledby={id} onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
     onFocus={() => setFocused(true)} onBlur={event => {
       if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
     }}>
-    {editorial && <img className="showcase-art" src={headquartersArt} alt="" fetchPriority="high" width="1600" height="900" />}
+    {editorial && <><img className="showcase-art" src={headquartersArt} alt="" fetchPriority="high" width="1600" height="900" /><LifeAtmosphere feature /></>}
     <header className="hangout-section-heading">
       <h2 id={id}>{title}</h2>
       {editorial ? <CalendarDays size={20} aria-hidden="true" /> : <Trophy size={20} aria-hidden="true" />}
     </header>
-    <div className="showcase-content" key={slide?.id ?? 'empty'}>
+    <div className="showcase-content life-slide" key={slide?.id ?? 'empty'}>
       {slide ? <><p className="hangout-label">{slide.label}</p>{slide.render(setPlaying)}</> : empty}
     </div>
     {slides.length > 1 && <div className="showcase-controls" aria-label={title + ' slideshow controls'}>

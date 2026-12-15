@@ -1,3 +1,4 @@
+import { LifeAtmosphere } from './motion/Life';
 import { useState } from 'react';
 
 type Identity = { display_name: string; username: string; avatar_url: string | null };
@@ -18,7 +19,7 @@ export default function ProfilePresentation({ profile, slots, rep }: {
   const frame = slots['avatar-frame']?.asset;
   const avatar = slots.avatar?.asset ?? profile?.avatar_url;
   return <div className="profile-stage">
-    <div className="profile-stage-banner">{banner && <CosmeticLayer key={banner} source={banner} />}</div>
+    <div className="profile-stage-banner life-surface">{banner && <CosmeticLayer key={banner} source={banner} />}{theme && <LifeAtmosphere />}</div>
     <div className="profile-stage-body">
       {theme && <CosmeticLayer key={'theme-' + theme} className="profile-stage-theme" source={theme} />}
       {border && <CosmeticLayer key={'border-' + border} className="profile-stage-border" source={border} />}

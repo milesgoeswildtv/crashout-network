@@ -1,3 +1,5 @@
+import { LifeAtmosphere } from './motion/Life';
+import { useBrandCopy } from './brandLanguage';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { ArrowUpRight, Check, Clock3, Gamepad2, LockKeyhole, RotateCcw, SlidersHorizontal, Target, Zap } from 'lucide-react';
 import { format, economyRequest, styleColor, title, type EconomyState, type Mission } from './NetworkEconomy';
@@ -21,7 +23,7 @@ export function Countdown({ expiry, serverNow }: { expiry: string; serverNow?: s
   const days = Math.floor(minutes / 1440);
   const hours = Math.floor(minutes / 60) % 24;
   const label = days ? `${days}d ${hours}h` : hours ? `${hours}h ${minutes % 60}m` : minutes ? `${minutes}m` : '<1m';
-  return <time dateTime={expiry} title={new Date(expiry).toLocaleString()}>{label}</time>;
+  return <time data-ending-soon={minutes < 60 || undefined} dateTime={expiry} title={new Date(expiry).toLocaleString()}>{label}</time>;
 }
 
 const historyStatuses = ['claimed', 'expired', 'replaced'];
@@ -50,7 +52,8 @@ export default function Objectives({ state, signedIn, onSignIn }: ObjectiveProps
   const [game, setGame] = useState('all');
   const { data, names } = state;
   const { games } = useDestinationCatalog();
-  const { notice, error, busy, act } = useObjectiveActions(state);
+  const { notice, claimed, error, busy, act } = useObjectiveActions(state);
+  const completion = useBrandCopy('objective');
   const inRotation = missions.filter(mission => mission.category === active);
   const dates = active === 'daily' ? data?.daily_reset : active === 'weekly' ? data?.weekly_reset : undefined;
   const boundary = Date.parse(dates ?? '');
@@ -84,7 +87,7 @@ export default function Objectives({ state, signedIn, onSignIn }: ObjectiveProps
     game={games.find(row => row.slug === mission.game)} disabled={!!busy} act={act} />;
 
   return <section className="experience objectives-page">
-    <header className="experience-hero objectives-hero">
+    <header className="experience-hero objectives-hero"><LifeAtmosphere />
       <img className="experience-hero-art" src={experienceArt.community} alt="" />
       <div className="experience-hero-copy"><h1>{names.missions}</h1>
         {signedIn && categories.length > 0 && <div className="objective-summary">
@@ -118,7 +121,7 @@ export default function Objectives({ state, signedIn, onSignIn }: ObjectiveProps
             {['available', 'in progress', 'completed', 'claimed', 'expired', 'replaced', 'locked'].map(item => <option key={item} value={item}>{title(item)}</option>)}
           </select></label>
         </div>
-        {notice && <div className="experience-notice" role="status"><Check size={20} /> {notice}</div>}
+        {notice && <div className="experience-notice life-feedback" role="status"><Check size={20} /> <span>{notice}{claimed && <small className="life-quip">{completion}</small>}</span></div>}
         {error && <p className="experience-error" role="alert">{error}</p>}
         <div role="tabpanel" id="objective-results" aria-labelledby={'objective-tab-' + active}>
           <div className="objective-grid">{primary.map(card)}</div>
@@ -133,6 +136,7 @@ export default function Objectives({ state, signedIn, onSignIn }: ObjectiveProps
 export function useObjectiveActions(state: EconomyState) {
   const [busy, setBusy] = useState('');
   const [notice, setNotice] = useState('');
+  const [claimed, setClaimed] = useState(false);
   const [error, setError] = useState('');
   const pending = useRef(false);
   async function act(mission: Mission, operation: 'claim' | 'reroll') {
@@ -148,6 +152,7 @@ export function useObjectiveActions(state: EconomyState) {
         reward?.coin ? '+' + format(reward.coin) + ' ' + state.names.coin : '',
         reward?.xp ? '+' + format(reward.xp) + ' ' + state.names.xp : '',
       ].filter(Boolean).join(' · ');
+      setClaimed(operation === 'claim');
       setNotice(operation === 'claim' ? 'Rewards claimed' + (earned ? ' · ' + earned : '.') : 'Daily objective replaced.');
       state.reload();
     } catch (cause) {
@@ -157,7 +162,7 @@ export function useObjectiveActions(state: EconomyState) {
       setBusy('');
     }
   }
-  return { busy, notice, error, act };
+  return { busy, notice, claimed, error, act };
 }
 
 export function ObjectiveCard({ state, mission, game, disabled, act }: {

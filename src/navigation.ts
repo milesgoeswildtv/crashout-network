@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 
 export const routes = {
   home: '/',
+  entry: '/enter',
   players: '/people',
   feed: '/feed',
   messages: '/messages',

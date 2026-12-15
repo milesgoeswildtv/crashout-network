@@ -1,4 +1,4 @@
-import { atmosphere, defaults, effectRules, localAtmosphere, profiles, type CommunityCue, type Control, type Effect, type MotionSettings } from './config';
+import { atmosphere, defaults, effectRules, localAtmosphere, profiles, type CommunityCue, type Control, type Effect, type MotionSettings, type MotionTier } from './config';
 import { sequence } from './cinematics';
 import { assetSlots, playAsset, type PlaybackReason } from './playback';
 
@@ -24,6 +24,7 @@ export class MotionEngine {
   private constrained = false;
   private route = '';
   private zone = 'network';
+  private tier: MotionTier = 'identity';
   private arenaWaiting = false;
   private atmosphereKey: keyof typeof atmosphere = 'daylight';
   private jobs = new Map<string, Job>();
@@ -209,6 +210,7 @@ export class MotionEngine {
     root.dataset.vfxProfile = this.settings.profile;
     root.dataset.vfxState = this.running ? 'running' : 'static';
     root.dataset.vfxZone = this.zone;
+    root.dataset.lifeTier = this.tier;
     root.dataset.vfxAtmosphere = this.atmosphereKey;
     root.dataset.vfxQuality = this.constrained ? 'constrained' : 'normal';
     root.dataset.vfxInterface = String(this.enabled('interface'));
@@ -250,6 +252,11 @@ export class MotionEngine {
   private first(role: string, where?: HTMLElement) {
     return [...(this.targets.get(role) ?? [])]
       .find(node => this.visible.get(node) && node.isConnected && (!where || where.contains(node)));
+  }
+
+  private scene() {
+    const dialog = this.root?.querySelector<HTMLElement>('dialog[open]');
+    return dialog ? this.first('scene', dialog) : this.first('scene');
   }
 
   private stopOn(target: HTMLElement) {
@@ -307,12 +314,13 @@ export class MotionEngine {
     this.play('ignition');
   }
 
-  setRoute(key: string, zone: 'network' | 'arena') {
+  setRoute(key: string, zone: 'network' | 'arena', tier: MotionTier) {
     if (this.route === key) return;
     const previous = this.zone;
     const first = !this.route;
     this.route = key;
     this.zone = zone;
+    this.tier = tier;
     this.arenaWaiting = zone === 'arena' && previous !== 'arena' && !first;
     if (!first) {
       for (const [animation, item] of this.animations) {
@@ -382,7 +390,7 @@ export class MotionEngine {
     const live = [...this.animations.values()];
     const ambientGroups = new Set(live.filter(item => item.ambient).map(item => item.group));
     const budget = this.constrained ? 1 : profile.ambientBudget;
-    if (ambient && (ambientGroups.size >= budget || live.some(item => item.group === 'sequence'))) return;
+    if (ambient && ((this.tier === 'utility' && !this.scene()) || ambientGroups.size >= budget || live.some(item => item.group === 'sequence'))) return;
     if (!ambient && control !== 'cinematics' && new Set(live.filter(item => !item.ambient).map(item => item.group)).size >= 3) return;
     const duration = Math.max(240, override?.duration ?? defaultDuration);
     const strength = profile.strength * (this.zone === 'arena' ? 1 : .83) * (this.constrained ? .8 : 1);
@@ -412,6 +420,7 @@ export class MotionEngine {
     const fixture = this.first('fixture');
     const field = this.first('field');
     const arena = this.first('arena');
+    const scene = this.scene();
     const use = (owner: HTMLElement | undefined, role: string, frames: Keyframe[], span = duration, delay = 0) => {
       const node = owner?.querySelector<HTMLElement>(`[data-vfx-part="${role}"]`);
       if (owner && node) this.animate(node, owner, frames, span, run, delay);
@@ -440,7 +449,8 @@ export class MotionEngine {
         dim(fixture, 'tube-halo', amount);
       } else if (this.enabled('flicker') && this.settings.switches['word-e'] !== false) dim(wordmark, 'word-e', amount);
     } else if (effect === 'led') {
-      dim(wordmark, 'led', .66);
+      if (scene?.dataset.lifeFeature === 'true') dim(scene, 'scene-led', .39);
+      else dim(wordmark, 'led', .50);
     } else if (effect === 'ignition' && wordmark && this.enabled('flicker')) {
       const light = (owner: HTMLElement | undefined, role: string, delay: number) => {
         const node = owner?.querySelector<HTMLElement>(`[data-vfx-part="${role}"]`);
@@ -463,15 +473,23 @@ export class MotionEngine {
       }
       light(fixture, 'tube', 160);
       light(fixture, 'tube-halo', 160);
+    } else if (effect === 'drift' && scene) {
+      use(scene, 'scene-light', [
+        { transform: 'translate3d(0,0,0)', opacity: .55 },
+        { transform: 'translate3d(-13px,6px,0)', opacity: .55 + .25 * strength },
+        { transform: 'translate3d(0,0,0)', opacity: .55 },
+      ]);
     } else if (effect === 'drift' && field) {
       const travel = Math.round(9 + strength * 9);
       const direction = this.random() > .5 ? 1 : -1;
       use(field, 'violet', [{ transform: 'translate3d(0,0,0)' }, { transform: `translate3d(${direction * travel}px, -9px,0)` }, { transform: 'translate3d(0,0,0)' }]);
       use(field, 'green', [{ transform: 'translate3d(0,0,0)' }, { transform: `translate3d(${-direction * travel}px, 7px,0)` }, { transform: 'translate3d(0,0,0)' }]);
-    } else if (effect === 'dust' && field) {
+    } else if (effect === 'dust' && (scene?.dataset.lifeFeature === 'true' || field)) {
+      const owner = scene?.dataset.lifeFeature === 'true' ? scene : field;
+      if (!owner) return;
       const count = this.constrained ? 1 : Math.min(profiles[this.settings.profile].particles, matchMedia('(pointer: coarse)').matches ? 2 : 5);
-      [...field.querySelectorAll<HTMLElement>('[data-vfx-part="dust"]')].slice(0, count).forEach((node, index) => {
-        this.animate(node, field, [
+      [...owner.querySelectorAll<HTMLElement>('[data-vfx-part="dust"]')].slice(0, count).forEach((node, index) => {
+        this.animate(node, owner, [
           { opacity: 0, transform: 'translate3d(0,8px,0)' },
           { opacity: .28 * strength, offset: .38 }, { opacity: .16 * strength, offset: .7 },
           { opacity: 0, transform: `translate3d(${-21 + index * 12}px,-24px,0)` },
@@ -486,10 +504,11 @@ export class MotionEngine {
           { opacity: 0, transform: `translate3d(${8 + index * 8}px,${-11 + index * 12}px,0) scale(.55)` },
         ], duration - index * 78, run, index * 60);
       });
-    } else if (effect === 'drip' && wordmark) {
-      const drops = wordmark.querySelectorAll<HTMLElement>('[data-vfx-part="drop"]');
-      const node = drops[Math.floor(this.random() * drops.length)];
-      if (node) this.animate(node, wordmark, [
+    } else if (effect === 'drip' && (wordmark || scene)) {
+      const owner = scene?.querySelector('[data-vfx-part="drop"]') ? scene : wordmark;
+      const drops = owner?.querySelectorAll<HTMLElement>('[data-vfx-part="drop"]');
+      const node = drops?.length ? drops[Math.floor(this.random() * drops.length)] : undefined;
+      if (node && owner) this.animate(node, owner, [
         { opacity: 0, transform: 'translate3d(0,0,0) scale(.58,.82)' },
         { opacity: .72 * strength, transform: 'translate3d(0,0,0) scale(.69,1.23)', offset: .35 },
         { opacity: .73 * strength, transform: 'translate3d(0,2px,0) scale(.77,1.3)', offset: .55 },

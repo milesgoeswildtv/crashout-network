@@ -1,3 +1,4 @@
+import { LifeAtmosphere } from './motion/Life';
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowUpRight, Award, Check, LockKeyhole, Trophy } from 'lucide-react';
 import { economyRequest, format, title, type EconomyState, type Mission } from './NetworkEconomy';
@@ -54,7 +55,7 @@ export default function LegacyExperience({ state, userId, onSignIn }: {
   const name = (key: string) => games.find(game => game.slug === key || game.game_key === key)?.name ?? title(key);
 
   return <section className="experience legacy-page">
-    <header className="experience-hero legacy-hero">
+    <header className="experience-hero legacy-hero"><LifeAtmosphere />
       <img src={experienceArt.legacy} className="experience-hero-art" alt="" />
       <div className="experience-hero-copy"><h1>{state.names.street}</h1>
         {userId && <p>{earned.length} of {collection.length} accomplishments unlocked</p>}
@@ -74,7 +75,7 @@ export default function LegacyExperience({ state, userId, onSignIn }: {
         </select></label>
       </div>
       {(error || stored?.error || state.error) && <p role="alert" className="experience-error">{error ?? stored?.error ?? state.error} <button type="button" onClick={() => { retry(); state.reload(); }}>Retry</button></p>}
-      {notice && <p role="status" className="experience-notice"><Check size={18} /> {notice}</p>}
+      {notice && <p role="status" className="experience-notice life-feedback"><Check size={18} /> {notice}</p>}
       <div className="legacy-grid">{filtered.map(award => <article key={award.id} className="legacy-medal" data-earned={award.earned}>
         <div className="legacy-art">{award.earned ? <RepEmblem level={award.target} /> : <Award aria-hidden="true" size={40} />}
           <small>{award.game ? name(award.game) : 'NetwØrk'}</small>
