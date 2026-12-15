@@ -15,7 +15,8 @@ test('the Network Shop deep link shows the one-time USD PØker Host pass', async
 test('the PØker section lists six skins without offering purchases or wallet spending', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/#shop/poker');
-  await expect(page.getByRole('combobox', { name: 'DESTINATION' }).locator('option:checked')).toHaveText('PØker');
+  await expect(page).toHaveURL(/\/exchange\/poker$/);
+  await expect(page.getByRole('heading', { name: /^P[Øo]ke[rя]$/i })).toBeVisible();
   const catalog = page.getByRole('region', { name: 'PØker skins' });
   await expect(catalog.getByRole('heading', { level: 3 })).toHaveText([
     'Default', 'Neon', 'Satanic', 'Baddie', 'Royalty', 'Junkie',

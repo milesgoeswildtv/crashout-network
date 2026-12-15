@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1020 490">
+ <defs>
+  <linearGradient id="room" x2="1" y2="1"><stop stop-color="#232925"/><stop offset="1" stop-color="#101713"/></linearGradient>
+  <linearGradient id="metal" x2="1" y2="1"><stop stop-color="#e0cfa4"/><stop offset=".28" stop-color="#737c66"/><stop offset=".54" stop-color="#bcb49a"/><stop offset="1" stop-color="#374435"/></linearGradient>
+  <linearGradient id="case" x2="1" y2="1"><stop stop-color="#4b5548"/><stop offset="1" stop-color="#212a23"/></linearGradient>
+  <pattern id="lines" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(36)"><path d="M0 0v14" stroke="#afc29e" stroke-opacity=".18"/></pattern>
+  <radialGradient id="lamp"><stop stop-color="#d0c39a" stop-opacity=".35"/><stop offset="1" stop-color="#bdaf7f" stop-opacity="0"/></radialGradient>
+ </defs>
+ <path fill="url(#room)" d="M0 0h1020v490H0z"/><ellipse cx="773" cy="198" rx="347" ry="231" fill="url(#lamp)"/>
+ <path d="M400 460 627 48h340l53 322v120zm30 0L647 71h301l52 290-88 99z" fill="url(#case)" fill-rule="evenodd" stroke="#859273" stroke-opacity=".6" stroke-width="1.4"/>
+ <path d="m448 442 210-357h277l52 271-81 86z" fill="#131e17"/>
+ <path d="m448 442 210-357h277l52 271-81 86z" fill="url(#lines)"/>
+ <path d="M510 419h381m-345-69h374m-320-94h343m-292-81h280" stroke="#96a487" fill="none" opacity=".4"/>
+ <g transform="translate(755 253) rotate(-13)">
+  <path d="M-103-112H104l46 43v141l-47 41h-206l-48-41V-69z" fill="#101813" stroke="#4b5a48" stroke-width="10" transform="translate(17 14)"/>
+  <path d="M-103-112H104l46 43v141l-47 41h-206l-48-41V-69z" fill="url(#metal)" stroke="#bdc3a1" stroke-width="2"/>
+  <path d="M-92-91h183l38 33V59l-38 33H-93l-38-33V-58z" fill="#374839" stroke="#b1b599" stroke-width="2"/>
+  <path d="M-92-91h183l38 33V59l-38 33H-93l-38-33V-58z" fill="url(#lines)"/>
+  <circle r="57" fill="none" stroke="#c8d6a6" stroke-width="1.4" stroke-dasharray="2 5"/>
+  <path d="M-22-34H21L38-18v37L21 34h-43L-39 19v-37zm8 12-11 10v24l11 11h27l12-11v-24L13-22z" fill="#d2dfb0" fill-rule="evenodd"/>
+  <path d="m-34 34 64-73 6 5-64 73z" fill="#d2dfb0"/>
+  <path d="M-110 71h37m147 0h38m-219-143h34m146 0h38" stroke="#d5d4af" opacity=".58"/>
+ </g>
+ <path d="M525 151v36m-18-18h36m411 225v26m-13-13h26" stroke="#d6d5ab" opacity=".55"/>
+</svg>

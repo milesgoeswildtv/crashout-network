@@ -13,7 +13,7 @@ type AdminData = Record<string, unknown> & {
 };
 
 const controls = {
-  mission: { list: 'missions', label: 'Mission definitions', template: {
+  mission: { list: 'missions', label: 'Objective definitions', template: {
     code: '', name: '', description: '', category: 'daily', destination: 'killer-among-us',
     event_code: 'killer-among-us.match_completed', alternate_event: null, conditions: {}, target: 1,
     difficulty: 'standard', coin: null, xp: null, rewards: [], min_level: 1, weight: 1, state: 'draft',

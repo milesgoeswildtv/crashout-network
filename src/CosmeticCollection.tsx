@@ -1,0 +1,372 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ArrowDownRight, ArrowLeft, ArrowUpRight, Check, ChevronRight, Search, SlidersHorizontal, X } from 'lucide-react';
+import { EconomyBalance, economyRequest, format, gameNames, styleColor, title, type EconomyState, type Item } from './NetworkEconomy';
+import { DestinationPoster } from './DestinationPoster';
+import { availabilityLabels, type DestinationCard, type Profile } from './NetworkHub';
+import { useDestinationCatalog } from './useListedGames';
+import { requestError } from './hangout';
+import { routes } from './navigation';
+import { experienceArt } from './experienceArt';
+import ProfilePresentation, { type ProfileSlots } from './ProfilePresentation';
+import './experience.css';
+
+const exchangeViews = [
+  ['featured', 'Featured'], ['new', 'New releases'], ['network', 'NetwØrk'], ['games', 'Games'], ['all', 'All items'],
+];
+const vaultViews = [['all', 'Collection'], ['network', 'NetwØrk'], ['games', 'Games'], ['equipped', 'Equipped'], ['recent', 'Recent']];
+const profileSlots = ['avatar', 'avatar-frame', 'banner', 'profile-border', 'profile-theme', 'title'];
+const recentlyReleased = (item: Item) => Date.now() - Date.parse(item.created_at) < 30 * 86_400_000;
+const gameRoute = (base: string, slug: string) => base + '/' + encodeURIComponent(slug);
+const profileCompatible = (item: Item) => profileSlots.includes(item.category) && (!item.games.length || item.games.includes('network'));
+const compatibleWith = (item: Item, game: string) => item.games.includes(game);
+const netItem = (item: Item) => !item.games.length || item.games.includes('network');
+
+export function CosmeticArt({ item, alternate = false }: { item: Item; alternate?: boolean }) {
+  const source = alternate ? item.asset : item.preview ?? item.asset;
+  const [failed, setFailed] = useState('');
+  return <figure className="cosmetic-art" data-category={item.category} data-study={!source || failed === source || item.placeholder}>
+    {source && !item.placeholder && failed !== source
+      ? <img key={source} src={source} alt={item.name} loading="lazy" decoding="async" onError={() => setFailed(source)} referrerPolicy="no-referrer" />
+      : <img src={experienceArt.study} alt="" loading="lazy" decoding="async" />}
+  </figure>;
+}
+
+export function CollectionHeading({ title, children }: { title: string; children?: ReactNode }) {
+  return <header className="experience-heading"><h1>{title}</h1>{children}</header>;
+}
+
+
+type CollectionProps = {
+  state: EconomyState; mode: 'exchange' | 'vault' | 'customize'; signedIn: boolean;
+  onSignIn: () => void; detail?: string; initialCollection?: string; profile?: Profile | null; children?: ReactNode;
+};
+
+export default function CosmeticCollection({ state, mode, signedIn, onSignIn, detail, initialCollection, profile, children }: CollectionProps) {
+  const { data, names } = state;
+  const { games } = useDestinationCatalog();
+  const market = mode === 'exchange';
+  const customize = mode === 'customize';
+  const base = market ? routes.shop : routes.stash;
+  const views = market ? exchangeViews : vaultViews;
+  const view = views.some(([key]) => key === detail) ? detail : undefined;
+  const destination = detail && !view ? games.find(game => game.slug === detail || game.game_key === detail) : undefined;
+  const storefront = market && (!detail || detail === 'featured');
+  const [search, setSearch] = useState('');
+  const [rarity, setRarity] = useState('all');
+  const [category, setCategory] = useState('all');
+  const [collection, setCollection] = useState(initialCollection ?? 'all');
+  const [filters, setFilters] = useState(false);
+  const [selected, setSelected] = useState<Item>();
+  const [context, setContext] = useState('network');
+  const [step, setStep] = useState<'item' | 'confirm' | 'profile' | 'asset'>('item');
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+  const dialog = useRef<HTMLDialogElement>(null);
+  const detailHeading = useRef<HTMLHeadingElement>(null);
+  const actionPending = useRef(false);
+  const purchase = useRef<{ item: string; quote: number; request: string }>();
+  const stash = data?.stash ?? [];
+  const owned = new Set(stash.map(item => item.id));
+  const inventory = market ? data?.catalog ?? [] : customize ? stash.filter(profileCompatible) : stash;
+  const gameName = (slug: string) => games.find(game => game.slug === slug)?.name ?? gameNames[slug] ?? title(slug);
+  const activeView = view ?? (storefront ? 'featured' : 'all');
+  const group = destination ? inventory.filter(item => compatibleWith(item, destination.slug))
+    : inventory.filter(item => activeView === 'network' ? netItem(item)
+      : activeView === 'equipped' ? item.equipped.length > 0
+        : activeView === 'new' ? recentlyReleased(item) : true);
+  const uniqueCollections = [...new Set(group.map(item => item.collection_name).filter((name): name is string => !!name))];
+  const query = search.trim().toLocaleLowerCase();
+  const filtered = group.filter(item =>
+    (destination?.availability !== 'disabled' || !market) &&
+    (rarity === 'all' || item.rarity === rarity) && (category === 'all' || item.category === category) &&
+    (collection === 'all' || item.collection_name === collection) &&
+    (!query || [item.name, item.description, item.collection_name, item.rarity_name, title(item.category), ...item.games.map(gameName)]
+      .some(value => value?.toLocaleLowerCase().includes(query))));
+  const byDate = (a: Item, b: Item) => Date.parse(b.acquired_at ?? b.created_at) - Date.parse(a.acquired_at ?? a.created_at);
+  const results = activeView === 'recent' || activeView === 'new' ? [...filtered].sort(byDate) : filtered;
+  const showcase = storefront && !query && !filters && rarity === 'all' && category === 'all' && collection === 'all';
+  const featured = results.filter(item => item.featured);
+  const newReleases = results.filter(item => !item.featured && recentlyReleased(item)).slice(0, 4);
+  const heroItem = featured[0];
+  const featuredPoker = storefront && !inventory.length && games.find(game => game.slug === 'poker' && game.availability === 'available');
+  const collectionLink = (name: string) => routes.shop + '/all?' + new URLSearchParams({ collection: name });
+  const item = selected && (inventory.find(value => value.id === selected.id) ?? selected);
+  const price = item?.price;
+  const insufficient = price != null && signedIn && (data?.balance ?? 0) < price;
+  const canPurchase = !!item && !item.placeholder && inventory.some(value => value.id === item.id) && price != null &&
+    !owned.has(item.id) && item.eligible && !insufficient && destination?.availability !== 'disabled';
+
+  function contexts(item: Item) {
+    const registered = games.filter(game => game.availability !== 'disabled' && game.availability !== 'private');
+    const network = profileCompatible(item) ? ['network'] : [];
+    const equipped = item.equipped.filter(slug => registered.some(game => game.slug === slug));
+    return customize ? network : [...new Set([...network, ...equipped])];
+  }
+
+  useEffect(() => {
+    if (selected && !dialog.current?.open) dialog.current?.showModal();
+  }, [selected]);
+
+  const equippedProfile = Object.fromEntries(stash.filter(item => item.equipped.includes('network') && !item.placeholder)
+    .map(item => [item.category, item])) as ProfileSlots;
+  const profilePreview = item && profileCompatible(item) && !item.placeholder
+    ? { ...equippedProfile, [item.category]: item } : equippedProfile;
+
+  useEffect(() => {
+    if (step === 'confirm') detailHeading.current?.focus();
+  }, [step]);
+
+  function inspect(item: Item) {
+    setError('');
+    if (!market) {
+      const available = contexts(item);
+      const equipped = item.equipped[0];
+      setContext(equipped && available.includes(equipped) ? equipped : available[0] ?? '');
+    }
+    setStep(customize ? 'profile' : 'item');
+    setSelected(item);
+  }
+
+  async function apply(item: Item) {
+    if (!signedIn) { dialog.current?.close(); onSignIn(); return; }
+    if (actionPending.current || (market ? !canPurchase : !context || !contexts(item).includes(context) || !owned.has(item.id))) return;
+    actionPending.current = true;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      if (market && item.price !== null) {
+        const previous = purchase.current;
+        const request = previous?.item === item.id && previous.quote === item.price ? previous.request : crypto.randomUUID();
+        purchase.current = { item: item.id, quote: item.price, request };
+        await economyRequest('network_purchase_v1', { p_product: item.id, p_request: request, p_quote: item.price });
+        purchase.current = undefined;
+        setNotice(item.name + ' added to ' + names.stash + '.');
+      } else {
+        const equipped = item.equipped.includes(context);
+        await economyRequest('network_equip_v1', { p_context: context, p_category: item.category, p_item: equipped ? null : item.id });
+        setNotice(item.name + (equipped ? ' unequipped.' : ' equipped.'));
+      }
+      dialog.current?.close();
+      state.reload();
+    } catch (cause) {
+      setError(requestError(cause));
+      state.reload();
+    } finally {
+      actionPending.current = false;
+      setBusy(false);
+    }
+  }
+
+  function tile(item: Item) {
+    return <article className="cosmetic-tile" key={item.id} style={styleColor(item.color)}>
+      <button type="button" onClick={() => inspect(item)} aria-label={'Preview ' + item.name}>
+        <CosmeticArt item={item} />
+        <span className="cosmetic-copy">
+          <span className="cosmetic-category">{title(item.category)} <span>{item.rarity_name}</span></span>
+          <strong>{item.name}</strong>
+          <span className="cosmetic-foot">
+            <span>{item.collection_name ?? (item.games.length ? item.games.map(gameName).join(' · ') : 'NetwØrk')}</span>
+            <b>{market ? owned.has(item.id) ? 'Owned' : item.price == null ? 'Unavailable' : names.symbol + ' ' + format(item.price)
+              : item.equipped.length ? 'Equipped' : 'Unequipped'}</b>
+          </span>
+        </span>
+      </button>
+    </article>;
+  }
+
+  function showGames(entries: DestinationCard[]) {
+    return <div className="exchange-destinations">{entries.map(game => <a href={gameRoute(base, game.slug)} key={game.slug}>
+      <DestinationPoster destination={game} />
+      <span><strong>{game.name}</strong>{game.availability && game.availability !== 'available' && <small>{availabilityLabels[game.availability]}</small>}</span>
+      <ArrowUpRight aria-hidden="true" size={18} />
+    </a>)}</div>;
+  }
+
+  return <section className={'experience collection-page ' + (customize ? 'customize-page' : market ? 'exchange-page' : 'vault-page')}>
+    {storefront ? <header className="experience-hero exchange-hero">
+      <img className="experience-hero-art" src={experienceArt.exchange} alt="" fetchPriority="high" />
+      <div className="experience-hero-currency"><EconomyBalance state={state} /></div>
+      <div className="experience-hero-copy">
+        <h1 aria-label={names.market}>THE<br />EXCHANGE<span aria-hidden="true">.</span></h1>
+        <p>Cosmetics from across the NetwØrk.</p>
+        <a className="experience-button primary-action" href={routes.shop + (inventory.length ? '/all' : '/games')}>
+          {inventory.length ? 'Browse cosmetics' : 'Explore game shops'} <ArrowDownRight size={17} />
+        </a>
+      </div>
+    </header> : destination && market ? <header className="experience-hero destination-hero">
+      <DestinationPoster destination={destination} eager />
+      <div className="experience-hero-copy">
+        <a href={routes.shop} className="experience-back"><ArrowLeft size={15} /> {names.market}</a>
+        <h1>{destination.name}</h1>
+        <div className="experience-inline">
+          <span>{destination.availability ? availabilityLabels[destination.availability] : 'Game cosmetics'}</span>
+          {destination.availability === 'available' && <a href={gameRoute(routes.destinations, destination.slug)}>Game details <ArrowUpRight size={14} /></a>}
+        </div>
+      </div>
+    </header> : !market && !customize ? <header className="experience-hero vault-hero">
+      <img className="experience-hero-art" src={experienceArt.vault} alt="" />
+      <div className="experience-hero-copy"><h1>{destination?.name ?? names.stash}</h1>
+        {data && signedIn && <p>{inventory.length} {inventory.length === 1 ? 'cosmetic' : 'cosmetics'} · {inventory.filter(item => item.equipped.length).length} equipped</p>}
+        {signedIn && <a className="experience-button" href={routes.account + '/customize'}>Customize profile <ArrowUpRight size={16} /></a>}
+      </div>
+    </header> : <CollectionHeading title={customize ? 'Customize profile' : names.market}>
+      <a className="experience-back" href={customize ? routes.account : routes.shop}><ArrowLeft size={15} /> {customize ? 'Account' : 'Storefront'}</a>
+      {!customize && <EconomyBalance state={state} />}
+    </CollectionHeading>}
+
+    {notice && <div className="experience-notice" role="status"><Check size={18} /> {notice} {market && <a href={routes.stash}>View {names.stash.toLowerCase()}</a>}</div>}
+    {!customize && <nav className="experience-tabs" aria-label={market ? 'Exchange departments' : 'Vault views'}>
+      {views.map(([key, label]) => <a key={key} href={key === (market ? 'featured' : 'all') ? base : gameRoute(base, key)}
+        aria-current={!destination && key === activeView ? 'page' : undefined}>{label}</a>)}
+    </nav>}
+
+    {(!market && !signedIn) ? <div className="experience-empty"><h2>Your collection starts here.</h2><button type="button" className="experience-button" onClick={onSignIn}>Sign in</button></div>
+      : state.error ? <div className="experience-empty" role="alert"><p>{state.error}</p><button type="button" className="experience-button" onClick={state.reload}>Retry</button></div>
+      : !data ? <p className="experience-loading" role="status">Loading cosmetics…</p>
+      : !data.enabled ? <p className="experience-empty">NetwØrk cosmetics are currently unavailable.</p>
+      : <>
+        {customize && <div className="customize-stage"><ProfilePresentation profile={profile} slots={equippedProfile} rep={data?.rep} /></div>}
+        {activeView === 'games' && !destination ? <section className="experience-section"><h2>{market ? 'Shop by game' : 'Collection by game'}</h2>
+          {games.length ? showGames(market ? games : games.filter(game => inventory.some(item => compatibleWith(item, game.slug)))) : <p>No games are listed.</p>}
+        </section> : <>
+          <div className="collection-tools">
+            <label className="collection-search"><Search aria-hidden="true" size={19} />
+              <input type="search" aria-label="Search cosmetics" placeholder="Search cosmetics" value={search} onChange={event => setSearch(event.target.value)} />
+            </label>
+            <button type="button" className="experience-button" aria-expanded={filters} aria-controls="collection-filters" onClick={() => setFilters(value => !value)}>
+              <SlidersHorizontal size={16} /> Filters
+            </button>
+          </div>
+          <div className="experience-filters" id="collection-filters" hidden={!filters}>
+            <label>Category<select value={category} onChange={e => setCategory(e.target.value)}><option value="all">All categories</option>
+              {[...new Set(group.map(item => item.category))].sort().map(name => <option key={name} value={name}>{title(name)}</option>)}
+            </select></label>
+            <label>Rarity<select value={rarity} onChange={e => setRarity(e.target.value)}><option value="all">All rarities</option>
+              {[...new Map(group.map(item => [item.rarity, item.rarity_name]))].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </select></label>
+            {uniqueCollections.length > 0 && <label>Collection<select value={collection} onChange={e => setCollection(e.target.value)}>
+              <option value="all">All collections</option>{uniqueCollections.map(name => <option key={name}>{name}</option>)}
+            </select></label>}
+          </div>
+          {showcase ? <>
+            {featuredPoker && <section className="experience-section">
+              <h2>Featured game collection</h2>
+              <a className="exchange-game-feature" href={gameRoute(routes.shop, featuredPoker.slug)}>
+                <img src={experienceArt.pokerTable} alt="" loading="lazy" />
+                <span><small>Default design included</small><strong>PØker table designs</strong>
+                  <span>View collection <ArrowUpRight size={16} /></span></span>
+              </a>
+            </section>}
+            {heroItem && <section className="experience-section">
+              <div className="experience-section-title"><h2>{heroItem.collection_name ?? 'Featured cosmetics'}</h2><a href={routes.shop + '/all'}>Shop all <ChevronRight size={15} /></a></div>
+              <div className="cosmetic-grid featured-grid">{featured.slice(0, 4).map(tile)}</div>
+            </section>}
+            <section className="experience-section"><div className="experience-section-title"><h2>Shop by game</h2><a href={routes.shop + '/games'}>All games <ChevronRight size={15} /></a></div>
+              {games.length ? showGames(games) : <p className="experience-empty">No games are listed.</p>}
+            </section>
+            {newReleases.length > 0 && <section className="experience-section"><div className="experience-section-title"><h2>New releases</h2>
+              <a href={routes.shop + '/new'}>See new releases <ChevronRight size={15} /></a></div><div className="cosmetic-grid">{newReleases.map(tile)}</div></section>}
+            {uniqueCollections.length > 0 && <section className="experience-section"><h2>Collections</h2>
+              <div className="exchange-collections">{uniqueCollections.map(name => {
+                const cover = group.find(item => item.collection_name === name)!;
+                return <a key={name} href={collectionLink(name)}>
+                  <CosmeticArt item={cover} /><strong>{name}</strong><ArrowUpRight size={17} />
+                </a>;
+              })}</div>
+            </section>}
+            {results.length > 0 && !featured.length && !newReleases.length && <section className="experience-section">
+              <h2>Available cosmetics</h2><div className="cosmetic-grid">{results.slice(0, 4).map(tile)}</div>
+            </section>}
+            {!inventory.length && <p className="experience-empty">No NetwØrk cosmetics are on sale right now. Browse the game shops above.</p>}
+          </> : <section className="experience-section">
+            <h2>{customize ? 'Profile cosmetics' : collection !== 'all' ? collection : market ? 'Cosmetics' : 'Your cosmetics'}</h2>
+            {results.length ? <div className="cosmetic-grid">{results.map(tile)}</div> : <div className="experience-empty">
+              <p>{query || category !== 'all' || rarity !== 'all' || collection !== 'all' ? 'No cosmetics match these filters.' :
+                market ? 'No CØIN cosmetics are available in this collection.' : 'No cosmetics in this view yet.'}</p>
+              {!market && !query && <a href={routes.shop}>Explore {names.market.toLowerCase()} <ArrowUpRight size={15} /></a>}
+            </div>}
+          </section>}
+        </>}
+      </>}
+    {children}
+
+    <dialog className="experience-dialog cosmetic-dialog" ref={dialog} aria-labelledby="cosmetic-title"
+      onClose={() => setSelected(undefined)} onCancel={event => { if (busy) event.preventDefault(); }}
+      onClick={event => { if (event.target === event.currentTarget && !busy) dialog.current?.close(); }}>
+      {item && <div className="cosmetic-dialog-layout">
+        <button className="experience-close" type="button" aria-label="Close item preview" disabled={busy} onClick={() => dialog.current?.close()}><X size={22} /></button>
+        <div className="cosmetic-dialog-media" style={styleColor(item.color)}>
+          {step === 'profile' ? <ProfilePresentation profile={profile} slots={profilePreview} rep={data?.rep} /> : <CosmeticArt item={item} alternate={step === 'asset'} />}
+          {step !== 'confirm' && !item.placeholder && (profileCompatible(item) || item.asset && item.preview && item.asset !== item.preview) &&
+            <div className="preview-switch">
+              <button type="button" aria-pressed={step === 'item'} onClick={() => setStep('item')}>Item</button>
+              {profileCompatible(item) && <button type="button" aria-pressed={step === 'profile'} onClick={() => setStep('profile')}>On profile</button>}
+              {item.asset && item.preview && item.asset !== item.preview &&
+                <button type="button" aria-pressed={step === 'asset'} onClick={() => setStep('asset')}>Alternate view</button>}
+            </div>}
+        </div>
+        <div className="cosmetic-dialog-copy">
+          <span className="cosmetic-category" style={styleColor(item.color)}>{title(item.category)} <span>{item.rarity_name}</span></span>
+          <h2 id="cosmetic-title" ref={detailHeading} tabIndex={-1}>{step === 'confirm' ? 'Confirm purchase' : item.name}</h2>
+          {step === 'confirm' ? <>
+            <p>{item.name}</p>
+            <dl className="purchase-breakdown"><div><dt>Price</dt><dd>{format(price ?? 0)} {names.coin}</dd></div>
+              <div><dt>Balance after purchase</dt><dd>{format(Math.max(0, (data?.balance ?? 0) - (price ?? 0)))} {names.coin}</dd></div></dl>
+          </> : <>
+            {item.description && <p>{item.description}</p>}
+            {item.collection_name && <p className="cosmetic-tag">{item.collection_name}</p>}
+            {item.games.length ? <div className="experience-inline">{item.games.map(slug => games.some(game => game.slug === slug) ?
+              <a key={slug} href={gameRoute(market ? routes.destinations : routes.shop, slug)} onClick={() => dialog.current?.close()}>{gameName(slug)} <ArrowUpRight size={14} /></a> : <span key={slug}>{gameName(slug)}</span>)}</div>
+              : <p className="cosmetic-tag">NetwØrk-wide</p>}
+            {!market && item.acquired_at && <p className="cosmetic-tag">Acquired {new Date(item.acquired_at).toLocaleDateString()}</p>}
+            {!market && data?.catalog.some(entry => entry.id === item.id || item.collection_id && item.collection_id === entry.collection_id) &&
+              <a href={item.collection_name ? collectionLink(item.collection_name)
+                : item.games[0] ? gameRoute(routes.shop, item.games[0]) : routes.shop + '/network'}>
+                {item.collection_name ? 'View collection' : 'Related in ' + names.market.toLowerCase()} <ArrowUpRight size={14} /></a>}
+          </>}
+          {error && <p className="experience-error" role="alert">{error}</p>}
+          {market ? <div className="cosmetic-dialog-actions">
+            {owned.has(item.id) ? <a className="experience-button" href={routes.stash}>Owned · View in Vault</a>
+              : !item.eligible ? <p>This cosmetic requires another item in your collection.</p>
+              : price == null ? <p>This cosmetic is unavailable.</p>
+              : insufficient ? <p>Insufficient {names.coin} · {format(price)} {names.coin}</p>
+              : step === 'confirm' ? <>
+                <button type="button" className="experience-button" disabled={busy} onClick={() => setStep('item')}>Back</button>
+                <button type="button" className="experience-button primary-action" disabled={busy || !canPurchase}
+                  onClick={() => void apply(item)}>{busy ? 'Purchasing…' : 'Confirm purchase · ' + format(price) + ' ' + names.coin}</button>
+              </> : <button type="button" className="experience-button primary-action"
+                onClick={() => signedIn ? setStep('confirm') : void apply(item)} disabled={signedIn && !canPurchase}>
+                {signedIn ? 'Buy · ' + format(price) + ' ' + names.coin : 'Sign in to purchase'}
+              </button>}
+          </div> : !item.placeholder && item.category !== 'bundle' && contexts(item).length > 0 && <div className="cosmetic-dialog-actions">
+            {contexts(item).length > 1 && <label>Equip in<select value={context} onChange={event => setContext(event.target.value)}>
+              {contexts(item).map(slug => <option key={slug} value={slug}>{gameName(slug)}</option>)}
+            </select></label>}
+            <button type="button" className="experience-button primary-action" disabled={busy || !context} onClick={() => void apply(item)}>
+              {busy ? 'Updating…' : item.equipped.includes(context) ? 'Unequip' : 'Equip'}
+            </button>
+          </div>}
+        </div>
+      </div>}
+    </dialog>
+  </section>;
+}
+
+export function WalletExperience({ state, signedIn, onSignIn }: Pick<CollectionProps, 'state' | 'signedIn' | 'onSignIn'>) {
+  const { data, names } = state;
+  return <section className="experience">
+    <CollectionHeading title={names.coin + ' Wallet'}><a href={routes.account}>Account</a></CollectionHeading>
+    {!signedIn ? <button type="button" className="experience-button" onClick={onSignIn}>Sign in</button>
+      : state.error ? <p role="alert">{state.error}</p> : !data ? <p role="status">Loading wallet…</p> : <>
+        <p className="wallet-amount">{names.symbol} {format(data.balance ?? 0)} <small>Available</small></p>
+        <h2>Transaction history</h2>
+        <div className="wallet-history">{data.history?.length ? <ul>{data.history.map(row => <li key={row.id}>
+          <span><strong>{row.reason}</strong><time dateTime={row.created_at}>{new Date(row.created_at).toLocaleDateString()}</time></span>
+          <b>{row.delta >= 0 ? '+' : '−'}{format(Math.abs(row.delta))} {names.coin}</b>
+        </li>)}</ul> : <p>No transactions yet.</p>}</div>
+      </>}
+    <a className="experience-button" href={routes.account + '/game-purchases'}>Game purchase history <ArrowUpRight size={16} /></a>
+  </section>;
+}

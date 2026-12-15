@@ -8,7 +8,11 @@ import FeedPanel from './FeedPanel';
 import AccountPanel from './AccountPanel';
 import AdminPanel from './AdminPanel';
 import ShopPanel from './ShopPanel';
-import ProgressPanel from './ProgressPanel';
+import { RoyaltyPreference } from './ProgressPanel';
+import CosmeticCollection, { WalletExperience } from './CosmeticCollection';
+import Objectives, { ObjectiveActivity } from './Objectives';
+import RepExperience, { RepFeedback } from './RepExperience';
+import LegacyExperience from './LegacyExperience';
 import NetworkHub, { type Profile } from './NetworkHub';
 import HangoutProvider from './HangoutProvider';
 import HangoutSide from './HangoutSide';
@@ -17,7 +21,7 @@ import NetworkChallenges, { ChallengeCard, useChallenges } from './NetworkChalle
 import type { Session } from '@supabase/supabase-js';
 import type { AppAppearance } from './AppPreview';
 import { MotionControls, useMotion } from './motion/Motion';
-import { CosmeticMarket, RapSheet, RepRoadmap, useNetworkEconomy, type EconomyState } from './NetworkEconomy';
+import { useNetworkEconomy, type EconomyState } from './NetworkEconomy';
 
 type AuthMode = 'signin' | 'signup';
 type AppRole = 'player' | 'moderator' | 'admin' | 'superadmin';
@@ -252,7 +256,6 @@ function AppContent({
   const userId = session?.user.id;
   const memberKey = userId ?? 'guest';
   const staff = role !== 'player';
-  const economyEnabled = economy.data?.enabled === true;
   const [rightCollapsed, toggleRight] = usePanelPreference('asset08.right');
   const challenges = useChallenges(userId, unreadCount);
   const pending = challenges.items?.filter(item => item.incoming && item.status === 'pending') ?? [];
@@ -274,6 +277,7 @@ function AppContent({
               <a key={link.page} href={routes[link.page]}><link.icon size={15} aria-hidden="true" /> {link.label}</a>)}
           </div>
         </header>
+        <ObjectiveActivity state={economy} />
         {pending[0] && <div className="challenge-alert" aria-live="polite">
           <ChallengeCard key={pending[0].id} item={pending[0]} reload={challenges.reload} />
         </div>}
@@ -299,10 +303,10 @@ function AppContent({
       page = <NetworkEvents key={(route.detail ?? 'calendar') + memberKey} id={route.detail ?? null} />;
       break;
     case 'missions':
-      page = <RapSheet key={memberKey} state={economy} signedIn={!!session} onSignIn={signIn} />;
+      page = <Objectives key={memberKey} state={economy} signedIn={!!session} onSignIn={signIn} />;
       break;
     case 'stash':
-      page = <CosmeticMarket key={memberKey} mode="stash" state={economy} signedIn={!!session} onSignIn={signIn} />;
+      page = <CosmeticCollection key={route.path + memberKey} mode="vault" detail={route.detail} state={economy} signedIn={!!session} onSignIn={signIn} profile={profile} />;
       break;
     case 'challenges':
       page = <NetworkChallenges key={(route.detail ?? '') + memberKey} data={challenges} target={route.detail ?? ''} />;
@@ -324,7 +328,12 @@ function AppContent({
         mode={active === 'players' ? 'PLAYERS' : 'NOTIFICATIONS'} />;
       break;
     case 'account':
-      page = <AccountPanel key={memberKey} session={session} profile={profile} onProfileUpdated={onProfileUpdated} />;
+      page = route.detail === 'customize' ? <>
+        <CosmeticCollection key={memberKey} mode="customize" state={economy} signedIn={!!session} onSignIn={signIn} profile={profile} />
+        {userId && <RoyaltyPreference userId={userId} />}
+      </> : route.detail === 'wallet' ? <WalletExperience state={economy} signedIn={!!session} onSignIn={signIn} />
+        : route.detail === 'game-purchases' ? <ShopPanel key={memberKey} session={session} mode="account" />
+        : <AccountPanel key={memberKey} session={session} profile={profile} onProfileUpdated={onProfileUpdated} />;
       break;
     case 'preferences':
       page = <section className="app-preferences">
@@ -333,20 +342,17 @@ function AppContent({
       </section>;
       break;
     case 'shop':
-      page = <>
-        {economyEnabled && <CosmeticMarket key={route.path + memberKey} mode="market" state={economy}
-          signedIn={!!session} initialGame={route.detail} onSignIn={signIn} />}
-        <ShopPanel key={route.path + memberKey} session={session} initialGame={route.detail} />
-      </>;
+      page = <CosmeticCollection key={route.path + (route.search ?? '') + memberKey} mode="exchange" state={economy}
+        signedIn={!!session} detail={route.detail} initialCollection={new URLSearchParams(route.search).get('collection') ?? undefined} onSignIn={signIn} profile={profile}>
+        {route.detail && !['featured', 'new', 'network', 'games', 'all'].includes(route.detail) &&
+          <ShopPanel key={route.detail + memberKey} session={session} initialGame={route.detail} mode="store" />}
+      </CosmeticCollection>;
       break;
     case 'rankings':
-      page = <RepRoadmap state={economy} signedIn={!!session} onSignIn={signIn} />;
+      page = <RepExperience key={memberKey} state={economy} signedIn={!!session} onSignIn={signIn} />;
       break;
     case 'street':
-      page = <>
-        <RapSheet key={memberKey} state={economy} signedIn={!!session} onSignIn={signIn} streetOnly />
-        <ProgressPanel key={memberKey} session={session} role={role} />
-      </>;
+      page = <LegacyExperience key={memberKey} state={economy} userId={userId} onSignIn={signIn} />;
       break;
     case 'admin':
       page = staff ? <AdminPanel key={memberKey} role={role} /> : <section className="social-page">
@@ -358,5 +364,6 @@ function AppContent({
   return <ApplicationShell route={route} appearance={appearance} profile={profile} signedIn={!!session} staff={staff}
         unreadCount={unreadCount} economy={economy} onSignIn={signIn} onSignOut={onSignOut} rail={rail} showRail={active === 'home'}>
         {page}
+        <RepFeedback key={'feedback:' + memberKey} state={economy} member={userId} />
       </ApplicationShell>;
 }

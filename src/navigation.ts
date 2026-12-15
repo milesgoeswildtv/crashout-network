@@ -9,11 +9,11 @@ export const routes = {
   players: '/people',
   feed: '/feed',
   messages: '/messages',
-  missions: '/rap-sheet',
-  rankings: '/progression',
-  street: '/street-cred',
-  stash: '/stash',
-  shop: '/black-market',
+  missions: '/objectives',
+  rankings: '/rep',
+  street: '/legacy',
+  stash: '/vault',
+  shop: '/exchange',
   destinations: '/games',
   account: '/settings/account',
   notifications: '/notifications',
@@ -25,7 +25,7 @@ export const routes = {
 } as const;
 
 export type Page = keyof typeof routes;
-export type Route = { page: Page; detail?: string; path: string };
+export type Route = { page: Page; detail?: string; path: string; search?: string };
 
 export const navigation = [
   { id: 'network', label: 'NETWØRK', links: [
@@ -34,12 +34,12 @@ export const navigation = [
     { page: 'feed', label: 'Feed', icon: Newspaper },
     { page: 'messages', label: 'Messages', icon: MessageCircle },
   ] },
-  { id: 'rep', label: 'YOUR REP', links: [
-    { page: 'missions', label: 'The Rap Sheet', icon: ClipboardList },
-    { page: 'rankings', label: 'Progression', icon: TrendingUp },
-    { page: 'street', label: 'Street Cred', icon: Medal },
-    { page: 'stash', label: 'The Stash', icon: Package },
-    { page: 'shop', label: 'Black Market', icon: Store },
+  { id: 'rep', label: 'MY NETWØRK', links: [
+    { page: 'missions', label: 'OBJECTIVES', icon: ClipboardList },
+    { page: 'rankings', label: 'REP', icon: TrendingUp },
+    { page: 'street', label: 'LEGACY', icon: Medal },
+    { page: 'stash', label: 'THE VAULT', icon: Package },
+    { page: 'shop', label: 'THE EXCHANGE', icon: Store },
   ] },
   { id: 'games', label: 'THE Ø', links: [
     { page: 'destinations', label: 'Game Library', icon: Gamepad2 },
@@ -53,7 +53,7 @@ export const navigation = [
 ] as const;
 
 export const socialLinks = [
-  { page: 'events', label: 'Side Quests', icon: CalendarDays },
+  { page: 'events', label: 'Events', icon: CalendarDays },
   { page: 'challenges', label: 'Call Øuts', icon: Swords },
 ] as const;
 
@@ -65,15 +65,23 @@ const details = [
   ['challenges', '/challenges/player/', '[a-z0-9]{6}'],
   ['dashboard', '/hangout/news/', uuid],
   ['destinations', '/games/', slug],
-  ['shop', '/black-market/', slug],
+  ['shop', routes.shop + '/', slug],
+  ['stash', routes.stash + '/', slug],
+  ['account', routes.account + '/', 'customize|wallet|game-purchases'],
 ] as const;
 
 function matchRoute(pathname: string): Route | undefined {
-  const path = pathname.replace(/\/$/, '') || '/';
+  const aliases: Record<string, string> = {
+    '/rap-sheet': routes.missions, '/progression': routes.rankings, '/street-cred': routes.street,
+    '/stash': routes.stash, '/black-market': routes.shop,
+  };
+  const original = pathname.replace(/\/$/, '') || '/';
+  const first = '/' + original.split('/')[1];
+  const path = aliases[first] ? aliases[first] + original.slice(first.length) : original;
   const exact = (Object.entries(routes) as [Page, string][]).find(([, url]) => url === path);
   if (exact) return { page: exact[0], path };
   for (const [page, prefix, pattern] of details) {
-    const match = path.match(new RegExp('^' + prefix + '(' + pattern + ')$', 'i'));
+    const match = path.match(new RegExp('^' + prefix + '(?:(' + pattern + '))$', 'i'));
     if (match) return { page, detail: match[1], path };
   }
 }
@@ -90,7 +98,8 @@ function legacyPath(hash: string) {
 function readRoute(): Route {
   const location = window.location;
   const alias = location.pathname === '/' || location.pathname === '/asset-08' ? legacyPath(location.hash) : undefined;
-  return (alias && matchRoute(alias)) || matchRoute(location.pathname) || { page: 'home', path: '/' };
+  const route = (alias && matchRoute(alias)) || matchRoute(location.pathname) || { page: 'home' as const, path: '/' };
+  return { ...route, search: location.search };
 }
 
 const locationEvent = 'crashout:navigate';
@@ -107,10 +116,12 @@ export function useAppRoute() {
   useEffect(() => {
     function sync() {
       const next = readRoute();
-      if ((location.pathname === '/' || location.pathname === '/asset-08') && legacyPath(location.hash)) {
+      const current = matchRoute(location.pathname);
+      const legacyHash = (location.pathname === '/' || location.pathname === '/asset-08') && legacyPath(location.hash);
+      if (legacyHash || current && current.path !== location.pathname) {
         history.replaceState(history.state, '', next.path + location.search);
       }
-      setRoute(previous => previous.path === next.path ? previous : next);
+      setRoute(previous => previous.path === next.path && previous.search === next.search ? previous : next);
     }
     function follow(event: MouseEvent) {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -134,4 +145,16 @@ export function useAppRoute() {
     };
   }, []);
   return route;
+}
+
+const oldLabels: [RegExp, string][] = [
+  [/\b(?:the )?black market\b/gi, 'THE EXCHANGE'],
+  [/\b(?:the )?rap sheet\b/gi, 'OBJECTIVES'],
+  [/\bthe stash\b/gi, 'THE VAULT'],
+  [/\bstreet cred\b/gi, 'LEGACY'],
+  [/\bprØgressiØn\b/gi, 'REP'],
+];
+
+export function currentExperienceNames(text: string) {
+  return oldLabels.reduce((label, [pattern, name]) => label.replace(pattern, name), text);
 }

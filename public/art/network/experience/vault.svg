@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1020 490">
+ <defs>
+  <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#343733"/><stop offset="1" stop-color="#101411"/></linearGradient>
+  <linearGradient id="face" x2="1" y2="1"><stop stop-color="#414f42"/><stop offset=".42" stop-color="#818d7d"/><stop offset=".55" stop-color="#454e44"/><stop offset="1" stop-color="#242e26"/></linearGradient>
+  <linearGradient id="trim" x2="1" y2="1"><stop stop-color="#dfe4cd"/><stop offset=".5" stop-color="#3c4a3d"/><stop offset="1" stop-color="#999c87"/></linearGradient>
+  <pattern id="ribs" width="13" height="13" patternUnits="userSpaceOnUse"><path d="M0 0v13M4 0v13" stroke="#b6c7a6" opacity=".19"/></pattern>
+ </defs>
+ <path fill="url(#bg)" d="M0 0h1020v490H0z"/>
+ <path d="M455 435 876 304l144 10v176H418z" fill="#111511"/>
+ <path d="m552 124 294-75 125 65-298 77z" fill="#a7b4a0"/>
+ <path d="m552 124 121 67v217l-121-88z" fill="#2b362d"/>
+ <path d="m673 191 298-77v214l-298 80z" fill="url(#face)" stroke="url(#trim)" stroke-width="4"/>
+ <path d="m695 208 255-67v164l-255 71z" fill="url(#ribs)" stroke="#253326" stroke-width="4"/>
+ <path d="m715 229 215-60v111l-215 62z" fill="#53614f" stroke="#9aa890" stroke-width="1.5"/>
+ <path d="m768 269 113-31v15l-113 32z" fill="#171f19"/><path d="m772 271 104-29v4l-104 29z" fill="#c5dca3"/>
+ <path d="m555 126 119 66 295-77m-296 76v217M568 145v157m12-149v157m12-149v157m12-149v157" fill="none" stroke="#dae4c8" stroke-opacity=".32" stroke-width="2"/>
+ <path d="M485 109h30m-15-15v30m475 249h28m-14-14v28" fill="none" stroke="#a8c89a" opacity=".5"/>
+</svg>

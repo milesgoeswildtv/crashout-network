@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 710">
+ <defs>
+  <linearGradient id="wall" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#30402b"/><stop offset=".55" stop-color="#151d16"/><stop offset="1" stop-color="#090d0b"/></linearGradient>
+  <linearGradient id="metal" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#182720"/><stop offset=".28" stop-color="#718176"/><stop offset=".47" stop-color="#d6e4cf"/><stop offset=".56" stop-color="#899c85"/><stop offset=".74" stop-color="#303e33"/><stop offset="1" stop-color="#b7cf9e"/></linearGradient>
+  <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#171f18"/><stop offset=".5" stop-color="#414f42"/><stop offset="1" stop-color="#090d09"/></linearGradient>
+  <linearGradient id="plinth" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#323a32"/><stop offset="1" stop-color="#101411"/></linearGradient>
+  <pattern id="grid" width="62" height="62" patternUnits="userSpaceOnUse"><path d="M62 0H0v62" stroke="#b0cab5" stroke-opacity=".11" fill="none"/></pattern>
+  <radialGradient id="light"><stop stop-color="#aed885" stop-opacity=".33"/><stop offset="1" stop-color="#7ea14e" stop-opacity="0"/></radialGradient>
+  <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".86" numOctaves="3" stitchTiles="stitch"/></filter>
+  <filter id="shadow"><feGaussianBlur stdDeviation="17"/></filter>
+ </defs>
+ <path fill="url(#wall)" d="M0 0h1140v710H0z"/>
+ <ellipse fill="url(#light)" cx="773" cy="285" rx="395" ry="352"/>
+ <path fill="url(#grid)" d="M0 0h1140v710H0z"/>
+ <path d="M130 553h1010M130 579h1010M190 710l481-157m-124 157 216-157m131 157-43-157m282 157-201-157" fill="none" stroke="#b4c6ba" stroke-opacity=".14"/>
+ <path d="m523 587 387-27 141 80-392 39z" fill="#090b09" opacity=".55" filter="url(#shadow)"/>
+ <path d="m548 559 320-53 144 67-326 63z" fill="#5c695a"/>
+ <path d="m548 559 138 77v58l-138-88z" fill="#343b34"/>
+ <path d="m686 636 326-63v49l-326 72z" fill="url(#plinth)"/>
+ <ellipse cx="785" cy="572" rx="118" ry="18" fill="#080c08" opacity=".75" filter="url(#shadow)"/>
+ <g transform="translate(765 328) rotate(22)">
+  <path d="M-98-206H98l82 82v244l-90 91H-99l-81-81v-242z" fill="#0b100c" stroke="#7f9b80" stroke-width="3" transform="translate(41 23)"/>
+  <path d="m98-206 41 23 82 82-41-23zm82 82 41 23v244l-41-23zm0 244 41 23-90 91-41-23z" fill="url(#edge)" stroke="#758f79" stroke-width="2"/>
+  <path d="M-98-206H98l82 82v244l-90 91H-99l-81-81v-242z M-64-143l-53 55V97l52 52H65l53-55V-91l-52-52z" fill-rule="evenodd" fill="url(#metal)" stroke="#90ab93" stroke-width="2"/>
+  <path d="M-83-218H83l83 83v10l-68-71H-96l-45 47 58-69z" fill="#eff6df" opacity=".66"/>
+  <path d="m-142 153 285-326 29 30-280 334z" fill="#0b180e" stroke="#c4e29a" stroke-width="3"/>
+  <path d="m-125 154 275-315 12 13-272 318z" fill="#d5f5a8"/>
+  <path d="M-95-185h42m-70 348 22 22h29m199-340 18 18" fill="none" stroke="#e6f0df" stroke-opacity=".8" stroke-width="2"/>
+ </g>
+ <path d="M1032 92h38v38m-5 298v39h-41M474 468h-40v-38m3-300V92h39" fill="none" stroke="#b1d5a5" stroke-opacity=".35"/>
+ <path d="M0 0h1140v710H0z" filter="url(#grain)" opacity=".11" style="mix-blend-mode:soft-light"/>
+</svg>
