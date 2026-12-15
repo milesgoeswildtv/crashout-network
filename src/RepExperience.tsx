@@ -1,3 +1,4 @@
+import { LifeAtmosphere } from './motion/Life';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, LockKeyhole, X } from 'lucide-react';
 import { economyRequest, format, styleColor, type Economy, type EconomyState, type Milestone, type RepCatalog } from './NetworkEconomy';
@@ -65,7 +66,7 @@ export default function RepExperience({ state, signedIn, onSignIn }: Props) {
   }
 
   return <section className="experience rep-experience">
-    <header className="experience-hero rep-hero">
+    <header className="experience-hero rep-hero"><LifeAtmosphere />
       <div className="rep-hero-identity">
         <h1>{names.rep}</h1>
         {rep ? <><p className="rep-rank-name">{rep.rank.name}</p><span className="rep-lifetime">{format(rep.xp)} lifetime {names.xp}</span></>

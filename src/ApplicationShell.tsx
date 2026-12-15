@@ -5,8 +5,15 @@ import { availabilityLabels, type Profile } from './NetworkHub';
 import { EconomyBalance, equippedAvatar, type EconomyState } from './NetworkEconomy';
 import { navigation, routes, type Page, type Route } from './navigation';
 import { useMotion, useVfxTarget } from './motion/Motion';
+import type { MotionTier } from './motion/config';
 import { useDestinationCatalog } from './useListedGames';
 import './application-shell.css';
+
+const routeTiers: Partial<Record<Page, MotionTier>> = {
+  home: 'identity', entry: 'identity', shop: 'identity', destinations: 'identity', dashboard: 'identity',
+  stash: 'content', missions: 'content', rankings: 'content', street: 'content', events: 'content',
+  messages: 'content', feed: 'content', players: 'content', challenges: 'content',
+};
 
 const drawerQuery = '(max-width: 900px)';
 
@@ -104,16 +111,20 @@ export default function ApplicationShell({
 
   useLayoutEffect(() => {
     const arena = route.page === 'destinations';
-    motion?.engine.setRoute(route.path, arena ? 'arena' : 'network');
+    const tier = route.detail === 'customize' ? 'identity' : routeTiers[route.page] ?? 'utility';
+    motion?.engine.setRoute(route.path, arena ? 'arena' : 'network', tier);
+    const contentNode = main.current;
     if (routePath.current === route.path) return;
     routePath.current = route.path;
+    if (contentNode) contentNode.dataset.lifeRoute = contentNode.dataset.lifeRoute === '0' ? '1' : '0';
     setOpen(false);
-    requestAnimationFrame(() => {
+    const frame = requestAnimationFrame(() => {
       if (!route.path.startsWith('/hangout/news/')) {
         window.scrollTo({ top: 0, behavior: 'instant' });
         main.current?.focus({ preventScroll: true });
       }
     });
+    return () => cancelAnimationFrame(frame);
   }, [route, motion?.engine]);
 
   function dismiss(restoreFocus = true) {
@@ -230,7 +241,7 @@ export default function ApplicationShell({
       </aside>
       <div className="app-content" ref={content}>
         <div className="app-content-layout" data-social={showRail}>
-          <main ref={main} className="app-main" id="main-content" tabIndex={-1}>{children}</main>
+          <main ref={main} className="app-main life-route" id="main-content" tabIndex={-1}>{children}</main>
           <div className="app-context" hidden={!showRail}>{rail}</div>
         </div>
       </div>

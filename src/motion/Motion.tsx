@@ -5,6 +5,7 @@ import { controls, profiles, readMotionSettings, settingsKey, wordmarkChannels, 
 import { MotionEngine } from './engine';
 import { assetSlots } from './playback';
 import './vfx.css';
+import './life.css';
 
 const preference = '(prefers-reduced-motion: reduce)';
 const MotionContext = createContext<{

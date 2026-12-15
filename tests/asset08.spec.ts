@@ -14,7 +14,7 @@ const people = ['Vale', 'Nova', 'Rook', 'Echo', 'Iris'].map((display_name, index
 const launcher = 'https://game.asset08.example.test/';
 
 async function mockNetwork(page: Page, signedIn: boolean, motionFixture: {
-  challenge?: boolean; catalogReady?: Promise<void>;
+  challenge?: boolean; catalogReady?: Promise<void>; recentSignup?: boolean;
 } = {}) {
   const url = process.env.VITE_SUPABASE_URL;
   if (!url || new URL(url).hostname !== '127.0.0.1') throw new Error('Asset 08 QA requires a local fixture API URL.');
@@ -75,7 +75,8 @@ async function mockNetwork(page: Page, signedIn: boolean, motionFixture: {
     await page.addInitScript(({ key, session }) => localStorage.setItem(key, JSON.stringify(session)), {
       key: 'sb-127-auth-token',
       session: { access_token, refresh_token: 'fixture', token_type: 'bearer', expires_at: exp,
-        user: { id, aud: 'authenticated', user_metadata: {}, app_metadata: { provider: 'discord' }, created_at } },
+        user: { id, aud: 'authenticated', user_metadata: {}, app_metadata: { provider: 'discord' },
+          created_at: motionFixture.recentSignup ? new Date(now).toISOString() : created_at } },
     });
   }
 
@@ -488,5 +489,97 @@ for (const width of [1024, 1440]) {
     await expect(page).toHaveURL(/\/games\/killer-among-us$/);
     await expect(library).not.toHaveAttribute('aria-current');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  });
+}
+
+test('applies the house voice, tiered scenes and motion preferences on desktop and mobile', async ({ page }, info) => {
+  test.setTimeout(60_000);
+  await mockNetwork(page, false);
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.goto('/');
+  const root = page.locator('.vfx-root');
+  const home = page.locator('.life-home');
+  await expect(home).toContainText('WE’RE ALL A LITTLE FUCKED UP HERE.');
+  await expect(root).toHaveAttribute('data-life-tier', 'identity');
+  await page.screenshot({ path: info.outputPath('life-home-desktop.png') });
+  const intro = page.getByRole('link', { name: 'Explore The Ø' });
+  await intro.click();
+  const entrance = page.locator('.life-entry');
+  await expect(entrance).toContainText('THE CALM BEFORE THE Ø.');
+  await expect(entrance).toContainText('BEAUTIFULLY DYSFUNCTIONAL.');
+  await expect(entrance.getByRole('link', { name: '• ENTER THE Ø •' })).toHaveAttribute('href', '/games');
+  await page.screenshot({ path: info.outputPath('life-entrance-desktop.png') });
+  const bounds = (await entrance.boundingBox())!;
+  const layer = entrance.locator('.life-depth');
+  await page.mouse.move(bounds.x + 15, bounds.y + 20);
+  await page.mouse.move(bounds.x + bounds.width * .85, bounds.y + bounds.height * .3);
+  await expect.poll(() => layer.evaluate(node => getComputedStyle(node).transform)).not.toBe('matrix(1, 0, 0, 1, 0, 0)');
+  if (process.env.BRAND_MOTION_EVIDENCE === '1') {
+    // Capture browser frames while the visible entrance responds to real mouse input.
+    for (let i = 0; i < 20; i++) {
+      await page.mouse.move(bounds.x + bounds.width * (.15 + .7 * (i / 19)), bounds.y + bounds.height * (.3 + .35 * (i / 19)));
+      await page.screenshot({ path: info.outputPath('frames', String(i).padStart(2, '0') + '.png'), clip: { ...bounds, height: Math.min(bounds.height, 630) } });
+    }
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(root).toHaveAttribute('data-vfx-state', 'static');
+  await expect.poll(() => layer.evaluate(node => getComputedStyle(node).transform)).toBe('none');
+  await expect(entrance.getByRole('link', { name: '• ENTER THE Ø •' })).toBeVisible();
+  await page.screenshot({ path: info.outputPath('life-entrance-reduced-desktop.png') });
+  await entrance.getByRole('link', { name: '• ENTER THE Ø •' }).click();
+  await expect(page).toHaveURL(/\/games$/);
+  await page.goBack();
+  await expect(entrance).toBeVisible();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await (await openNavigation(page)).getByRole('link', { name: 'Application Preferences' }).click();
+  await expect(root).toHaveAttribute('data-life-tier', 'utility');
+  await page.getByRole('checkbox', { name: 'Clean language' }).check();
+  await page.reload();
+  await expect(page.getByRole('checkbox', { name: 'Clean language' })).toBeChecked();
+  for (const width of [320, 375, 390, 430, 768]) {
+    await page.setViewportSize({ width, height: 844 });
+    const navigation = await openNavigation(page);
+    await navigation.getByRole('link', { name: 'The Hangout' }).click();
+    await expect(home).toContainText('GOOD TO HAVE YOU HERE.');
+    await expect(home).not.toContainText('FUCKED');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    if (width === 390) await page.screenshot({ path: info.outputPath('life-home-clean-mobile.png') });
+    await intro.click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    if (width === 390) await page.screenshot({ path: info.outputPath('life-entrance-mobile.png') });
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await entrance.getByRole('link', { name: 'Back to The Hangout' }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();
+  const auth = page.getByRole('dialog', { name: 'Sign in to CRASHØUT' });
+  await expect(auth).toContainText('Welcome back.');
+  await expect(auth.getByRole('button', { name: 'Continue with Discord' })).toBeVisible();
+  await page.screenshot({ path: info.outputPath('life-authentication-mobile.png') });
+  await page.keyboard.press('Escape');
+  await expect(auth).not.toBeVisible();
+});
+
+for (const recentSignup of [true, false]) {
+  test(`applies initiation only to the first arrival for a ${recentSignup ? 'new' : 'returning'} member`, async ({ page }) => {
+    await mockNetwork(page, true, { recentSignup });
+    await page.addInitScript(() => {
+      if (!sessionStorage.getItem('fixture:initial')) {
+        sessionStorage.setItem('fixture:initial', '1');
+        sessionStorage.setItem('crashout.brand.signup.v1', String(Date.now()));
+      }
+    });
+    await page.goto('/');
+    const home = page.locator('.life-home');
+    await expect(page.locator('.app-sign-out')).toHaveCount(1);
+    await expect.poll(() => page.evaluate(() => sessionStorage.getItem('crashout.brand.signup.v1'))).toBeNull();
+    if (recentSignup) {
+      await expect(home).toContainText('YOU’RE ONE OF US NOW.');
+      await expect(home).toContainText('MAKE YOURSELF AT FUCKING HOME.');
+    } else {
+      await expect(home).not.toContainText('YOU’RE ONE OF US NOW.');
+    }
+    await page.reload();
+    await expect(page.locator('.app-sign-out')).toHaveCount(1);
+    await expect(home).not.toContainText('YOU’RE ONE OF US NOW.');
   });
 }

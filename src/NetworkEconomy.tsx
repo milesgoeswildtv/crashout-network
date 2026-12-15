@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { supabase } from './lib';
 import { requestError } from './hangout';
 import { routes } from './navigation';
@@ -89,9 +89,13 @@ export const styleColor = (color: string) => ({ '--economy-accent': color }) as 
 
 export function EconomyBalance({ state }: { state: EconomyState }) {
   const { data, names } = state;
-  if (!data?.enabled || data.balance === undefined) return null;
-  return <a href={routes.account + '/wallet'} className="economy-balance" aria-label={format(data.balance) + ' ' + names.coin}>
-    <span aria-hidden="true">{names.symbol}</span><b key={data.balance}>{format(data.balance)}</b>
+  const balance = data?.enabled ? data.balance : undefined;
+  const previous = useRef<number>();
+  const changed = previous.current !== undefined && balance !== previous.current;
+  useEffect(() => { previous.current = balance; }, [balance]);
+  if (balance === undefined) return null;
+  return <a href={routes.account + '/wallet'} className="economy-balance" aria-label={format(balance) + ' ' + names.coin}>
+    <span aria-hidden="true">{names.symbol}</span><b key={balance} data-balance-changed={changed || undefined}>{format(balance)}</b>
   </a>;
 }
 

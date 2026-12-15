@@ -21,7 +21,13 @@ import NetworkChallenges, { ChallengeCard, useChallenges } from './NetworkChalle
 import type { Session } from '@supabase/supabase-js';
 import type { AppAppearance } from './AppPreview';
 import { MotionControls, useMotion } from './motion/Motion';
+import { BrandLanguagePreference, brand, useBrandCopy } from './brandLanguage';
+import { Entrance, HomeIdentity } from './BrandSurfaces';
+import { LifeAtmosphere } from './motion/Life';
 import { useNetworkEconomy, type EconomyState } from './NetworkEconomy';
+
+const signupIntent = 'crashout.brand.signup.v1';
+const signupWindow = 15 * 60_000;
 
 type AuthMode = 'signin' | 'signup';
 type AppRole = 'player' | 'moderator' | 'admin' | 'superadmin';
@@ -47,6 +53,9 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
   const [unreadCount, setUnreadCount] = useState<number | null>(null);
   const unreadSnapshot = useRef<{ userId: string; since: string | null; ids: Set<string> }>();
   const [authOpen, setAuthOpen] = useState(false);
+  const [initiated, setInitiated] = useState<string>();
+  const authCommunity = useBrandCopy('community');
+  const authLogin = useBrandCopy('login');
   const [authMode, setAuthMode] = useState<AuthMode>('signin');
   const [busy, setBusy] = useState(false);
   const [authError, setAuthError] = useState('');
@@ -70,6 +79,20 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
     } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
     return () => subscription.unsubscribe();
   }, []);
+
+  useEffect(() => {
+    const user = session?.user;
+    if (!user) return;
+    try {
+      const intent = Number(sessionStorage.getItem(signupIntent));
+      if (!intent) return;
+      sessionStorage.removeItem(signupIntent);
+      const created = Date.parse(user.created_at);
+      if (Date.now() - intent <= signupWindow && created >= intent - 10_000 && created <= intent + signupWindow) {
+        setInitiated(user.id);
+      }
+    } catch { /* The standard welcome remains available. */ }
+  }, [session?.user]);
 
   useEffect(() => {
     const client = supabase;
@@ -175,12 +198,18 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
     setBusy(true);
     setAuthError('');
     try {
+      const returnPath = getOAuthReturnPath();
+      try {
+        if (authMode === 'signup' && !returnPath) sessionStorage.setItem(signupIntent, String(Date.now()));
+        else sessionStorage.removeItem(signupIntent);
+      } catch { /* Sign-in also works without the optional welcome marker. */ }
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
-        options: { redirectTo: window.location.origin + (getOAuthReturnPath() || '/') },
+        options: { redirectTo: window.location.origin + (returnPath || '/') },
       });
       if (error) throw error;
     } catch (cause) {
+      try { sessionStorage.removeItem(signupIntent); } catch { /* Optional welcome marker. */ }
       setAuthError(cause instanceof Error ? cause.message : 'Sign-in could not start.');
     } finally {
       setBusy(false);
@@ -193,6 +222,7 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
     if (error) setNotice(error.message);
     else {
       setIdentity(undefined);
+      setInitiated(undefined);
       setNotice('Signed out. See you after dark.');
     }
   }
@@ -201,7 +231,7 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
     <HangoutProvider userId={userId} onSignIn={signIn}>
     <div className="asset08-root">
       <AppContent route={route} appearance={appearance} session={session} profile={profile} role={role}
-        unreadCount={unreadCount} economy={economy} signIn={signIn} register={() => openAuth('signup')}
+        unreadCount={unreadCount} economy={economy} initiated={!!userId && initiated === userId} signIn={signIn} register={() => openAuth('signup')}
         onSignOut={() => void signOut()} onProfileUpdated={next =>
           setIdentity(previous => previous && { ...previous, profile: { ...next, created_at: previous.profile?.created_at } })} />
       {notice && (
@@ -215,7 +245,7 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
       )}
       <dialog
         ref={dialogRef}
-        className="auth-modal"
+        className="auth-modal life-surface"
         aria-labelledby="auth-heading"
         onClose={() => setAuthOpen(false)}
         onCancel={(e) => {
@@ -225,8 +255,10 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
         <button className="modal-close" onClick={() => setAuthOpen(false)} aria-label="Close" disabled={busy}>
           <X />
         </button>
-        <div className="eyebrow">PLAYER ACCESS</div>
+        {authOpen && <LifeAtmosphere feature />}
+        <div className="eyebrow">{brand.tagline}</div>
         <h2 id="auth-heading">{authMode === 'signup' ? 'Join the network' : 'Sign in to CRASHØUT'}</h2>
+        <p className="life-auth-copy">{authMode === 'signup' ? authCommunity : authLogin}</p>
         <p className="auth-intro">Use Discord or Telegram to access your CRASHØUT Network account.</p>
         <div className="auth-providers">
           <button className="primary" onClick={() => void continueWithProvider('discord')} disabled={busy}>
@@ -246,10 +278,10 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
 }
 
 function AppContent({
-  route, appearance, session, profile, role, unreadCount, economy, signIn, register, onSignOut, onProfileUpdated,
+  route, appearance, session, profile, role, unreadCount, economy, initiated, signIn, register, onSignOut, onProfileUpdated,
 }: {
   route: Route; appearance: AppAppearance; session: Session | null; profile: Profile | null; role: AppRole;
-  unreadCount: number | null; economy: EconomyState; signIn: () => void; register: () => void;
+  unreadCount: number | null; economy: EconomyState; initiated: boolean; signIn: () => void; register: () => void;
   onSignOut: () => void; onProfileUpdated: (profile: Profile) => void;
 }) {
   const active = route.page;
@@ -268,15 +300,13 @@ function AppContent({
   switch (active) {
     case 'home':
       page = <>
-        <header className="app-page-title">
-          <h1>The Hangout</h1>
-          <HangoutFixture />
-          <div className="app-home-links">
-            <a href={routes.dashboard}>Community bulletin</a>
-            {socialLinks.filter(link => link.page !== 'challenges' || session).map(link =>
-              <a key={link.page} href={routes[link.page]}><link.icon size={15} aria-hidden="true" /> {link.label}</a>)}
-          </div>
-        </header>
+        <HomeIdentity economy={economy} profile={profile} initiated={initiated}><HangoutFixture /></HomeIdentity>
+        <div className="app-home-links life-home-links">
+          <a href={routes.dashboard}>Community bulletin</a>
+          <a href={routes.entry}>Explore The Ø</a>
+          {socialLinks.filter(link => link.page !== 'challenges' || session).map(link =>
+            <a key={link.page} href={routes[link.page]}><link.icon size={15} aria-hidden="true" /> {link.label}</a>)}
+        </div>
         <ObjectiveActivity state={economy} />
         {pending[0] && <div className="challenge-alert" aria-live="polite">
           <ChallengeCard key={pending[0].id} item={pending[0]} reload={challenges.reload} />
@@ -284,6 +314,9 @@ function AppContent({
         <FeedPanel key={memberKey} signedIn={!!session} profile={profile} postId={null} conversation="network"
           onSignIn={signIn} onRegister={register} />
       </>;
+      break;
+    case 'entry':
+      page = <Entrance />;
       break;
     case 'dashboard':
     case 'destinations':
@@ -339,6 +372,7 @@ function AppContent({
       page = <section className="app-preferences">
         <header className="app-page-title"><h1>Application Preferences</h1></header>
         <MotionControls />
+        <BrandLanguagePreference />
       </section>;
       break;
     case 'shop':

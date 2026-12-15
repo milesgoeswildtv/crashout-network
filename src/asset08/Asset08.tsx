@@ -1,3 +1,4 @@
+import { BrandLanguageProvider, brand } from '../brandLanguage';
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import App from '../App';
 import type { AppAppearance } from '../AppPreview';
@@ -111,7 +112,7 @@ function ArenaIntro() {
       <span className="vfx-arena-energy" data-vfx-part="arena-energy" aria-hidden="true" /><ElectricalDetails />
     <p className="a08-kicker">Competitive access</p>
     <h3>THE Ø.</h3>
-    <p>Talk is cheap. Take it outside, then bring the bragging rights back home.</p>
+    <p>{brand.tagline}</p>
     <div className="a08-arena-links"><a href={routes.home}>Back to the hangout</a><a href={routes.challenges}>Call Øuts</a></div>
   </section>;
 }
@@ -119,5 +120,5 @@ function ArenaIntro() {
 const appearance: AppAppearance = { Brand, Backdrop: Environment, HangoutFixture, HangoutRail, ArenaIntro };
 
 export default function Asset08() {
-  return <MotionProvider><App appearance={appearance} /></MotionProvider>;
+  return <MotionProvider><BrandLanguageProvider><App appearance={appearance} /></BrandLanguageProvider></MotionProvider>;
 }

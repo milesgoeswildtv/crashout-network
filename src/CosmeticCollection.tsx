@@ -1,3 +1,5 @@
+import { LifeAtmosphere, useLifeReveal } from './motion/Life';
+import { useBrandCopy } from './brandLanguage';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowDownRight, ArrowLeft, ArrowUpRight, Check, ChevronRight, Search, SlidersHorizontal, X } from 'lucide-react';
 import { EconomyBalance, economyRequest, format, gameNames, styleColor, title, type EconomyState, type Item } from './NetworkEconomy';
@@ -43,6 +45,9 @@ type CollectionProps = {
 
 export default function CosmeticCollection({ state, mode, signedIn, onSignIn, detail, initialCollection, profile, children }: CollectionProps) {
   const { data, names } = state;
+  const purchaseCopy = useBrandCopy('purchase');
+  const vaultCopy = useBrandCopy('emptyVault');
+  const reveal = useLifeReveal();
   const { games } = useDestinationCatalog();
   const market = mode === 'exchange';
   const customize = mode === 'customize';
@@ -185,7 +190,7 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
   }
 
   return <section className={'experience collection-page ' + (customize ? 'customize-page' : market ? 'exchange-page' : 'vault-page')}>
-    {storefront ? <header className="experience-hero exchange-hero">
+    {storefront ? <header className="experience-hero exchange-hero"><LifeAtmosphere feature ooze />
       <img className="experience-hero-art" src={experienceArt.exchange} alt="" fetchPriority="high" />
       <div className="experience-hero-currency"><EconomyBalance state={state} /></div>
       <div className="experience-hero-copy">
@@ -195,7 +200,7 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
           {inventory.length ? 'Browse cosmetics' : 'Explore game shops'} <ArrowDownRight size={17} />
         </a>
       </div>
-    </header> : destination && market ? <header className="experience-hero destination-hero">
+    </header> : destination && market ? <header className="experience-hero destination-hero"><LifeAtmosphere feature />
       <DestinationPoster destination={destination} eager />
       <div className="experience-hero-copy">
         <a href={routes.shop} className="experience-back"><ArrowLeft size={15} /> {names.market}</a>
@@ -205,7 +210,7 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
           {destination.availability === 'available' && <a href={gameRoute(routes.destinations, destination.slug)}>Game details <ArrowUpRight size={14} /></a>}
         </div>
       </div>
-    </header> : !market && !customize ? <header className="experience-hero vault-hero">
+    </header> : !market && !customize ? <header className="experience-hero vault-hero"><LifeAtmosphere />
       <img className="experience-hero-art" src={experienceArt.vault} alt="" />
       <div className="experience-hero-copy"><h1>{destination?.name ?? names.stash}</h1>
         {data && signedIn && <p>{inventory.length} {inventory.length === 1 ? 'cosmetic' : 'cosmetics'} · {inventory.filter(item => item.equipped.length).length} equipped</p>}
@@ -216,7 +221,7 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
       {!customize && <EconomyBalance state={state} />}
     </CollectionHeading>}
 
-    {notice && <div className="experience-notice" role="status"><Check size={18} /> {notice} {market && <a href={routes.stash}>View {names.stash.toLowerCase()}</a>}</div>}
+    {notice && <div className="experience-notice life-feedback" role="status"><Check size={18} /> <span>{notice}{market && <small className="life-quip">{purchaseCopy}</small>}</span> {market && <a href={routes.stash}>View {names.stash.toLowerCase()}</a>}</div>}
     {!customize && <nav className="experience-tabs" aria-label={market ? 'Exchange departments' : 'Vault views'}>
       {views.map(([key, label]) => <a key={key} href={key === (market ? 'featured' : 'all') ? base : gameRoute(base, key)}
         aria-current={!destination && key === activeView ? 'page' : undefined}>{label}</a>)}
@@ -268,7 +273,7 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
             </section>
             {newReleases.length > 0 && <section className="experience-section"><div className="experience-section-title"><h2>New releases</h2>
               <a href={routes.shop + '/new'}>See new releases <ChevronRight size={15} /></a></div><div className="cosmetic-grid">{newReleases.map(tile)}</div></section>}
-            {uniqueCollections.length > 0 && <section className="experience-section"><h2>Collections</h2>
+            {uniqueCollections.length > 0 && <section ref={reveal} className="experience-section life-reveal"><h2>Collections</h2>
               <div className="exchange-collections">{uniqueCollections.map(name => {
                 const cover = group.find(item => item.collection_name === name)!;
                 return <a key={name} href={collectionLink(name)}>
@@ -285,6 +290,7 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
             {results.length ? <div className="cosmetic-grid">{results.map(tile)}</div> : <div className="experience-empty">
               <p>{query || category !== 'all' || rarity !== 'all' || collection !== 'all' ? 'No cosmetics match these filters.' :
                 market ? 'No CØIN cosmetics are available in this collection.' : 'No cosmetics in this view yet.'}</p>
+              {!market && !customize && !stash.length && <p className="life-quip">{vaultCopy}</p>}
               {!market && !query && <a href={routes.shop}>Explore {names.market.toLowerCase()} <ArrowUpRight size={15} /></a>}
             </div>}
           </section>}
