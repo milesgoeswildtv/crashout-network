@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Radio, X } from 'lucide-react';
 import ApplicationShell from './ApplicationShell';
-import { routes, socialLinks, useAppRoute, type Route } from './navigation';
+import { navigate, routes, socialLinks, useAppRoute, validatedReturnPath, type Route } from './navigation';
 import { supabase, telegramAuthEnabled } from './lib';
 import SocialPanel from './SocialPanel';
 import FeedPanel from './FeedPanel';
@@ -10,7 +10,7 @@ import AdminPanel from './AdminPanel';
 import ShopPanel from './ShopPanel';
 import { RoyaltyPreference } from './ProgressPanel';
 import CosmeticCollection, { WalletExperience } from './CosmeticCollection';
-import Objectives, { ObjectiveActivity } from './Objectives';
+import Objectives from './Objectives';
 import RepExperience, { RepFeedback } from './RepExperience';
 import LegacyExperience from './LegacyExperience';
 import NetworkHub, { type Profile } from './NetworkHub';
@@ -22,11 +22,31 @@ import type { Session } from '@supabase/supabase-js';
 import type { AppAppearance } from './AppPreview';
 import { MotionControls, useMotion } from './motion/Motion';
 import { BrandLanguagePreference, brand, useBrandCopy } from './brandLanguage';
-import { Entrance, HomeIdentity } from './BrandSurfaces';
+import { FirstArrival, SignInStage, WebsiteArrival } from './BrandSurfaces';
+import PersonalHome from './PersonalHome';
 import { LifeAtmosphere } from './motion/Life';
 import { useNetworkEconomy, type EconomyState } from './NetworkEconomy';
 
 const signupIntent = 'crashout.brand.signup.v1';
+const arrivalSeen = 'crashout_arrival_v2';
+const authReturn = 'crashout.brand.auth-return.v2';
+
+function arrivalAlreadySeen() {
+  const query = new URLSearchParams(location.search);
+  if (query.has('code') || query.has('error') || query.get('oauth') === 'signin') return true;
+  if (/(?:^#|&)(?:access_token|type|error_description)=/.test(location.hash)) return true;
+  try {
+    return document.cookie.split(';').some(value => value.trim() === arrivalSeen + '=1')
+      || sessionStorage.getItem(arrivalSeen) === '1';
+  } catch { return false; }
+}
+function rememberArrival() {
+  try {
+    document.cookie = arrivalSeen + '=1; Path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+  } catch { /* The session storage fallback is tab-local. */ }
+  try { sessionStorage.setItem(arrivalSeen, '1'); } catch { /* The current page still continues. */ }
+}
+
 const signupWindow = 15 * 60_000;
 
 type AuthMode = 'signin' | 'signup';
@@ -48,12 +68,18 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
   const motion = useMotion()?.engine;
   const route = useAppRoute();
   const [notice, setNotice] = useState('');
-  const [session, setSession] = useState<Session | null>(null);
+  const [session, setSession] = useState<Session | null | undefined>(() => supabase ? undefined : null);
+  const [arrived, setArrived] = useState(arrivalAlreadySeen);
+  const completeArrival = useCallback(() => {
+    rememberArrival();
+    setArrived(true);
+  }, []);
   const [identity, setIdentity] = useState<{ userId: string; profile: Profile | null; role: AppRole }>();
   const [unreadCount, setUnreadCount] = useState<number | null>(null);
   const unreadSnapshot = useRef<{ userId: string; since: string | null; ids: Set<string> }>();
   const [authOpen, setAuthOpen] = useState(false);
   const [initiated, setInitiated] = useState<string>();
+  const finishInitiation = useCallback(() => setInitiated(undefined), []);
   const authCommunity = useBrandCopy('community');
   const authLogin = useBrandCopy('login');
   const [authMode, setAuthMode] = useState<AuthMode>('signin');
@@ -88,11 +114,37 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
       if (!intent) return;
       sessionStorage.removeItem(signupIntent);
       const created = Date.parse(user.created_at);
-      if (Date.now() - intent <= signupWindow && created >= intent - 10_000 && created <= intent + signupWindow) {
-        setInitiated(user.id);
-      }
+      if (Date.now() - intent > signupWindow || created < intent - 10_000 || created > intent + signupWindow || !Number.isFinite(created)) return;
+      const welcomed = 'crashout.arrival.welcomed.' + user.id;
+      try {
+        if (localStorage.getItem(welcomed)) return;
+        localStorage.setItem(welcomed, '1');
+      } catch { /* The sign-in intent has already been consumed. */ }
+      setInitiated(user.id);
     } catch { /* The standard welcome remains available. */ }
   }, [session?.user]);
+
+  useEffect(() => {
+    const arrival = route.page === 'entry';
+    if (session === undefined || (arrival && !arrived)) return;
+    const consent = (arrival || route.page === 'login') && getOAuthReturnPath();
+    if (consent && session) {
+      window.location.replace(consent);
+      return;
+    }
+    if (!arrival && route.page !== 'login' && (route.page !== 'home' || session)) return;
+    if (arrival) rememberArrival();
+    if (!session) {
+      if (route.page !== 'login') navigate(routes.login + (arrival ? route.search ?? '' : ''), true);
+      return;
+    }
+    let next: string | undefined;
+    try {
+      next = validatedReturnPath(sessionStorage.getItem(authReturn));
+      sessionStorage.removeItem(authReturn);
+    } catch { /* HOME is the default after sign-in. */ }
+    navigate(next ?? routes.home, true);
+  }, [arrived, route.page, route.search, session]);
 
   useEffect(() => {
     const client = supabase;
@@ -168,28 +220,15 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
   function openAuth(mode: AuthMode) {
     setAuthMode(mode);
     setAuthError('');
-    setAuthOpen(true);
+    if (route.page !== 'login' && route.page !== 'entry') setAuthOpen(true);
   }
   function getOAuthReturnPath() {
     if (new URLSearchParams(window.location.search).get('oauth') !== 'signin') return null;
-    const value = sessionStorage.getItem('crashout.oauth.return');
-    return value && value.startsWith('/oauth/consent?authorization_id=') ? value : null;
+    try {
+      const value = sessionStorage.getItem('crashout.oauth.return');
+      return value && value.startsWith('/oauth/consent?authorization_id=') ? value : null;
+    } catch { return null; }
   }
-  useEffect(() => {
-    const returnPath = getOAuthReturnPath();
-    if (!returnPath) return;
-    if (!supabase) {
-      openAuth('signin');
-      return;
-    }
-    supabase.auth
-      .getSession()
-      .then(({ data }) => {
-        if (data.session) window.location.replace(returnPath);
-        else openAuth('signin');
-      })
-      .catch(() => openAuth('signin'));
-  }, []);
   async function continueWithProvider(provider: 'discord' | 'custom:telegram') {
     if (!supabase) {
       setAuthError('Authentication is temporarily unavailable.');
@@ -199,9 +238,18 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
     setAuthError('');
     try {
       const returnPath = getOAuthReturnPath();
+      rememberArrival();
       try {
-        if (authMode === 'signup' && !returnPath) sessionStorage.setItem(signupIntent, String(Date.now()));
-        else sessionStorage.removeItem(signupIntent);
+        if (!returnPath) {
+          sessionStorage.setItem(signupIntent, String(Date.now()));
+          // Keep explicit content deep links after provider authentication.
+          const keep = route.detail || ['shop', 'events', 'account', 'missions', 'stash'].includes(route.page);
+          if (keep) sessionStorage.setItem(authReturn, route.path + (route.search ?? ''));
+          else sessionStorage.removeItem(authReturn);
+        } else {
+          sessionStorage.removeItem(signupIntent);
+          sessionStorage.removeItem(authReturn);
+        }
       } catch { /* Sign-in also works without the optional welcome marker. */ }
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
@@ -209,7 +257,10 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
       });
       if (error) throw error;
     } catch (cause) {
-      try { sessionStorage.removeItem(signupIntent); } catch { /* Optional welcome marker. */ }
+      try {
+        sessionStorage.removeItem(signupIntent);
+        sessionStorage.removeItem(authReturn);
+      } catch { /* Optional preferences for the authentication return. */ }
       setAuthError(cause instanceof Error ? cause.message : 'Sign-in could not start.');
     } finally {
       setBusy(false);
@@ -227,11 +278,51 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
     }
   }
   const signIn = () => openAuth('signin');
+  const register = () => openAuth('signup');
+  const fullSignIn = route.page === 'login' || route.page === 'entry';
+  const AuthHeading = fullSignIn ? 'h1' : 'h2';
+  const authControls = <>
+        <div className="eyebrow">{brand.tagline}</div>
+        <AuthHeading id="auth-heading">{authMode === 'signup' ? 'Join the network' : 'Sign in to CRASHØUT'}</AuthHeading>
+        <p className="life-auth-copy">{authMode === 'signup' ? authCommunity : authLogin}</p>
+        <p className="auth-intro">Use Discord or Telegram to access your CRASHØUT Network account.</p>
+        <div className="auth-providers">
+          <button className="primary" onClick={() => void continueWithProvider('discord')} disabled={busy}>
+            Continue with Discord
+          </button>
+          {telegramAuthEnabled ? (
+            <button className="social-action" onClick={() => void continueWithProvider('custom:telegram')} disabled={busy}>
+              Continue with Telegram
+            </button>
+          ) : <p className="settings-note">Telegram sign-in is pending setup.</p>}
+        </div>
+        {authError && <div className="auth-error" role="alert">{authError}</div>}
+  </>;
+
+  if (route.page === 'entry' && !arrived) return <WebsiteArrival Mark={appearance.ArrivalBrand}
+    Backdrop={appearance.Backdrop} onContinue={completeArrival} />;
+  if (userId && initiated === userId && (fullSignIn || route.page === 'home')) {
+    return <FirstArrival onContinue={finishInitiation} />;
+  }
+  if (fullSignIn || (route.page === 'home' && !userId)) {
+    return <SignInStage Brand={appearance.Brand}>
+      {session === undefined || session ? <p role="status">Opening your account…</p> : <>
+        {authControls}
+        <div className="signin-options">
+          <button type="button" className="social-muted" onClick={authMode === 'signup' ? signIn : register}>
+            {authMode === 'signup' ? 'Already a member? Sign in' : 'Create an account'}
+          </button>
+          <a href={routes.hangout}>Browse The Hangout</a>
+        </div>
+        {notice && <p role="status">{notice}</p>}
+      </>}
+    </SignInStage>;
+  }
   return (
     <HangoutProvider userId={userId} onSignIn={signIn}>
     <div className="asset08-root">
-      <AppContent route={route} appearance={appearance} session={session} profile={profile} role={role}
-        unreadCount={unreadCount} economy={economy} initiated={!!userId && initiated === userId} signIn={signIn} register={() => openAuth('signup')}
+      <AppContent route={route} appearance={appearance} session={session ?? null} profile={profile} role={role}
+        unreadCount={unreadCount} economy={economy} signIn={signIn} register={register}
         onSignOut={() => void signOut()} onProfileUpdated={next =>
           setIdentity(previous => previous && { ...previous, profile: { ...next, created_at: previous.profile?.created_at } })} />
       {notice && (
@@ -256,21 +347,7 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
           <X />
         </button>
         {authOpen && <LifeAtmosphere feature />}
-        <div className="eyebrow">{brand.tagline}</div>
-        <h2 id="auth-heading">{authMode === 'signup' ? 'Join the network' : 'Sign in to CRASHØUT'}</h2>
-        <p className="life-auth-copy">{authMode === 'signup' ? authCommunity : authLogin}</p>
-        <p className="auth-intro">Use Discord or Telegram to access your CRASHØUT Network account.</p>
-        <div className="auth-providers">
-          <button className="primary" onClick={() => void continueWithProvider('discord')} disabled={busy}>
-            Continue with Discord
-          </button>
-          {telegramAuthEnabled ? (
-            <button className="social-action" onClick={() => void continueWithProvider('custom:telegram')} disabled={busy}>
-              Continue with Telegram
-            </button>
-          ) : <p className="settings-note">Telegram sign-in is pending setup.</p>}
-        </div>
-        {authError && <div className="auth-error" role="alert">{authError}</div>}
+        {authControls}
       </dialog>
     </div>
     </HangoutProvider>
@@ -278,10 +355,10 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
 }
 
 function AppContent({
-  route, appearance, session, profile, role, unreadCount, economy, initiated, signIn, register, onSignOut, onProfileUpdated,
+  route, appearance, session, profile, role, unreadCount, economy, signIn, register, onSignOut, onProfileUpdated,
 }: {
   route: Route; appearance: AppAppearance; session: Session | null; profile: Profile | null; role: AppRole;
-  unreadCount: number | null; economy: EconomyState; initiated: boolean; signIn: () => void; register: () => void;
+  unreadCount: number | null; economy: EconomyState; signIn: () => void; register: () => void;
   onSignOut: () => void; onProfileUpdated: (profile: Profile) => void;
 }) {
   const active = route.page;
@@ -299,24 +376,23 @@ function AppContent({
   let page;
   switch (active) {
     case 'home':
+      page = session && <PersonalHome key={memberKey} userId={session.user.id} profile={profile} economy={economy}
+        pending={pending} />;
+      break;
+    case 'hangout':
       page = <>
-        <HomeIdentity economy={economy} profile={profile} initiated={initiated}><HangoutFixture /></HomeIdentity>
-        <div className="app-home-links life-home-links">
+        <header className="app-page-title"><h1>The Hangout</h1><HangoutFixture /></header>
+        <div className="app-home-links">
           <a href={routes.dashboard}>Community bulletin</a>
-          <a href={routes.entry}>Explore The Ø</a>
           {socialLinks.filter(link => link.page !== 'challenges' || session).map(link =>
             <a key={link.page} href={routes[link.page]}><link.icon size={15} aria-hidden="true" /> {link.label}</a>)}
         </div>
-        <ObjectiveActivity state={economy} />
         {pending[0] && <div className="challenge-alert" aria-live="polite">
           <ChallengeCard key={pending[0].id} item={pending[0]} reload={challenges.reload} />
         </div>}
         <FeedPanel key={memberKey} signedIn={!!session} profile={profile} postId={null} conversation="network"
           onSignIn={signIn} onRegister={register} />
       </>;
-      break;
-    case 'entry':
-      page = <Entrance />;
       break;
     case 'dashboard':
     case 'destinations':
@@ -396,7 +472,7 @@ function AppContent({
   }
 
   return <ApplicationShell route={route} appearance={appearance} profile={profile} signedIn={!!session} staff={staff}
-        unreadCount={unreadCount} economy={economy} onSignIn={signIn} onSignOut={onSignOut} rail={rail} showRail={active === 'home'}>
+        unreadCount={unreadCount} economy={economy} onSignIn={signIn} onSignOut={onSignOut} rail={rail} showRail={active === 'hangout'}>
         {page}
         <RepFeedback key={'feedback:' + memberKey} state={economy} member={userId} />
       </ApplicationShell>;

@@ -1,12 +1,14 @@
 import {
-  Bell, CalendarDays, ClipboardList, Gamepad2, House, Medal, MessageCircle, Newspaper,
+  Bell, CalendarDays, ClipboardList, Gamepad2, House, Armchair, Medal, MessageCircle, Newspaper,
   Package, Settings, Shield, SlidersHorizontal, Store, Swords, TrendingUp, Users,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 export const routes = {
-  home: '/',
-  entry: '/enter',
+  entry: '/',
+  login: '/login',
+  home: '/home',
+  hangout: '/hangout',
   players: '/people',
   feed: '/feed',
   messages: '/messages',
@@ -30,7 +32,8 @@ export type Route = { page: Page; detail?: string; path: string; search?: string
 
 export const navigation = [
   { id: 'network', label: 'NETWØRK', links: [
-    { page: 'home', label: 'The Hangout', icon: House },
+    { page: 'home', label: 'Home', icon: House },
+    { page: 'hangout', label: 'The Hangout', icon: Armchair },
     { page: 'players', label: 'People', icon: Users },
     { page: 'feed', label: 'Feed', icon: Newspaper },
     { page: 'messages', label: 'Messages', icon: MessageCircle },
@@ -77,6 +80,7 @@ function matchRoute(pathname: string): Route | undefined {
     '/stash': routes.stash, '/black-market': routes.shop,
   };
   const original = pathname.replace(/\/$/, '') || '/';
+  if (original === '/enter') return { page: 'entry', path: routes.entry };
   const first = '/' + original.split('/')[1];
   const path = aliases[first] ? aliases[first] + original.slice(first.length) : original;
   const exact = (Object.entries(routes) as [Page, string][]).find(([, url]) => url === path);
@@ -92,24 +96,33 @@ function legacyPath(hash: string) {
   if (name === 'home' && tail[0] === 'lounge') return routes.messages;
   if (name === 'home' && tail[0] === 'news') return '/hangout/news/' + tail[1];
   if (!Object.prototype.hasOwnProperty.call(routes, name)) return undefined;
-  const base = routes[name as Page];
+  const base = name === 'home' ? routes.hangout : routes[name as Page];
   return tail.length ? base + '/' + tail.join('/') : base;
 }
 
 function readRoute(): Route {
   const location = window.location;
   const alias = location.pathname === '/' || location.pathname === '/asset-08' ? legacyPath(location.hash) : undefined;
-  const route = (alias && matchRoute(alias)) || matchRoute(location.pathname) || { page: 'home' as const, path: '/' };
+  const route = (alias && matchRoute(alias)) || matchRoute(location.pathname) || { page: 'hangout' as const, path: routes.hangout };
   return { ...route, search: location.search };
 }
 
 const locationEvent = 'crashout:navigate';
 
-export function navigate(path: string) {
+export function navigate(path: string, replace = false) {
   if (window.location.pathname + window.location.search !== path || window.location.hash) {
-    window.history.pushState(null, '', path);
+    if (replace) window.history.replaceState(null, '', path);
+    else window.history.pushState(null, '', path);
   }
   window.dispatchEvent(new Event(locationEvent));
+}
+
+export function validatedReturnPath(value: string | null) {
+  if (!value?.startsWith('/') || value.startsWith('//') || value.includes('\\')) return;
+  const url = new URL(value, window.location.origin);
+  if (url.origin !== window.location.origin) return;
+  const route = matchRoute(url.pathname);
+  if (route && route.page !== 'entry' && route.page !== 'login') return route.path + url.search;
 }
 
 export function useAppRoute() {

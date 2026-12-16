@@ -236,7 +236,7 @@ export const assetSlots: Record<string, AssetSlot> = {
   'liquid-deformation': { target: 'wordmark', trigger: 'drip', asset: null },
   'drop-separation': { target: 'wordmark', trigger: 'drip', asset: null },
   'liquid-bubbles': { target: 'arena', trigger: 'arena-focus', asset: null },
-  'bubble-burst': { target: 'arena', trigger: 'enter-arena', asset: null },
+  'bubble-burst': { target: 'arena', trigger: 'launch-ignition', asset: null },
   'toxic-impact': { target: 'arena', trigger: 'match-start', asset: null },
   'electrical-discharge': { target: 'fixture', trigger: 'sparks', asset: null },
   'glass-fracture': { target: 'arena', trigger: 'callout-incoming', asset: null },

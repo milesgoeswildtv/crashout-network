@@ -8,12 +8,12 @@ export function useDestinationCatalog() {
     let active = true;
     const request = readDestinations();
     if (!request) {
-      setError('The destination catalog is unavailable.');
+      setError('The Game Library is unavailable.');
       return;
     }
     void request.then(({ data, error: failure }) => {
       if (!active) return;
-      if (failure) setError('The destination catalog could not be loaded.');
+      if (failure) setError('The Game Library could not be loaded.');
       else setGames(data ?? []);
     });
     return () => { active = false; };

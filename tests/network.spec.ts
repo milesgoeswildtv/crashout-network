@@ -20,7 +20,7 @@ test('uses a test-only Network session, records a launch, and enforces administr
   const userId = await seedNetworkSession(page, 'Network QA');
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
+  await page.goto('/hangout');
   await expect(page.getByRole('heading', { name: 'Afterhours' })).toBeVisible();
   const menu = page.getByRole('button', { name: 'Open navigation' });
   await menu.click();
@@ -87,7 +87,7 @@ test('signup offers Discord and starts the provider PKCE flow', async ({ page })
     authorize = new URL(route.request().url());
     return route.fulfill({ body: 'Provider redirect fixture' });
   });
-  await page.goto('/');
+  await page.goto('/hangout');
   await page.getByRole('main').getByRole('button', { name: 'Sign up', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Join the network' });
   await expect(dialog.getByText('Telegram sign-in is pending setup.')).toBeVisible();
@@ -106,8 +106,9 @@ test('destination consent carries a fresh return through provider sign-in', asyn
     return route.fulfill({ body: 'Provider redirect fixture' });
   });
   await page.goto('/oauth/consent?authorization_id=guest-list-request');
-  await page.getByRole('dialog', { name: 'Sign in to CRASHØUT' })
-    .getByRole('button', { name: 'Continue with Discord' }).click();
+  await expect(page).toHaveURL(/\/login\?oauth=signin$/);
+  await expect(page.getByRole('heading', { name: 'Sign in to CRASHØUT' })).toBeVisible();
+  await page.getByRole('main').getByRole('button', { name: 'Continue with Discord' }).click();
   await expect.poll(() => authorize?.searchParams.get('redirect_to'))
     .toBe('http://127.0.0.1:5173/oauth/consent?authorization_id=guest-list-request');
 });

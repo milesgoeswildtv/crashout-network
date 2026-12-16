@@ -74,9 +74,7 @@ export function readMotionSettings(): MotionSettings {
 
 // Fixed effect IDs make individual installations and QA overrides explicit.
 export const effectRules = {
-  ignition: ['cinematics', 1800, 0],
-  'enter-arena': ['cinematics', 820, 0],
-  'return-network': ['cinematics', 640, 0],
+  ignition: ['cinematics', 2400, 0],
   'launch-ignition': ['cinematics', 650, 900],
   'match-ignition': ['cinematics', 650, 900],
   navigation: ['interface', 470, 180],

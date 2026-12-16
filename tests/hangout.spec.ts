@@ -11,7 +11,7 @@ test('opens both panels, locks in an event, and replies from the condensed feed'
     values ('${id}','giveaway','${giveaway}','Join the giveaway on the Network.',now()+interval '1 hour',now()+interval '2 hours');
     insert into network_feed.entries(author_id,audience,body) values ('${member}','network','${thread}');`);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/');
+  await page.goto('/hangout');
   const rail = page.getByRole('complementary', { name: 'What’s happening at CrashØut' });
   const home = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'The Hangout' });
   const eventWindow = rail.locator('.side-event-window');
@@ -77,7 +77,7 @@ test('CrashØut FM plays audio and changes tracks', async ({ page }) => {
   ] }));
   await page.route('**/audio/*.wav', route => route.fulfill({ body: wav, contentType: 'audio/wav' }));
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/');
+  await page.goto('/hangout');
   const media = page.locator('.fm-panel audio');
   await expect(media).toHaveAttribute('src', '/audio/one.wav');
   await page.locator('.fm-track').click();

@@ -232,12 +232,14 @@ for (const width of [390, 1440]) {
     await page.getByRole('button', { name: 'Locked', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Night Shift' })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'In Good Company' })).toBeVisible();
-    await page.goto('/');
+    await page.goto('/home');
+    await expect(page.getByRole('heading', { name: 'Riley Vale', exact: true })).toBeVisible();
+    const shortcut = page.getByRole('complementary', { name: 'Current objectives' });
+    await expect(shortcut.getByRole('link', { name: 'Objectives' })).toHaveAttribute('href', '/objectives');
+    await expect(page.getByRole('main').getByText('Anyone around for a late game?')).toHaveCount(0);
+    await page.goto('/hangout');
     await expect(page.getByRole('heading', { name: 'The Hangout', exact: true })).toBeVisible();
     await expect(page.getByRole('main').getByText('Anyone around for a late game?')).toBeVisible();
-    const shortcut = page.getByRole('complementary', { name: 'Current objectives' });
-    await expect(shortcut).toBeInViewport();
-    await expect(shortcut.getByRole('link', { name: 'Objectives' })).toHaveAttribute('href', '/objectives');
     await capture(page, info, '14-hangout', width, true);
     await expect(page.getByRole('main')).toHaveCount(1);
     expect(errors).toEqual([]);
