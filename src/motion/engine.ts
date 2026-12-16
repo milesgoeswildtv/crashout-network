@@ -25,7 +25,6 @@ export class MotionEngine {
   private route = '';
   private zone = 'network';
   private tier: MotionTier = 'identity';
-  private arenaWaiting = false;
   private atmosphereKey: keyof typeof atmosphere = 'daylight';
   private jobs = new Map<string, Job>();
   private animations = new Map<Animation, Running>();
@@ -39,7 +38,6 @@ export class MotionEngine {
   private timer?: number;
   private frame?: number;
   private poorSamples = 0;
-  private startedThisPage = false;
   private occupancy = 0;
   private lastTyping = -Infinity;
   private draining = false;
@@ -165,7 +163,6 @@ export class MotionEngine {
 
   private startCycle() {
     if (!this.running) return;
-    if (!this.startedThisPage && this.enabled('cinematics')) this.schedule('boot', 120, () => this.ignite());
     wordRoles.forEach(role => {
       if (this.enabled('flicker') && this.settings.switches[role] !== false) this.repeat(role, 7800, 26800);
     });
@@ -217,7 +214,7 @@ export class MotionEngine {
     root.dataset.vfxAtmospheric = String(this.enabled('atmosphere'));
     root.dataset.vfxCinematics = String(this.enabled('cinematics'));
     const calm = this.settings.profile === 'dead' || this.reduced;
-    const inArena = this.zone === 'arena' && (!this.arenaWaiting || !this.running || !this.enabled('cinematics'));
+    const inArena = this.zone === 'arena';
     root.style.setProperty('--vfx-violet', String(calm ? .13 : inArena ? tone.violet * .38 : tone.violet));
     root.style.setProperty('--vfx-green', String(calm ? .08 : inArena ? tone.green + .16 : tone.green));
   }
@@ -242,7 +239,7 @@ export class MotionEngine {
   private scheduleRare() {
     this.schedule('rare', this.interval(30_000, 77_000), () => {
       const candidates: Effect[] = ['sparks', 'seam', 'power-loss', 'failed-ignition', 'line-interference'];
-      if (!this.occupiedInput() && !this.arenaWaiting && !this.root?.dataset.vfxSequence) {
+      if (!this.occupiedInput() && !this.root?.dataset.vfxSequence) {
         this.play(candidates[Math.floor(this.random() * candidates.length)]);
       }
       this.scheduleRare();
@@ -305,23 +302,23 @@ export class MotionEngine {
     return node;
   }
 
-  private ignite() {
-    this.startedThisPage = true;
-    try {
-      if (sessionStorage.getItem('crashout.vfx.ignited')) return;
-      sessionStorage.setItem('crashout.vfx.ignited', '1');
-    } catch { /* In restricted tabs, the in-memory guard still applies. */ }
-    this.play('ignition');
+  beginWebsiteArrival() {
+    this.schedule('website-arrival', 55, () => this.play('ignition'));
+    return () => {
+      this.unschedule('website-arrival');
+      if (this.root?.dataset.vfxSequence !== 'ignition') return;
+      this.cancelGroup('sequence');
+      this.unschedule('sequence');
+      delete this.root.dataset.vfxSequence;
+    };
   }
 
   setRoute(key: string, zone: 'network' | 'arena', tier: MotionTier) {
     if (this.route === key) return;
-    const previous = this.zone;
     const first = !this.route;
     this.route = key;
     this.zone = zone;
     this.tier = tier;
-    this.arenaWaiting = zone === 'arena' && previous !== 'arena' && !first;
     if (!first) {
       for (const [animation, item] of this.animations) {
         if (!item.ambient || !item.owner.isConnected) this.removeAnimation(animation);
@@ -331,16 +328,8 @@ export class MotionEngine {
       if (this.root) delete this.root.dataset.vfxSequence;
       const selected = this.root?.querySelector<HTMLElement>('.app-nav-link[aria-current="page"]');
       if (selected) this.play('navigation', selected);
-      if (previous === 'arena' && zone === 'network') this.play('return-network');
     }
     this.refreshEnvironment();
-  }
-
-  arenaReady(available: boolean) {
-    if (!this.arenaWaiting) return;
-    this.arenaWaiting = false;
-    this.refreshEnvironment();
-    if (available) this.play('enter-arena');
   }
 
   private record(key: string) {
@@ -451,7 +440,7 @@ export class MotionEngine {
     } else if (effect === 'led') {
       if (scene?.dataset.lifeFeature === 'true') dim(scene, 'scene-led', .39);
       else dim(wordmark, 'led', .50);
-    } else if (effect === 'ignition' && wordmark && this.enabled('flicker')) {
+    } else if (effect === 'ignition' && wordmark) {
       const light = (owner: HTMLElement | undefined, role: string, delay: number) => {
         const node = owner?.querySelector<HTMLElement>(`[data-vfx-part="${role}"]`);
         if (!owner || !node) return;
@@ -467,12 +456,24 @@ export class MotionEngine {
           light(wordmark, role, index * 135);
         }
       }
-      if (this.settings.switches['word-o'] !== false) {
+      if (this.enabled('flicker') && this.settings.switches['word-o'] !== false) {
         light(wordmark, 'reflection-ooze', 540);
         light(wordmark, 'reflection-spill', 540);
       }
-      light(fixture, 'tube', 160);
-      light(fixture, 'tube-halo', 160);
+      if (this.enabled('drips')) {
+        use(wordmark, 'arrival-neck', [
+          { opacity: .05, transform: 'scaleY(.16)' },
+          { opacity: .87, transform: 'scaleY(1.05)', offset: .67 },
+          { opacity: .55, transform: 'scaleY(.45)', offset: .78 },
+          { opacity: .18, transform: 'scaleY(.28)' },
+        ], duration * .78, duration * .28);
+        use(wordmark, 'arrival-drop', [
+          { opacity: 0, transform: 'translateY(0) scale(.62,.82)' },
+          { opacity: .9, transform: 'translateY(1px) scale(.68,1.18)', offset: .34 },
+          { opacity: .7, transform: 'translateY(9px) scale(.74,1.31)', offset: .63 },
+          { opacity: 0, transform: 'translateY(48px) scale(.77,1.12)' },
+        ], duration * .48, duration * .58);
+      }
     } else if (effect === 'drift' && scene) {
       use(scene, 'scene-light', [
         { transform: 'translate3d(0,0,0)', opacity: .55 },
@@ -528,7 +529,7 @@ export class MotionEngine {
       if (!owner || !owner.isConnected) continue;
       if (!elementVisible(owner)) continue;
       const existing = owner.querySelector<HTMLElement>(`[data-vfx-part="${cue.role}"]`);
-      const competitive = ['enter-arena', 'launch-ignition', 'match-ignition', 'arena-focus', 'competitive-notice',
+      const competitive = ['launch-ignition', 'match-ignition', 'arena-focus', 'competitive-notice',
         'callout-incoming', 'callout-accepted'].includes(effect)
         || (effect === 'navigation' && preferred?.matches('[data-arena-link]'));
       const tone = competitive ? 'green' : 'violet';

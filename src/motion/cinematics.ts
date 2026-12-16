@@ -21,10 +21,6 @@ export function sequence(id: Effect, strength: number): LayerCue[] {
   switch (id) {
     case 'ignition':
       return [bloom('boot-violet', .58, .66, .12), bloom('green-reflection', .55, .76, .19), bloom('seam', .67, .42, .51)];
-    case 'enter-arena':
-      return [bloom('arena-energy', .81), bloom('green-reflection', .51), bloom('seam', .61, .48, .25)];
-    case 'return-network':
-      return [bloom('boot-violet', .52), bloom('arena-energy', .19, .62)];
     case 'launch-ignition':
     case 'match-ignition':
       return [bloom('control', .84), bloom('arena-energy', .53), bloom('seam', .59, .6, .16)];

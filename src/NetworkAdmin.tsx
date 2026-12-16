@@ -66,7 +66,7 @@ export default function NetworkAdmin() {
     {error && <p role="alert" className="auth-error">{error}</p>}
     {message && <p role="status" className="auth-message">{message}</p>}
     <section className="admin-section">
-      <div className="settings-title"><Gamepad2 /><div><b>Destination availability</b><span>Controls access from the hub directory.</span></div></div>
+      <div className="settings-title"><Gamepad2 /><div><b>Game availability</b><span>Controls access from the Game Library.</span></div></div>
       {destinations && <ul className="hub-list">{destinations.map(destination => <li key={destination.slug}>
         <span>{destination.name}<small>{availabilityLabels[destination.availability]}</small></span>
         <label>Availability for {destination.name}

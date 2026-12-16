@@ -4,7 +4,7 @@ import { useState } from 'react';
 type Identity = { display_name: string; username: string; avatar_url: string | null };
 export type ProfileSlots = Partial<Record<string, { name: string; asset: string | null }>>;
 
-function CosmeticLayer({ source, className }: { source: string; className?: string }) {
+export function CosmeticLayer({ source, className }: { source: string; className?: string }) {
   const [failed, setFailed] = useState(false);
   return failed ? null : <img className={className} src={source} alt="" referrerPolicy="no-referrer" onError={() => setFailed(true)} />;
 }

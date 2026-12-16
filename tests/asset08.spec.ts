@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { mkdir, writeFile } from 'node:fs/promises';
 
 test.use({ launchOptions: { executablePath: process.env.ASSET08_CHROMIUM } });
 
@@ -14,7 +15,7 @@ const people = ['Vale', 'Nova', 'Rook', 'Echo', 'Iris'].map((display_name, index
 const launcher = 'https://game.asset08.example.test/';
 
 async function mockNetwork(page: Page, signedIn: boolean, motionFixture: {
-  challenge?: boolean; catalogReady?: Promise<void>; recentSignup?: boolean;
+  challenge?: boolean; catalogReady?: Promise<void>; recentSignup?: boolean; oauth?: boolean;
 } = {}) {
   const url = process.env.VITE_SUPABASE_URL;
   if (!url || new URL(url).hostname !== '127.0.0.1') throw new Error('Asset 08 QA requires a local fixture API URL.');
@@ -22,7 +23,7 @@ async function mockNetwork(page: Page, signedIn: boolean, motionFixture: {
   const startsAt = new Date(now + 3_600_000).toISOString();
   const endsAt = new Date(now + 7_200_000).toISOString();
   const created_at = new Date(now - 7_200_000).toISOString();
-  const profile = { id, username: 'fixture_player', display_name: 'Test Player', player_id: 'TEST08', avatar_url: null, created_at };
+  const profile = { id, username: 'fixture_player', display_name: 'Test Player', player_id: 'TEST08', avatar_url: motionFixture.oauth ? '/art/network/guest-baddie.webp' : null, created_at };
   const event = { id: eventId, kind: 'tournament', title: 'Afterhours arcade bracket', description: 'An event fixture.',
     starts_at: startsAt, ends_at: endsAt, join_url: null, recap_post_id: null, cancelled_at: null };
   const items = [
@@ -68,15 +69,17 @@ async function mockNetwork(page: Page, signedIn: boolean, motionFixture: {
     });
   }
 
+  const exp = Math.floor(now / 1000) + 3600;
+  const encode = (obj: object) => Buffer.from(JSON.stringify(obj)).toString('base64url');
+  const access_token = encode({ alg: 'HS256', typ: 'JWT' }) + '.' + encode({ sub: id, aud: 'authenticated', exp }) + '.fixture';
+  const session = {
+    access_token, refresh_token: 'fixture', token_type: 'bearer', expires_at: exp, expires_in: 3600,
+    user: { id, aud: 'authenticated', user_metadata: {}, app_metadata: { provider: 'discord' },
+      created_at: motionFixture.recentSignup ? new Date(now + 500).toISOString() : created_at },
+  };
   if (signedIn) {
-    const exp = Math.floor(now / 1000) + 3600;
-    const encode = (obj: object) => Buffer.from(JSON.stringify(obj)).toString('base64url');
-    const access_token = encode({ alg: 'HS256', typ: 'JWT' }) + '.' + encode({ sub: id, aud: 'authenticated', exp }) + '.fixture';
     await page.addInitScript(({ key, session }) => localStorage.setItem(key, JSON.stringify(session)), {
-      key: 'sb-127-auth-token',
-      session: { access_token, refresh_token: 'fixture', token_type: 'bearer', expires_at: exp,
-        user: { id, aud: 'authenticated', user_metadata: {}, app_metadata: { provider: 'discord' },
-          created_at: motionFixture.recentSignup ? new Date(now).toISOString() : created_at } },
+      key: 'sb-127-auth-token', session,
     });
   }
 
@@ -87,13 +90,44 @@ async function mockNetwork(page: Page, signedIn: boolean, motionFixture: {
     const name = endpoint.pathname.split('/').at(-1);
     const json = (data: unknown) => route.fulfill({ json: data });
     switch (name) {
+      case 'authorize':
+        if (!motionFixture.oauth) return json([]);
+        expect(endpoint.searchParams.get('code_challenge_method')?.toLowerCase()).toBe('s256');
+        return route.fulfill({ status: 302, headers: { location: (endpoint.searchParams.get('redirect_to') || 'http://127.0.0.1:5173/') + '?code=qa-pkce-code' } });
+      case 'token':
+        if (!motionFixture.oauth) return json([]);
+        expect(args.auth_code).toBe('qa-pkce-code');
+        expect(args.code_verifier).toBeTruthy();
+        return json(session);
+      case 'network_announcements':
+        return json([
+          { id: 'ab080000-0000-4000-8000-000000000051', title: 'Killeя Amøng Us patch notes', body: 'Full playtest notes for the test environment.', published_at: created_at },
+          { id: 'ab080000-0000-4000-8000-000000000052', title: 'Inside the new collection', body: 'The complete fixture collection announcement.', published_at: created_at },
+        ]);
+      case 'network_destination_visits':
+        return json([{ slug: 'poker', launch_count: 3, last_launched_at: created_at }]);
+      case 'get_network_progress':
+        return json({ achievements: [{ id: 'both-doors', name: 'Both Doors Open', awarded_at: created_at }] });
+      case 'network_member_economy_v1':
+        return json({ enabled: true, balance: 140, catalog: [],
+          rep: { xp: 310, level: 1, floor: 0, next: 500, rank: { name: 'LURKER', color: '#bdcd91' } },
+          stash: [
+            { id: 'banner-fixture', name: 'North Wing', category: 'banner', asset: '/art/network/poker-room.webp', color: '#b8ce93', acquired_at: created_at, equipped: ['network'] },
+            { id: 'frame-fixture', name: 'Silver Arc', category: 'avatar-frame', asset: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="none" stroke="#ccd9a9" stroke-width="4"/><circle cx="60" cy="60" r="51" fill="none" stroke="#7b8f62" stroke-width="1" stroke-dasharray="15 4 6 3"/></svg>'), acquired_at: created_at, equipped: ['network'] },
+            { id: 'title-fixture', name: 'Night Shift', category: 'title', asset: null, acquired_at: created_at, equipped: ['network'] },
+          ],
+          missions: [{ id: 'home-objective', name: 'Three Nights', count: 2, target: 3, category: 'daily', status: 'in progress' }],
+        });
       case 'profiles': return json(endpoint.searchParams.get('id')?.startsWith('in.') ? people : profile);
       case 'friendships': return json(people.map(person => ({ requester: id, addressee: person.id })));
       case 'user_roles': return json({ role: 'player' });
       case 'notifications':
         return route.fulfill({ json: unread, headers: { 'content-range': '*/' + unread.length } });
       case 'network_events':
-        return json(endpoint.searchParams.has('id') ? event : endpoint.searchParams.get('ends_at')?.startsWith('gt.') ? [event] : []);
+        return json(endpoint.searchParams.has('id') ? event : endpoint.searchParams.get('ends_at')?.startsWith('gt.') ? [event] : motionFixture.oauth ? [{
+          ...event, id: 'ab080000-0000-4000-8000-000000000037', title: 'Opening night replay',
+          starts_at: new Date(now - 90_000_000).toISOString(), ends_at: new Date(now - 85_000_000).toISOString(), recap_post_id: postId,
+        }] : []);
       case 'network_event_rsvps':
         if (req.method() === 'POST' || req.method() === 'DELETE') {
           lockedIn = req.method() === 'POST';
@@ -103,7 +137,7 @@ async function mockNetwork(page: Page, signedIn: boolean, motionFixture: {
       case 'network_destination_catalog_v1':
         await motionFixture.catalogReady;
         return json(gameNames.map((game, index) => ({
-          name: game, slug: gameSlugs[index], description: 'A signed-in Network destination.',
+          name: game, slug: gameSlugs[index], description: 'A game from the NetwØrk.',
           availability: 'available', category: ['Fighting', 'Arcade', 'Poker', 'Survival'][index],
           website_network_sign_in: true, launch_url: launcher, game_key: gameSlugs[index],
         })));
@@ -168,7 +202,7 @@ test('renders the supplied artwork in the Hangout and Game Library across viewpo
   page.on('pageerror', error => errors.push(error.message));
   for (const [width, height] of [[1440, 1000], [390, 844], [320, 812]]) {
     await page.setViewportSize({ width, height });
-    await page.goto('/');
+    await page.goto('/hangout');
     await ready(page);
     await expect(page.getByRole('heading', { name: 'Afterhours' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Your circle' })).toBeVisible();
@@ -235,7 +269,7 @@ test('shares release preferences between routes and starts the regular auth flow
   await page.getByRole('button', { name: 'Effects off' }).click();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   expect(await page.locator('.cn-o').evaluate(node => getComputedStyle(node).animationName)).toBe('none');
-  await page.goto('/');
+  await page.goto('/hangout');
   await expect(page.getByRole('heading', { name: 'Afterhours' })).toBeVisible();
   await expect(page.locator('.cn-wordmark')).toHaveAttribute('data-motion', 'on');
   await expect(page.getByText('DEV PREVIEW', { exact: true })).toHaveCount(0);
@@ -277,11 +311,10 @@ test('uses real application transitions and event handlers for motion cues', asy
   });
   const observed = (cue: string) => page.evaluate(cue =>
     (window as typeof window & { observedMotionCues: Set<string> }).observedMotionCues.has(cue), cue);
-  await page.goto('/');
+  await page.goto('/hangout');
   const root = page.locator('.vfx-root');
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
   await expect.poll(() => observed('callout-incoming')).toBe(true);
-  await expect.poll(() => observed('ignition')).toBe(true);
   await expect(page.locator('.cn-o')).toBeVisible();
   await expect(root).not.toHaveAttribute('data-vfx-sequence', 'ignition');
   await expect.poll(api.subscribed).toBeTruthy();
@@ -308,22 +341,19 @@ test('uses real application transitions and event handlers for motion cues', asy
 
   await nav.getByRole('link', { name: 'Game Library' }).click();
   await expect(page.getByText('Loading games…')).toBeVisible();
-  await expect(root).not.toHaveAttribute('data-vfx-sequence', 'enter-arena');
   loadCatalog();
-  await expect(root).toHaveAttribute('data-vfx-sequence', 'enter-arena');
-  await page.screenshot({ path: info.outputPath('the-o-ignition-desktop.png') });
+  await expect(page.getByRole('heading', { name: 'Game Library' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Enter Shyst' })).toBeVisible();
+  await page.screenshot({ path: info.outputPath('the-o-library-desktop.png') });
   await nav.getByRole('link', { name: 'The Hangout' }).click();
-  await expect(root).toHaveAttribute('data-vfx-sequence', 'return-network');
-  await page.reload();
-  await expect(root).not.toHaveAttribute('data-vfx-sequence', 'ignition');
-  expect(await page.evaluate(() => sessionStorage.getItem('crashout.vfx.ignited'))).toBe('1');
+  await expect.poll(() => observed('ignition')).toBe(false);
 });
 
 test('motion controls survive a reload and honor keyboard, touch, reduced motion and visibility', async ({ browser }, info) => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   try {
     await mockNetwork(page, false);
-    await page.goto('http://127.0.0.1:5173/');
+    await page.goto('http://127.0.0.1:5173/hangout');
     const root = page.locator('.vfx-root');
     await (await openNavigation(page)).getByRole('link', { name: 'Application Preferences' }).click();
     const open = page.getByRole('button', { name: 'Motion settings' });
@@ -378,7 +408,7 @@ test('motion controls survive a reload and honor keyboard, touch, reduced motion
 
 test('local-time profiles and future asset playback have bounded fallbacks and cleanup', async ({ page }) => {
   await mockNetwork(page, false);
-  await page.goto('/');
+  await page.goto('/hangout');
   await page.locator('.vfx-root').waitFor();
   await page.route('**/test-motion-frame.png', route => route.fulfill({ contentType: 'image/png',
     body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aTWsAAAAASUVORK5CYII=', 'base64') }));
@@ -426,7 +456,7 @@ for (const width of [320, 375, 390, 430, 768]) {
     await mockNetwork(page, true);
     await page.setViewportSize({ width, height: 700 });
     await page.emulateMedia({ reducedMotion: width === 390 ? 'no-preference' : 'reduce' });
-    await page.goto('/');
+    await page.goto('/hangout');
     await expect(page.getByRole('heading', { name: 'The Hangout', exact: true })).toBeVisible();
     const menu = page.getByRole('button', { name: 'Open navigation' });
     const drawer = page.getByRole('dialog', { name: 'NetwØrk navigation' });
@@ -492,94 +522,157 @@ for (const width of [1024, 1440]) {
   });
 }
 
-test('applies the house voice, tiered scenes and motion preferences on desktop and mobile', async ({ page }, info) => {
+
+async function recordArrival(page: Page, folder: string) {
+  const devtools = await page.context().newCDPSession(page);
+  const frames: { data: string; time: number }[] = [];
+  devtools.on('Page.screencastFrame', frame => {
+    if (frame.metadata.timestamp !== undefined) frames.push({ data: frame.data, time: frame.metadata.timestamp });
+    void devtools.send('Page.screencastFrameAck', { sessionId: frame.sessionId }).catch(() => {});
+  });
+  await devtools.send('Page.startScreencast', { format: 'jpeg', quality: 73, maxWidth: 1280, maxHeight: 900 });
+  return async () => {
+    await devtools.send('Page.stopScreencast');
+    await devtools.detach();
+    await mkdir(folder, { recursive: true });
+    await Promise.all(frames.map((frame, index) => writeFile(folder + '/' + index + '.jpg', Buffer.from(frame.data, 'base64'))));
+    await writeFile(folder + '/timestamps.json', JSON.stringify(frames.map(frame => frame.time)));
+  };
+}
+
+test('plays the standalone website arrival, completes OAuth signup and opens the independent personal Home', async ({ page }, info) => {
   test.setTimeout(60_000);
-  await mockNetwork(page, false);
+  await mockNetwork(page, false, { oauth: true, recentSignup: true });
   await page.setViewportSize({ width: 1440, height: 960 });
+  const stopRecording = process.env.ARRIVAL_EVIDENCE === '1' ? await recordArrival(page, info.outputPath('arrival-frames')) : undefined;
   await page.goto('/');
+  const arrival = page.getByRole('main', { name: 'CRASHØUT NETWØRK entrance' });
   const root = page.locator('.vfx-root');
-  const home = page.locator('.life-home');
-  await expect(home).toContainText('WE’RE ALL A LITTLE FUCKED UP HERE.');
-  await expect(root).toHaveAttribute('data-life-tier', 'identity');
-  await page.screenshot({ path: info.outputPath('life-home-desktop.png') });
-  const intro = page.getByRole('link', { name: 'Explore The Ø' });
-  await intro.click();
-  const entrance = page.locator('.life-entry');
-  await expect(entrance).toContainText('THE CALM BEFORE THE Ø.');
-  await expect(entrance).toContainText('BEAUTIFULLY DYSFUNCTIONAL.');
-  await expect(entrance.getByRole('link', { name: '• ENTER THE Ø •' })).toHaveAttribute('href', '/games');
-  await page.screenshot({ path: info.outputPath('life-entrance-desktop.png') });
-  const bounds = (await entrance.boundingBox())!;
-  const layer = entrance.locator('.life-depth');
-  await page.mouse.move(bounds.x + 15, bounds.y + 20);
-  await page.mouse.move(bounds.x + bounds.width * .85, bounds.y + bounds.height * .3);
-  await expect.poll(() => layer.evaluate(node => getComputedStyle(node).transform)).not.toBe('matrix(1, 0, 0, 1, 0, 0)');
-  if (process.env.BRAND_MOTION_EVIDENCE === '1') {
-    // Capture browser frames while the visible entrance responds to real mouse input.
-    for (let i = 0; i < 20; i++) {
-      await page.mouse.move(bounds.x + bounds.width * (.15 + .7 * (i / 19)), bounds.y + bounds.height * (.3 + .35 * (i / 19)));
-      await page.screenshot({ path: info.outputPath('frames', String(i).padStart(2, '0') + '.png'), clip: { ...bounds, height: Math.min(bounds.height, 630) } });
-    }
+  await expect(arrival.getByRole('heading')).toHaveText('WE’RE ALL A LITTLE FUCKED UP HERE.');
+  await expect(arrival.getByRole('button', { name: '• ENTER THE Ø •' })).toBeVisible();
+  await expect(page.locator('.app-header, .app-sidebar, .feed-composer, .economy-balance')).toHaveCount(0);
+  await expect(root).toHaveAttribute('data-vfx-sequence', 'ignition');
+  if (process.env.ARRIVAL_EVIDENCE === '1') {
+    await page.screenshot({ path: info.outputPath('01-website-entrance-desktop.png') });
+    await expect.poll(() => page.locator('[data-vfx-part="arrival-drop"]').evaluate(node =>
+      node.getAnimations().some(animation => animation.playState === 'running'))).toBe(true);
+    await page.screenshot({ path: info.outputPath('02-website-ooze-desktop.png') });
   }
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(root).toHaveAttribute('data-vfx-state', 'static');
-  await expect.poll(() => layer.evaluate(node => getComputedStyle(node).transform)).toBe('none');
-  await expect(entrance.getByRole('link', { name: '• ENTER THE Ø •' })).toBeVisible();
-  await page.screenshot({ path: info.outputPath('life-entrance-reduced-desktop.png') });
-  await entrance.getByRole('link', { name: '• ENTER THE Ø •' }).click();
-  await expect(page).toHaveURL(/\/games$/);
-  await page.goBack();
-  await expect(entrance).toBeVisible();
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await (await openNavigation(page)).getByRole('link', { name: 'Application Preferences' }).click();
-  await expect(root).toHaveAttribute('data-life-tier', 'utility');
-  await page.getByRole('checkbox', { name: 'Clean language' }).check();
-  await page.reload();
-  await expect(page.getByRole('checkbox', { name: 'Clean language' })).toBeChecked();
-  for (const width of [320, 375, 390, 430, 768]) {
-    await page.setViewportSize({ width, height: 844 });
-    const navigation = await openNavigation(page);
-    await navigation.getByRole('link', { name: 'The Hangout' }).click();
-    await expect(home).toContainText('GOOD TO HAVE YOU HERE.');
-    await expect(home).not.toContainText('FUCKED');
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-    if (width === 390) await page.screenshot({ path: info.outputPath('life-home-clean-mobile.png') });
-    await intro.click();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-    if (width === 390) await page.screenshot({ path: info.outputPath('life-entrance-mobile.png') });
+  await expect(page).toHaveURL(/\/login$/, { timeout: 5500 });
+  await expect(page.locator('.app-header')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Sign in to CRASHØUT' })).toBeVisible();
+  await page.screenshot({ path: info.outputPath('03-login-desktop.png') });
+  await page.getByRole('button', { name: 'Create an account' }).click();
+  await page.getByRole('button', { name: 'Continue with Discord' }).click();
+  await expect(page.getByText('YOU’RE ONE OF US NOW.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'MAKE YOURSELF AT FUCKING HOME.' })).toBeVisible();
+  await page.screenshot({ path: info.outputPath('04-member-initiation-desktop.png') });
+  await page.getByRole('button', { name: 'Continue to Home' }).click();
+  await expect(page).toHaveURL(/\/home$/);
+  const main = page.getByRole('main');
+  await expect(main.getByRole('heading', { name: 'Test Player' })).toBeVisible();
+  await expect(main.getByText('@fixture_player')).toBeVisible();
+  await expect(main.getByText('Night Shift', { exact: true }).first()).toBeVisible();
+  await expect(main.getByLabel('XP toward the next REP level')).toHaveAttribute('aria-valuenow', '310');
+  await expect(main.locator('.personal-banner')).toHaveAttribute('src', '/art/network/poker-room.webp');
+  await expect(main.locator('.personal-avatar-frame')).toBeVisible();
+  await expect(main.getByRole('heading', { name: 'NETWØRK LIVE' })).toBeVisible();
+  await expect(main.getByRole('heading', { name: 'Afterhours arcade bracket' })).toBeVisible();
+  await expect(main.getByRole('heading', { name: 'Opening night replay' })).toBeVisible();
+  await expect(main.getByRole('link', { name: 'Read recap' })).toHaveAttribute('href', '/feed/post/' + postId);
+  await expect(main.getByRole('heading', { name: 'Pokeя' })).toBeVisible();
+  await expect(main.getByText('Both Doors Open')).toBeVisible();
+  await expect(main.getByText('Vale', { exact: true })).toBeVisible();
+  await expect(main.getByRole('textbox', { name: 'Write a post' })).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath('05-personal-home-desktop.png'), fullPage: true });
+  await stopRecording?.();
+  const nav = page.getByRole('navigation', { name: 'Main navigation' });
+  expect(await nav.getByRole('group', { name: 'NETWØRK', exact: true }).getByRole('link').first().textContent()).toBe('Home');
+  await main.getByRole('button', { name: 'Next story' }).click();
+  await expect(main.getByRole('heading', { name: 'Inside the new collection' })).toBeInViewport();
+  await main.getByRole('link', { name: 'Read article' }).click();
+  await expect(page.getByText('The complete fixture collection announcement.')).toBeVisible();
+  await nav.getByRole('link', { name: 'The Hangout' }).click();
+  await expect(page.getByRole('heading', { name: 'The Hangout', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Afterhours' })).toBeVisible();
+  await page.screenshot({ path: info.outputPath('06-hangout-desktop.png') });
+  await nav.getByRole('link', { name: 'Game Library' }).click();
+  await expect(page.getByRole('heading', { name: 'Game Library' })).toBeVisible();
+  await expect(root).not.toHaveAttribute('data-vfx-sequence', 'ignition');
+  await expect(arrival).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath('07-game-library-desktop.png') });
+  await page.getByRole('link', { name: 'CRASHØUT NETWØRK home' }).click();
+  await expect(page).toHaveURL(/\/home$/);
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/home$/);
+  await expect(arrival).toHaveCount(0);
+  await expect(page.getByText('YOU’RE ONE OF US NOW.')).toHaveCount(0);
+  const newTab = await page.context().newPage();
+  try {
+    await mockNetwork(newTab, true);
+    await newTab.goto('http://127.0.0.1:5173/');
+    await expect(newTab).toHaveURL(/\/home$/);
+    await expect(newTab.getByRole('main', { name: 'CRASHØUT NETWØRK entrance' })).toHaveCount(0);
+  } finally {
+    await newTab.close();
   }
-  await page.setViewportSize({ width: 390, height: 844 });
-  await entrance.getByRole('link', { name: 'Back to The Hangout' }).click();
-  await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();
-  const auth = page.getByRole('dialog', { name: 'Sign in to CRASHØUT' });
-  await expect(auth).toContainText('Welcome back.');
-  await expect(auth.getByRole('button', { name: 'Continue with Discord' })).toBeVisible();
-  await page.screenshot({ path: info.outputPath('life-authentication-mobile.png') });
-  await page.keyboard.press('Escape');
-  await expect(auth).not.toBeVisible();
 });
 
-for (const recentSignup of [true, false]) {
-  test(`applies initiation only to the first arrival for a ${recentSignup ? 'new' : 'returning'} member`, async ({ page }) => {
-    await mockNetwork(page, true, { recentSignup });
-    await page.addInitScript(() => {
-      if (!sessionStorage.getItem('fixture:initial')) {
-        sessionStorage.setItem('fixture:initial', '1');
-        sessionStorage.setItem('crashout.brand.signup.v1', String(Date.now()));
-      }
+test('shows arrival once for an existing member and preserves mobile navigation and reduced motion', async ({ page }, info) => {
+  test.setTimeout(45_000);
+  await mockNetwork(page, true, { oauth: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const arrival = page.getByRole('main', { name: 'CRASHØUT NETWØRK entrance' });
+  await expect(arrival).toBeVisible();
+  await expect(page.locator('.vfx-root')).toHaveAttribute('data-vfx-state', 'static');
+  await expect.poll(() => arrival.evaluate(node => node.getAnimations({ subtree: true }).length)).toBe(0);
+  await page.screenshot({ path: info.outputPath('08-returning-reduced-arrival-mobile.png') });
+  await arrival.getByRole('button', { name: '• ENTER THE Ø •' }).click();
+  await expect(page).toHaveURL(/\/home$/);
+  await expect(page.getByRole('heading', { name: 'Test Player' })).toBeVisible();
+  await expect(page.getByText('YOU’RE ONE OF US NOW.')).toHaveCount(0);
+  for (const width of [320, 375, 390, 430, 768]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    if (width === 390) await page.screenshot({ path: info.outputPath('09-personal-home-mobile.png'), fullPage: true });
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  const reel = page.locator('.personal-reel');
+  await reel.scrollIntoViewIfNeeded();
+  const bounds = (await reel.boundingBox())!;
+  const device = await page.context().newCDPSession(page);
+  await device.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+  const y = Math.round(bounds.y + bounds.height / 3);
+  const right = Math.round(bounds.x + bounds.width * .91);
+  await device.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: right, y }] });
+  for (let step = 1; step <= 8; step++) {
+    await device.send('Input.dispatchTouchEvent', {
+      type: 'touchMove', touchPoints: [{ x: Math.round(right - bounds.width * .8 * step / 8), y }],
     });
-    await page.goto('/');
-    const home = page.locator('.life-home');
-    await expect(page.locator('.app-sign-out')).toHaveCount(1);
-    await expect.poll(() => page.evaluate(() => sessionStorage.getItem('crashout.brand.signup.v1'))).toBeNull();
-    if (recentSignup) {
-      await expect(home).toContainText('YOU’RE ONE OF US NOW.');
-      await expect(home).toContainText('MAKE YOURSELF AT FUCKING HOME.');
-    } else {
-      await expect(home).not.toContainText('YOU’RE ONE OF US NOW.');
-    }
-    await page.reload();
-    await expect(page.locator('.app-sign-out')).toHaveCount(1);
-    await expect(home).not.toContainText('YOU’RE ONE OF US NOW.');
-  });
-}
+  }
+  await device.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(page.getByRole('heading', { name: 'Inside the new collection' })).toBeInViewport();
+  await device.detach();
+  const nav = await openNavigation(page);
+  await expect(nav.getByRole('link', { name: 'Home', exact: true })).toHaveAttribute('aria-current', 'page');
+  await page.screenshot({ path: info.outputPath('10-home-sidebar-mobile.png') });
+  await nav.getByRole('link', { name: 'The Hangout' }).click();
+  await expect(page).toHaveURL(/\/hangout$/);
+  await expect(page.getByRole('heading', { name: 'Afterhours' })).toBeVisible();
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/home$/);
+  await expect(arrival).toHaveCount(0);
+});
+
+test('keeps a valid content link through provider sign-in without replaying the website entrance', async ({ page }) => {
+  await mockNetwork(page, false, { oauth: true });
+  await page.goto('/objectives');
+  await expect(page.getByRole('main', { name: 'CRASHØUT NETWØRK entrance' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Sign in to view objectives' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Continue with Discord' }).click();
+  await expect(page).toHaveURL(/\/objectives$/);
+  await expect(page.locator('.app-sign-out')).toHaveCount(1);
+  await expect(page.getByRole('main', { name: 'CRASHØUT NETWØRK entrance' })).toHaveCount(0);
+});

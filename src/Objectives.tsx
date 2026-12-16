@@ -1,6 +1,6 @@
 import { LifeAtmosphere } from './motion/Life';
 import { useBrandCopy } from './brandLanguage';
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type KeyboardEvent } from 'react';
 import { ArrowUpRight, Check, Clock3, Gamepad2, LockKeyhole, RotateCcw, SlidersHorizontal, Target, Zap } from 'lucide-react';
 import { format, economyRequest, styleColor, title, type EconomyState, type Mission } from './NetworkEconomy';
 import { useDestinationCatalog } from './useListedGames';
@@ -31,15 +31,15 @@ const objectiveCategories = [['daily', 'Daily'], ['weekly', 'Weekly'], ['seasona
 
 type ObjectiveProps = { state: EconomyState; signedIn: boolean; onSignIn: () => void };
 
-export function ObjectiveActivity({ state }: { state: EconomyState }) {
+export function ObjectiveActivity({ state, fallback }: { state: EconomyState; fallback?: ReactNode }) {
   const { data } = state;
   const missions = data?.enabled ? data.missions?.filter(mission => mission.category !== 'street' && !historyStatuses.includes(mission.status)) ?? [] : [];
   const next = missions.find(mission => mission.status === 'completed') ?? missions.find(mission => mission.status !== 'locked');
-  return next && <aside className="objective-activity" aria-label="Current objectives">
+  return next ? <aside className="objective-activity" aria-label="Current objectives">
     <Target size={20} aria-hidden="true" />
     <span><strong>{next.name}</strong><small>{next.status === 'completed' ? 'Reward ready to claim' : `${next.count} / ${next.target} complete`}</small></span>
     <a href={routes.missions}>Objectives <ArrowUpRight size={15} /></a>
-  </aside>;
+  </aside> : fallback;
 }
 
 export default function Objectives({ state, signedIn, onSignIn }: ObjectiveProps) {

@@ -10,7 +10,7 @@ import { useDestinationCatalog } from './useListedGames';
 import './application-shell.css';
 
 const routeTiers: Partial<Record<Page, MotionTier>> = {
-  home: 'identity', entry: 'identity', shop: 'identity', destinations: 'identity', dashboard: 'identity',
+  home: 'identity', hangout: 'content', shop: 'identity', destinations: 'identity', dashboard: 'identity',
   stash: 'content', missions: 'content', rankings: 'content', street: 'content', events: 'content',
   messages: 'content', feed: 'content', players: 'content', challenges: 'content',
 };
@@ -215,7 +215,7 @@ export default function ApplicationShell({
                   {group.links.filter(item => (item.page !== 'admin' || staff) && (data?.enabled || !['missions','stash'].includes(item.page))).map(item => {
                     const label = labels[item.page] ?? item.label;
                     const count = item.page === 'missions' ? unclaimedObjectives : item.page === 'notifications' ? unreadCount : null;
-                    const selected = (route.page === item.page || route.page === 'dashboard' && item.page === 'home')
+                    const selected = (route.page === item.page || route.page === 'dashboard' && item.page === 'hangout')
                       && (item.page !== 'destinations' || !route.detail);
                     return <a key={item.page} className="app-nav-link" href={routes[item.page]} aria-current={selected ? 'page' : undefined}
                       aria-label={label} title={iconOnly ? label : undefined} data-arena-link={item.page === 'destinations' ? true : undefined}>

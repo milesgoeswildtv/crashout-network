@@ -1,4 +1,3 @@
-import { useMotion } from './motion/Motion';
 import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { Bell, SlidersHorizontal, UserRound } from 'lucide-react';
@@ -22,7 +21,7 @@ export type DestinationCard = {
 
 export type Announcement = { id: string; title: string; body: string; published_at: string };
 export type Profile = { player_id: string; username: string; display_name: string; avatar_url: string | null; created_at?: string };
-type Visit = { slug: string; launch_count: number; last_launched_at: string };
+export type Visit = { slug: string; launch_count: number; last_launched_at: string };
 type HubData = { destinations: DestinationCard[] | null; announcements: Announcement[] | null };
 
 export const availabilityLabels: Record<DestinationCard['availability'], string> = {
@@ -41,6 +40,12 @@ export function readAnnouncements(limit = 10) {
   return supabase?.from('network_announcements').select('id,title,body,published_at').order('published_at', { ascending: false }).limit(limit);
 }
 
+export function readGameVisits(userId: string) {
+  return supabase?.from('network_destination_visits')
+    .select('slug,launch_count,last_launched_at').eq('user_id', userId)
+    .order('last_launched_at', { ascending: false });
+}
+
 export default function NetworkHub({ directory, destinationSlug, directoryIntro, session, profile, unreadCount, announcementId, onRegister }: {
   directory: boolean;
   destinationSlug?: string;
@@ -51,7 +56,6 @@ export default function NetworkHub({ directory, destinationSlug, directoryIntro,
   announcementId: string | null;
   onRegister: () => void;
 }) {
-  const motion = useMotion()?.engine;
   const [hub, setHub] = useState<HubData | null>(null);
   const [visits, setVisits] = useState<Visit[] | null>();
   const [filter, setFilter] = useState('all');
@@ -75,19 +79,13 @@ export default function NetworkHub({ directory, destinationSlug, directoryIntro,
   }, [userId, reload]);
 
   useEffect(() => {
-    if (directory && hub) motion?.arenaReady(hub.destinations !== null);
-  }, [motion, directory, hub]);
-
-  useEffect(() => {
     const client = supabase;
     if (!client || !userId) return;
     let current = true;
     const load = async () => {
       try {
-        const { data, error } = await client.from('network_destination_visits')
-          .select('slug,launch_count,last_launched_at').eq('user_id', userId)
-          .order('last_launched_at', { ascending: false });
-        if (current) setVisits(error ? null : data);
+        const response = await readGameVisits(userId);
+        if (current) setVisits(response?.error ? null : response?.data);
       } catch {
         if (current) setVisits(null);
       }
@@ -106,12 +104,12 @@ export default function NetworkHub({ directory, destinationSlug, directoryIntro,
     setLaunchError('');
     try {
       const { data, error } = await supabase.rpc('launch_network_destination_v1', { p_slug: destination.slug });
-      if (error || typeof data !== 'string') throw new Error('No destination URL was returned.');
+      if (error || typeof data !== 'string') throw new Error('No game link was returned.');
       const target = new URL(data);
       if (target.protocol !== 'https:') throw new Error('The URL is not HTTPS.');
       window.location.assign(target);
     } catch {
-      setLaunchError('The destination could not be opened. Refresh its status and try again.');
+      setLaunchError('The game could not be opened. Refresh and try again.');
       setLaunching(null);
       setReload(value => value + 1);
     }
@@ -181,13 +179,13 @@ export default function NetworkHub({ directory, destinationSlug, directoryIntro,
             {destinationSlug ? <a className="hub-link" href="/games">All games</a> : <label className="directory-filter">
               <span><SlidersHorizontal size={15} aria-hidden="true" /> Availability</span>
               <select value={filter} onChange={event => setFilter(event.target.value)}>
-                <option value="all">All destinations</option>
+                <option value="all">All games</option>
                 {Object.entries(availabilityLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
               </select>
             </label>}
           </div>
           {directoryIntro}
-          {destinationSlug && destinations && !selected ? <p className="hub-empty">That game is unavailable in the destination registry.</p>
+          {destinationSlug && destinations && !selected ? <p className="hub-empty">That game is unavailable.</p>
             : games(destinationSlug && selected ? [selected] : shown, false)}
           {selected && <p><a className="hub-link" href={'/exchange/' + encodeURIComponent(selected.slug)}>Browse game cosmetics</a></p>}
         </section>
@@ -198,7 +196,7 @@ export default function NetworkHub({ directory, destinationSlug, directoryIntro,
           <section className="home-games" aria-labelledby="home-games-heading">
             <div className="home-section-heading">
               <h2 id="home-games-heading">The Ø<span>.</span></h2>
-              <a className="hub-link" href="/games">View directory</a>
+              <a className="hub-link" href="/games">View Game Library</a>
             </div>
             {continueGame && <div className="hub-resume">
               <span>Continue playing</span><strong>{continueGame.name}</strong>
@@ -229,7 +227,7 @@ export default function NetworkHub({ directory, destinationSlug, directoryIntro,
                 {visits === undefined ? <p role="status">Loading activity…</p> : visits === null ? <p>Activity is unavailable.</p> : <>
                   <dl className="hub-stats">
                     <div><dt>Hub launches</dt><dd>{visits.reduce((total, visit) => total + visit.launch_count, 0)}</dd></div>
-                    <div><dt>Destinations visited</dt><dd>{visits.length}</dd></div>
+                    <div><dt>Games opened</dt><dd>{visits.length}</dd></div>
                   </dl>
                   <h3>Recently visited</h3>
                   {visits.length ? <ul className="hub-list">{visits.slice(0, 4).map(visit => {

@@ -1,5 +1,7 @@
 # Brand language and motion V1
 
+[V2.2 arrival and personal HOME](ARRIVAL_HOME_V22.md) supersedes the routing and HOME layout described in this release record.
+
 The house voice lives in `src/brandLanguage.tsx`. Use the locked expressions on editorial and welcome surfaces. Use `useBrandCopy` for optional secondary copy after a confirmed action or in an empty state. Keep the actual result, price, authorization, or error in the existing functional copy. Clean language is a browser preference under Application Preferences.
 
 The Hangout is the default landing page. `/enter` is the editorial arrival for THE Ø, linked from Home, with the game library one step away. The welcome appears once after a signup-initiated OAuth return in the same tab when the authenticated account creation time matches that intent. Existing accounts and returns to an OAuth consent screen use the standard experience. HOME displays the authenticated profile, approved equipped theme or banner, avatar, title and server-provided REP where available.
