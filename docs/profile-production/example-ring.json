@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "variants": [
+    { "role": "ring", "kind": "image", "src": "/assets/profile/ring-study.svg", "shape": "circle", "dimensions": [512, 512], "fit": "contain" }
+  ]
+}

@@ -11,7 +11,7 @@ type RequestRow = { id:string; requester:string; player?:Player };
 type PublicProfile={player_id:string;username:string;display_name:string;avatar_url:string|null;joined_at:string;friend_count:number};
 type NotificationRow = { id:string; title:string; body:string; read_at:string|null; created_at:string };
 
-export default function SocialPanel({session,mode}:{session:Session|null;mode:'PLAYERS'|'NOTIFICATIONS'}) {
+export default function SocialPanel({session,mode,playerId,ownPlayerId}:{session:Session|null;mode:'PLAYERS'|'NOTIFICATIONS';playerId?:string;ownPlayerId?:string}) {
   const emptyNotifications = useBrandCopy('emptyNotifications');
   const [term,setTerm]=useState('');
   const [results,setResults]=useState<Player[]>([]);
@@ -27,7 +27,7 @@ export default function SocialPanel({session,mode}:{session:Session|null;mode:'P
   const [reportMessage,setReportMessage]=useState('');
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
-  const appearanceIds = [...new Set([...(friends.map(friend => friend.player_id)), ...(selectedProfile ? [selectedProfile.player_id] : [])])].slice(0,100).join(',');
+  const appearanceIds = [...new Set([...(selectedProfile ? [selectedProfile.player_id] : []), ...friends.map(friend => friend.player_id)])].slice(0,100).join(',');
   useEffect(() => {
     if (!session || !appearanceIds) return;
     let active = true;
@@ -35,6 +35,17 @@ export default function SocialPanel({session,mode}:{session:Session|null;mode:'P
       .then(result => { if (active) setAppearances(result); }).catch(() => { if (active) setAppearances({}); });
     return () => { active = false; };
   }, [appearanceIds, session?.user.id]);
+
+  useEffect(() => {
+    if (!session || !playerId || !supabase) return;
+    let active = true;
+    void supabase.rpc('get_public_player_profile', { target_player_id: playerId }).then(({ data, error }) => {
+      if (!active) return;
+      setSelectedProfile(error ? null : Array.isArray(data) ? data[0] ?? null : data);
+      if (error || !data || Array.isArray(data) && !data.length) setError('This profile is unavailable.');
+    });
+    return () => { active = false; };
+  }, [session?.user.id, playerId]);
 
   async function refresh() {
     if(!supabase)return;
@@ -127,9 +138,18 @@ export default function SocialPanel({session,mode}:{session:Session|null;mode:'P
     <h1>{mode==='PLAYERS'?<>FIND YOUR <em>PEOPLE.</em></>:<>YOUR <em>INBOX.</em></>}</h1>
     <p className="social-lead">{mode==='PLAYERS'?'Search by username, display name, or six-character Player ID.':'Friend requests and network updates.'}</p>
     {!session?<div className="empty-state">SIGN IN TO ACCESS YOUR NETWORK.</div>:mode==='PLAYERS'?<>
-      {selectedProfile&&<article className="public-profile-card"><div className="public-profile-top"><div className="player-avatar">{(appearances[selectedProfile.player_id]?.items.avatar?.asset ?? selectedProfile.avatar_url)
-    ? <img src={appearances[selectedProfile.player_id]?.items.avatar?.asset ?? selectedProfile.avatar_url ?? undefined} alt="" referrerPolicy="no-referrer"/>
-    : <UserRound/>}</div><div><span>CRASHOUT PLAYER</span><h2>{selectedProfile.display_name}</h2><b>@{selectedProfile.username}</b></div><button className="social-muted" onClick={()=>setSelectedProfile(null)}>CLOSE</button></div><div className="public-profile-stats"><div><span>PLAYER ID</span><b>{selectedProfile.player_id}</b></div><div><span>FRIENDS</span><b>{selectedProfile.friend_count}</b></div><div><span>JOINED</span><b>{new Date(selectedProfile.joined_at).toLocaleDateString()}</b></div></div>{appearances[selectedProfile.player_id] && <ProfilePresentation profile={selectedProfile} slots={appearances[selectedProfile.player_id].items} rep={appearances[selectedProfile.player_id].rep} />}<a className="hangout-action" href={'/challenges/player/'+selectedProfile.player_id}>Challenge player</a><form className="report-form" onSubmit={submitReport}><div className="settings-title"><span>REPORT THIS PLAYER</span></div><label>REASON<select value={reportCategory} onChange={e=>setReportCategory(e.target.value)}><option value="harassment">Harassment</option><option value="cheating">Cheating</option><option value="impersonation">Impersonation</option><option value="spam">Spam</option><option value="other">Other</option></select></label><label>DETAILS (OPTIONAL)<textarea value={reportDetails} onChange={e=>setReportDetails(e.target.value)} maxLength={1000} rows={3} placeholder="Describe what happened. Stick to relevant details."/></label><button className="social-muted danger" disabled={reporting}>{reporting?'SUBMITTING...':'SUBMIT REPORT'}</button>{reportMessage&&<div className="auth-message">{reportMessage}</div>}</form></article>}<form className="player-search" onSubmit={search}><Search size={18}/><input value={term} onChange={e=>setTerm(e.target.value)} minLength={2} placeholder="Search players..." aria-label="Search players"/><button className="primary" disabled={busy||term.trim().length<2}>SEARCH</button></form>
+      {selectedProfile&&<article className="public-profile-card">
+      <div className="profile-toolbar">
+        <h2 className="profile-sr-only">{selectedProfile.display_name}</h2>
+        <button className="social-muted" onClick={()=>setSelectedProfile(null)}>Close profile</button>
+        {selectedProfile.player_id === ownPlayerId && <a className="hangout-action" href="/settings/account/customize">Customize profile</a>}
+        <a className="hangout-action" href={'/challenges/player/'+selectedProfile.player_id}>Challenge player</a>
+      </div>
+      <ProfilePresentation key={selectedProfile.player_id} profile={selectedProfile}
+        slots={appearances[selectedProfile.player_id]?.items ?? {}} rep={appearances[selectedProfile.player_id]?.rep}
+        showcases={appearances[selectedProfile.player_id]?.showcases} />
+      <div className="public-profile-stats"><div><span>PLAYER ID</span><b>{selectedProfile.player_id}</b></div><div><span>FRIENDS</span><b>{selectedProfile.friend_count}</b></div><div><span>JOINED</span><b>{new Date(selectedProfile.joined_at).toLocaleDateString()}</b></div></div>
+      <form className="report-form" onSubmit={submitReport}><div className="settings-title"><span>REPORT THIS PLAYER</span></div><label>REASON<select value={reportCategory} onChange={e=>setReportCategory(e.target.value)}><option value="harassment">Harassment</option><option value="cheating">Cheating</option><option value="impersonation">Impersonation</option><option value="spam">Spam</option><option value="other">Other</option></select></label><label>DETAILS (OPTIONAL)<textarea value={reportDetails} onChange={e=>setReportDetails(e.target.value)} maxLength={1000} rows={3} placeholder="Describe what happened. Stick to relevant details."/></label><button className="social-muted danger" disabled={reporting}>{reporting?'SUBMITTING...':'SUBMIT REPORT'}</button>{reportMessage&&<div className="auth-message">{reportMessage}</div>}</form></article>}<form className="player-search" onSubmit={search}><Search size={18}/><input value={term} onChange={e=>setTerm(e.target.value)} minLength={2} placeholder="Search players..." aria-label="Search players"/><button className="primary" disabled={busy||term.trim().length<2}>SEARCH</button></form>
       {error&&<div className="auth-error">{error}</div>}
       {results.length>0&&<><h2 className="social-heading">SEARCH RESULTS</h2><div className="player-list">{results.map(p=>playerRow(p,<div className="player-controls"><button className="social-muted" disabled={busy} onClick={()=>viewProfile(p)}>VIEW</button><button className="social-action" disabled={busy} onClick={()=>add(p)}><UserPlus size={15}/> ADD</button></div>))}</div></>}
       {requests.length>0&&<><h2 className="social-heading">INCOMING REQUESTS <small>{requests.length}</small></h2><div className="player-list">{requests.map(r=><article className="player-row" key={r.id}><div className="player-avatar"><UserRound/></div><div className="player-info"><b>{r.player?.display_name||'CRASHOUT PLAYER'}</b><span>@{r.player?.username||'unknown'} · {r.player?.player_id||''}</span></div><button className="social-action" disabled={busy} onClick={()=>respond(r.id,true)}><Check size={15}/> ACCEPT</button><button className="social-muted" disabled={busy} onClick={()=>respond(r.id,false)}>DECLINE</button></article>)}</div></>}

@@ -73,6 +73,13 @@ async function fixture(page: Page, options: { emptyCatalog?: boolean } = {}) {
       purchased = true; balance = 50;
       return respond({ item_id: banner });
     }
+    if (name === 'network_profile_setup_v1') return respond({ selection: {}, published: false, cards: [] });
+    if (name === 'network_save_profile_v1') {
+      const args = req.postDataJSON();
+      expect(args.p_slots).toEqual({ banner: equipped ? null : banner });
+      equipped = args.p_slots.banner === banner;
+      return respond(null);
+    }
     if (name === 'network_equip_v1') {
       const args = req.postDataJSON();
       expect(args).toMatchObject({ p_context: 'network', p_category: 'banner' });
@@ -211,16 +218,16 @@ for (const width of [390, 1440]) {
     await capture(page, info, '11-vault', width, true);
     await page.getByRole('link', { name: 'Customize profile', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Customize profile' })).toBeVisible();
-    await page.getByRole('button', { name: 'Preview Signal Banner' }).click();
+    await page.getByRole('combobox', { name: 'Feature artwork', exact: true }).selectOption(banner);
     await capture(page, info, '12-profile-preview', width);
-    await page.getByRole('button', { name: 'Equip', exact: true }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'Signal Banner equipped' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Preview Signal Banner' })).toContainText('Equipped');
+    await page.getByRole('button', { name: 'Save profile', exact: true }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Profile saved.' })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('combobox', { name: 'Feature artwork', exact: true })).toHaveValue(banner);
     await capture(page, info, '12b-profile-equipped', width);
-    await page.getByRole('button', { name: 'Preview Signal Banner' }).click();
-    await expect(page.getByRole('button', { name: 'Unequip', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Unequip', exact: true }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'Signal Banner unequipped' })).toBeVisible();
+    await page.getByRole('combobox', { name: 'Feature artwork', exact: true }).selectOption('');
+    await page.getByRole('button', { name: 'Save profile', exact: true }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Profile saved.' })).toBeVisible();
     await page.goto('/settings/account/wallet');
     await expect(page.getByRole('heading', { name: 'CØIN Wallet' })).toBeVisible();
     await expect(page.getByText('Signal Banner')).toBeVisible();

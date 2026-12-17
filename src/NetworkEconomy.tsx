@@ -1,3 +1,4 @@
+import type { Manifest, ProfileSlots, Showcase } from './profile/definitions';
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { supabase } from './lib';
 import { requestError } from './hangout';
@@ -28,11 +29,11 @@ export type Item = {
   id: string; name: string; description: string; category: string; rarity: string; rarity_name: string;
   color: string; price: number | null; asset: string | null; preview: string | null; placeholder: boolean;
   featured: boolean; created_at: string; acquired_at: string | null; source: string; collection_name: string | null; collection_id?: string | null;
-  games: string[]; equipped: string[]; eligible: boolean;
+  games: string[]; equipped: string[]; eligible: boolean; layout_key?: string | null; manifest?: Manifest | null;
 };
 type ProfileCosmetics = {
   rep: { level: number; rank: Rep['rank'] } | null;
-  items: Partial<Record<string, { name: string; asset: string | null; rarity: string; color: string }>>;
+  items: ProfileSlots; showcases?: Showcase[];
 };
 
 export type { ProfileCosmetics };

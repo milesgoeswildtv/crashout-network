@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1280" viewBox="0 0 1280 1280">
+  <title>Centerstage Square artwork guide</title>
+  <path d="M1 1H1279V1279H1Z" fill="none" stroke="#829a6a" stroke-width="2"/>
+  <rect x="128" y="320" width="1024" height="640" fill="#6e8742" fill-opacity=".08" stroke="#91b365" stroke-dasharray="16 9" stroke-width="3"/>
+  <path d="M640 0V1280M0 640H1280" stroke="#9fa793" stroke-width="2" stroke-dasharray="6 10"/>
+  <text x="25" y="45" font-family="sans-serif" font-size="28" fill="#769353">CENTERSTAGE SQUARE · 1280 × 1280</text>
+</svg>

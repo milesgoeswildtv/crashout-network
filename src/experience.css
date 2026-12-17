@@ -479,7 +479,7 @@
 
 @media (max-width: 650px) {
   .experience-hero-currency { display: none; }
-  .collection-page .experience-tabs { justify-content: space-between; flex-wrap: nowrap; overflow-x: auto; gap: 0; }
+  .collection-page .experience-tabs { justify-content: flex-start; flex-wrap: wrap; gap: 0 8px; }
   .collection-page .experience-tabs a { flex: none; padding-inline: 4px; font-size: clamp(.77rem, 3.4vw, .91rem); }
 }
 

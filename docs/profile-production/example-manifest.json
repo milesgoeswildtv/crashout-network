@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "variants": [
+    { "role": "wide", "kind": "image", "src": "/assets/profile/layout-study.svg", "dimensions": [960, 540], "focus": [56, 46], "fit": "cover", "safe": [10, 10, 10, 10] },
+    { "role": "showcase", "kind": "image", "src": "/assets/profile/layout-study.svg", "layouts": ["obsession"], "priority": 10, "dimensions": [960, 540], "focus": [50, 46] },
+    { "role": "portrait", "kind": "video", "src": "https://assets.example.com/profile/portrait.webm", "alternate": "https://assets.example.com/profile/portrait.mp4", "fallback": "/assets/profile/layout-study.svg", "layouts": ["monolith"], "dimensions": [720, 960], "focus": [48, 42] }
+  ]
+}

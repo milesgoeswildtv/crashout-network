@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Diagnostic avatar ring and center opening</title>
+  <circle cx="256" cy="256" r="190" fill="none" stroke="#bde785" stroke-width="14"/>
+  <circle cx="256" cy="256" r="224" fill="none" stroke="#bde785" stroke-width="2" stroke-dasharray="14 16"/>
+  <path d="M256 21v47m0 376v47M21 256h47m376 0h47" stroke="#bde785" stroke-width="4"/>
+</svg>
