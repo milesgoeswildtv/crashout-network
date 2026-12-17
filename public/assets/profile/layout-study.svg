@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540">
+  <title>Profile layout alignment study</title>
+  <rect width="960" height="540" fill="#20281e"/>
+  <defs><pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0H0V48" fill="none" stroke="#879e68" stroke-opacity=".26"/></pattern></defs>
+  <path d="M0 0h960v540H0z" fill="url(#grid)"/>
+  <path d="M96 54h768v432H96zM480 54v432M96 270h768" fill="none" stroke="#9cb776" stroke-dasharray="8 6"/>
+  <circle cx="480" cy="270" r="105" fill="none" stroke="#c6e596" stroke-width="2"/>
+</svg>

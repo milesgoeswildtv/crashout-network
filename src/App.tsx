@@ -1,3 +1,5 @@
+import ProfileStudio from './profile/ProfileStudio';
+import CreatorStudio from './profile/CreatorStudio';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Radio, X } from 'lucide-react';
 import ApplicationShell from './ApplicationShell';
@@ -434,11 +436,11 @@ function AppContent({
     case 'players':
     case 'notifications':
       page = <SocialPanel key={memberKey} session={session}
-        mode={active === 'players' ? 'PLAYERS' : 'NOTIFICATIONS'} />;
+        playerId={route.detail} ownPlayerId={profile?.player_id} mode={active === 'players' ? 'PLAYERS' : 'NOTIFICATIONS'} />;
       break;
     case 'account':
       page = route.detail === 'customize' ? <>
-        <CosmeticCollection key={memberKey} mode="customize" state={economy} signedIn={!!session} onSignIn={signIn} profile={profile} />
+        <ProfileStudio key={memberKey} economy={economy} signedIn={!!session} onSignIn={signIn} profile={profile} />
         {userId && <RoyaltyPreference userId={userId} />}
       </> : route.detail === 'wallet' ? <WalletExperience state={economy} signedIn={!!session} onSignIn={signIn} />
         : route.detail === 'game-purchases' ? <ShopPanel key={memberKey} session={session} mode="account" />
@@ -454,7 +456,7 @@ function AppContent({
     case 'shop':
       page = <CosmeticCollection key={route.path + (route.search ?? '') + memberKey} mode="exchange" state={economy}
         signedIn={!!session} detail={route.detail} initialCollection={new URLSearchParams(route.search).get('collection') ?? undefined} onSignIn={signIn} profile={profile}>
-        {route.detail && !['featured', 'new', 'network', 'games', 'all'].includes(route.detail) &&
+        {route.detail && !['featured', 'new', 'network', 'games', 'all', 'profile-layouts'].includes(route.detail) &&
           <ShopPanel key={route.detail + memberKey} session={session} initialGame={route.detail} mode="store" />}
       </CosmeticCollection>;
       break;
@@ -465,7 +467,9 @@ function AppContent({
       page = <LegacyExperience key={memberKey} state={economy} userId={userId} onSignIn={signIn} />;
       break;
     case 'admin':
-      page = staff ? <AdminPanel key={memberKey} role={role} /> : <section className="social-page">
+      page = route.detail === 'profile-studio'
+        ? role === 'admin' || role === 'superadmin' ? <CreatorStudio /> : <section className="social-page"><h1>Creator Studio</h1><p>Administrator access is required.</p></section>
+        : staff ? <AdminPanel key={memberKey} role={role} /> : <section className="social-page">
         <h1>Administration</h1><p>Staff access is required.</p>
       </section>;
       break;

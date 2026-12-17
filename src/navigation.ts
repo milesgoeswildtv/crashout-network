@@ -71,6 +71,8 @@ const details = [
   ['destinations', '/games/', slug],
   ['shop', routes.shop + '/', slug],
   ['stash', routes.stash + '/', slug],
+  ['players', routes.players + '/', '[a-z0-9]{6}'],
+  ['admin', routes.admin + '/', 'profile-studio'],
   ['account', routes.account + '/', 'customize|wallet|game-purchases'],
 ] as const;
 

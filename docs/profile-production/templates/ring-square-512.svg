@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Soft-square ring alignment guide</title>
+  <rect x="26" y="26" width="460" height="460" rx="69" fill="none" stroke="#91aa77" stroke-width="2" stroke-dasharray="12 9"/>
+  <rect x="51" y="51" width="410" height="410" rx="57" fill="none" stroke="#c4e699" stroke-width="3"/>
+  <path d="M256 18v33m0 410v33M18 256h33m410 0h33" stroke="#c4e699" stroke-width="3"/>
+</svg>

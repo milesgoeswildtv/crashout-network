@@ -9,17 +9,18 @@ import { useDestinationCatalog } from './useListedGames';
 import { requestError } from './hangout';
 import { routes } from './navigation';
 import { experienceArt } from './experienceArt';
-import ProfilePresentation, { type ProfileSlots } from './ProfilePresentation';
+import { isProfileSlot, layoutById, layouts } from './profile/definitions';
+import { useProfileLayouts } from './profile/ProfileStudio';
+import ProfilePresentation, { ProfileLayoutPreview, type ProfileSlots } from './ProfilePresentation';
 import './experience.css';
 
 const exchangeViews = [
-  ['featured', 'Featured'], ['new', 'New releases'], ['network', 'NetwØrk'], ['games', 'Games'], ['all', 'All items'],
+  ['featured', 'Featured'], ['new', 'New releases'], ['network', 'NetwØrk'], ['games', 'Games'], ['all', 'All items'], ['profile-layouts', 'Profile Layouts'],
 ];
-const vaultViews = [['all', 'Collection'], ['network', 'NetwØrk'], ['games', 'Games'], ['equipped', 'Equipped'], ['recent', 'Recent']];
-const profileSlots = ['avatar', 'avatar-frame', 'banner', 'profile-border', 'profile-theme', 'title'];
+const vaultViews = [['all', 'Collection'], ['network', 'NetwØrk'], ['games', 'Games'], ['equipped', 'Equipped'], ['recent', 'Recent'], ['profile-layouts', 'Profile Layouts']];
 const recentlyReleased = (item: Item) => Date.now() - Date.parse(item.created_at) < 30 * 86_400_000;
 const gameRoute = (base: string, slug: string) => base + '/' + encodeURIComponent(slug);
-const profileCompatible = (item: Item) => profileSlots.includes(item.category) && (!item.games.length || item.games.includes('network'));
+const profileCompatible = (item: Item) => isProfileSlot(item.category) && (!item.games.length || item.games.includes('network'));
 const compatibleWith = (item: Item, game: string) => item.games.includes(game);
 const netItem = (item: Item) => !item.games.length || item.games.includes('network');
 
@@ -49,6 +50,7 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
   const vaultCopy = useBrandCopy('emptyVault');
   const reveal = useLifeReveal();
   const { games } = useDestinationCatalog();
+  const layoutProducts = useProfileLayouts();
   const market = mode === 'exchange';
   const customize = mode === 'customize';
   const base = market ? routes.shop : routes.stash;
@@ -77,7 +79,7 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
   const gameName = (slug: string) => games.find(game => game.slug === slug)?.name ?? gameNames[slug] ?? title(slug);
   const activeView = view ?? (storefront ? 'featured' : 'all');
   const group = destination ? inventory.filter(item => compatibleWith(item, destination.slug))
-    : inventory.filter(item => activeView === 'network' ? netItem(item)
+    : inventory.filter(item => activeView === 'profile-layouts' ? item.category === 'profile-layout' : activeView === 'network' ? netItem(item)
       : activeView === 'equipped' ? item.equipped.length > 0
         : activeView === 'new' ? recentlyReleased(item) : true);
   const uniqueCollections = [...new Set(group.map(item => item.collection_name).filter((name): name is string => !!name))];
@@ -98,6 +100,7 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
   const collectionLink = (name: string) => routes.shop + '/all?' + new URLSearchParams({ collection: name });
   const item = selected && (inventory.find(value => value.id === selected.id) ?? selected);
   const price = item?.price;
+  const itemLayout = item?.layout_key ? layoutById(item.layout_key) : undefined;
   const insufficient = price != null && signedIn && (data?.balance ?? 0) < price;
   const canPurchase = !!item && !item.placeholder && inventory.some(value => value.id === item.id) && price != null &&
     !owned.has(item.id) && item.eligible && !insufficient && destination?.availability !== 'disabled';
@@ -129,7 +132,7 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
       const equipped = item.equipped[0];
       setContext(equipped && available.includes(equipped) ? equipped : available[0] ?? '');
     }
-    setStep(customize ? 'profile' : 'item');
+    setStep(customize || item.category === 'profile-layout' ? 'profile' : 'item');
     setSelected(item);
   }
 
@@ -232,6 +235,25 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
       : !data ? <p className="experience-loading" role="status">Loading cosmetics…</p>
       : !data.enabled ? <p className="experience-empty">NetwØrk cosmetics are currently unavailable.</p>
       : <>
+        {activeView === 'profile-layouts' && <section className="experience-section">
+          <h2>Profile Layouts</h2>
+          <div className="profile-catalog">{layouts.filter(layout => market || layout.id === 'original' ||
+            stash.some(item => item.layout_key === layout.id)).map(layout => {
+            const product = layoutProducts.find(entry => entry.key === layout.id);
+            const stored = stash.find(item => item.layout_key === layout.id);
+            const offer = inventory.find(item => item.layout_key === layout.id);
+            return <article key={layout.id}>
+              <ProfileLayoutPreview id={layout.id} />
+              <h3>{product?.name ?? layout.name}</h3>
+              <p>{product?.description ?? layout.description}</p>
+              <p>{layout.id === 'original' ? 'Free · Available to everyone' : (product?.rarity_name ?? layout.rarity) +
+                (stored ? ' · Owned' : offer?.price ? ' · Available in The Exchange' : ' · Release details pending')}</p>
+              <p>Artwork: {layout.artwork}</p>
+              {offer ? <button className="experience-button" onClick={() => inspect(offer)}>{market ? 'View layout' : 'Manage layout'}</button>
+                : <a href={routes.account + '/customize?layout=' + layout.id}>Preview in Studio</a>}
+            </article>;
+          })}</div>
+        </section>}
         {customize && <div className="customize-stage"><ProfilePresentation profile={profile} slots={equippedProfile} rep={data?.rep} /></div>}
         {activeView === 'games' && !destination ? <section className="experience-section"><h2>{market ? 'Shop by game' : 'Collection by game'}</h2>
           {games.length ? showGames(market ? games : games.filter(game => inventory.some(item => compatibleWith(item, game.slug)))) : <p>No games are listed.</p>}
@@ -332,6 +354,7 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
                 : item.games[0] ? gameRoute(routes.shop, item.games[0]) : routes.shop + '/network'}>
                 {item.collection_name ? 'View collection' : 'Related in ' + names.market.toLowerCase()} <ArrowUpRight size={14} /></a>}
           </>}
+          {itemLayout && <p>Artwork role: {itemLayout.artwork}. Equipping this layout keeps your other cosmetic selections.</p>}
           {error && <p className="experience-error" role="alert">{error}</p>}
           {market ? <div className="cosmetic-dialog-actions">
             {owned.has(item.id) ? <a className="experience-button" href={routes.stash}>Owned · View in Vault</a>

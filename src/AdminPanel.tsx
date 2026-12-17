@@ -104,6 +104,7 @@ export default function AdminPanel({role}:{role:Role}) {
   finally{setBusy(false);}
  }
  return <section className="social-page admin-page">
+  {(role==='admin'||role==='superadmin')&&<a className="experience-button" href="/administration/profile-studio">Profile Creator Studio</a>}
   <div className="eyebrow">NETWORK / RESTRICTED OPERATIONS</div><h1>THE <em>BACKROOM.</em></h1>
   <p className="social-lead">Administrator access · {role.toUpperCase()}. Sensitive actions are enforced by database permissions, not hidden buttons.</p>
   {error&&<div className="auth-error">{error}</div>}{message&&<div className="auth-message">{message}</div>}

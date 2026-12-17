@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CRASHØUT profile cosmetic manifest v1",
+  "type": "object",
+  "required": ["version", "variants"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1 },
+    "variants": {
+      "type": "array", "minItems": 1, "maxItems": 12,
+      "items": {
+        "type": "object", "required": ["role", "kind"], "additionalProperties": false,
+        "properties": {
+          "role": { "enum": ["wide","portrait","square","background","overlay","showcase","foreground","avatar","ring","nameplate","badge"] },
+          "kind": { "enum": ["image","animated-image","video","sprite","effect"] },
+          "src": { "$ref": "#/$defs/asset" },
+          "alternate": { "$ref": "#/$defs/asset" },
+          "fallback": { "$ref": "#/$defs/asset" },
+          "layouts": { "type": "array", "maxItems": 20, "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,47}$" } },
+          "focus": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number", "minimum": 0, "maximum": 100 } },
+          "safe": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "type": "number", "minimum": 0, "maximum": 45 } },
+          "dimensions": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer", "minimum": 1, "maximum": 4096 } },
+          "priority": { "type": "integer", "minimum": 0, "maximum": 99 },
+          "scale": { "type": "number", "minimum": 1, "maximum": 1.2 },
+          "fit": { "enum": ["contain", "cover"] },
+          "shape": { "enum": ["circle", "square"] },
+          "effect": { "enum": ["haze", "embers", "illumination"] },
+          "frames": { "type": "integer", "minimum": 2, "maximum": 60 },
+          "fps": { "type": "integer", "minimum": 1, "maximum": 24 }
+        },
+        "allOf": [
+          { "if": { "properties": { "kind": { "const": "effect" } } }, "then": { "required": ["effect"] }, "else": { "required": ["src"] } },
+          { "if": { "properties": { "kind": { "enum": ["animated-image","video","sprite"] } } }, "then": { "required": ["fallback"] } },
+          { "if": { "properties": { "kind": { "const": "sprite" } } }, "then": { "required": ["frames","fps"] } }
+        ]
+      }
+    }
+  },
+  "$defs": { "asset": { "type": "string", "maxLength": 1500, "pattern": "^(https://[^\\s]+|/assets/[a-zA-Z0-9/_.-]+)$" } }
+}
