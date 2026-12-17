@@ -69,17 +69,17 @@ export default function PokerHostPass({ session }: { session: Session | null }) 
   }
 
   return <article className="shop-product">
-    <div className="shop-product-type">PØKER / HOST ACCESS</div>
-    <h2>Permanent host access</h2>
-    <p>Create hosted tables and tournaments with your CrashØut NetwØrk account. Playing bots and joining hosted games are free.</p>
+    <div className="shop-product-type">PØKER / TOURNAMENT HOSTING</div>
+    <h2>Permanent tournament host license</h2>
+    <p>Host PØker tournaments with your CrashØut NetwØrk account. Creating regular tables, joining games, and practicing against bots are free.</p>
     <div className="shop-product-price">$25 <small>USD · ONE-TIME</small></div>
     {message && <p role="status">{message}</p>}
-    {access === true ? <p role="status">Host access active on your Network account.</p>
+    {access === true ? <p role="status">Tournament host license active on your Network account.</p>
       : !session ? <p>Sign in to purchase.</p>
       : available === false ? <p role="status">Host checkout is temporarily unavailable.</p>
       : <button type="button" className="social-action" onClick={() => void checkout()}
           disabled={busy || !available || (access === null && !message)}><ArrowUpRight size={14}/>
-          {busy ? 'Opening checkout…' : pending ? 'Check payment status' : 'Buy host access'}
+          {busy ? 'Opening checkout…' : pending ? 'Check payment status' : 'Buy tournament host license'}
         </button>}
     {pending && access !== true && <p role="status">Waiting for payment confirmation.</p>}
   </article>;
