@@ -5,6 +5,7 @@ import { Bell, Check, Search, UserPlus, UserRound } from 'lucide-react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './lib';
 import ProfilePresentation from './ProfilePresentation';
+import PlayerDegenPortrait from './degen/PlayerPortrait';
 import { currentExperienceNames } from './navigation';
 import { friendProfileIds, readAcceptedFriendships, readPlayerSummaries, type PlayerSummary as Player } from './friendships';
 type RequestRow = { id:string; requester:string; player?:Player };
@@ -140,6 +141,7 @@ export default function SocialPanel({session,mode,playerId,ownPlayerId}:{session
     {!session?<div className="empty-state">SIGN IN TO ACCESS YOUR NETWORK.</div>:mode==='PLAYERS'?<>
       {selectedProfile&&<article className="public-profile-card">
       <div className="profile-toolbar">
+        <PlayerDegenPortrait playerId={selectedProfile.player_id} />
         <h2 className="profile-sr-only">{selectedProfile.display_name}</h2>
         <button className="social-muted" onClick={()=>setSelectedProfile(null)}>Close profile</button>
         {selectedProfile.player_id === ownPlayerId && <a className="hangout-action" href="/settings/account/customize">Customize profile</a>}

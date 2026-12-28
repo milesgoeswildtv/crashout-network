@@ -16,6 +16,7 @@ import { ObjectiveActivity } from './Objectives';
 import { supabase } from './lib';
 import { useDestinationCatalog } from './useListedGames';
 import './personal-home.css';
+import PlayerDegenPortrait from './degen/PlayerPortrait';
 
 function HomeIdentity({ profile, economy }: { profile: Profile | null; economy: EconomyState }) {
   const welcome = useBrandCopy('login');
@@ -58,6 +59,9 @@ function HomeIdentity({ profile, economy }: { profile: Profile | null; economy: 
             <i style={{ width: ((rep.xp - rep.floor) / (rep.next - rep.floor) * 100) + '%' }} /></span>}
         </span>
       </a>}
+      <a className="personal-customize personal-degen" href={routes.degen}>
+        <PlayerDegenPortrait playerId={profile?.player_id} /> DEGEN Workshop
+      </a>
       <a className="personal-customize" href={routes.account + '/customize'}><SlidersHorizontal size={17} aria-hidden="true" /> Customize profile</a>
     </div>
   </header>;

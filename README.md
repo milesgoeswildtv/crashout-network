@@ -1,6 +1,6 @@
 # CRASHOUT Network — v0.1.0 foundation
 
-Mobile-first React + TypeScript + Vite hub for the CRASHOUT network. CRASHOUT is the shared identity and discovery layer; Poker, SHYST, REALMS, RITUALS, DEGEN and future destinations retain their own gameplay services and economies.
+Mobile-first React + TypeScript + Vite hub for the CRASHOUT network. CRASHOUT is the shared identity and discovery layer; Poker, SHYST, REALMS, RITUALS and future destinations retain their own gameplay services and economies.
 
 ## Local development
 - Node.js 22+
@@ -79,3 +79,7 @@ The workflow uses the Supabase CLI and these secrets only in the hosted runner. 
 
 For an existing project, verify the target and confirm the dry run proposes only the intended additive migration before opting in to apply. A dry run previews changes but is not a substitute for reviewing the migration plan. This workflow does not configure Auth redirect URLs, email delivery, Storage runtime behavior, or frontend hosting.
 
+
+## DEGEN Workshop
+
+Open `/degen` to assemble modular NetwØrk collectibles. See [the asset production specification](docs/DEGEN_PRODUCTION.md) for rig coordinates, authoring files, manifest ingestion, validation and release steps.

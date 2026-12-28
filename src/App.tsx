@@ -1,6 +1,6 @@
 import ProfileStudio from './profile/ProfileStudio';
 import CreatorStudio from './profile/CreatorStudio';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Radio, X } from 'lucide-react';
 import ApplicationShell from './ApplicationShell';
 import { navigate, routes, socialLinks, useAppRoute, validatedReturnPath, type Route } from './navigation';
@@ -28,6 +28,8 @@ import { FirstArrival, SignInStage, WebsiteArrival } from './BrandSurfaces';
 import PersonalHome from './PersonalHome';
 import { LifeAtmosphere } from './motion/Life';
 import { useNetworkEconomy, type EconomyState } from './NetworkEconomy';
+
+const DegenWorkshop = lazy(() => import('./degen/Workshop'));
 
 const signupIntent = 'crashout.brand.signup.v1';
 const arrivalSeen = 'crashout_arrival_v2';
@@ -245,7 +247,7 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
         if (!returnPath) {
           sessionStorage.setItem(signupIntent, String(Date.now()));
           // Keep explicit content deep links after provider authentication.
-          const keep = route.detail || ['shop', 'events', 'account', 'missions', 'stash'].includes(route.page);
+          const keep = route.detail || ['shop', 'events', 'account', 'missions', 'stash', 'degen'].includes(route.page);
           if (keep) sessionStorage.setItem(authReturn, route.path + (route.search ?? ''));
           else sessionStorage.removeItem(authReturn);
         } else {
@@ -416,6 +418,11 @@ function AppContent({
     case 'missions':
       page = <Objectives key={memberKey} state={economy} signedIn={!!session} onSignIn={signIn} />;
       break;
+    case 'degen':
+      page = <Suspense fallback={<p role="status">Loading DEGEN workshop…</p>}>
+        <DegenWorkshop key={memberKey + route.search} search={route.search} signedIn={!!session} economy={economy} onSignIn={signIn} />
+      </Suspense>;
+      break;
     case 'stash':
       page = <CosmeticCollection key={route.path + memberKey} mode="vault" detail={route.detail} state={economy} signedIn={!!session} onSignIn={signIn} profile={profile} />;
       break;
@@ -456,7 +463,7 @@ function AppContent({
     case 'shop':
       page = <CosmeticCollection key={route.path + (route.search ?? '') + memberKey} mode="exchange" state={economy}
         signedIn={!!session} detail={route.detail} initialCollection={new URLSearchParams(route.search).get('collection') ?? undefined} onSignIn={signIn} profile={profile}>
-        {route.detail && !['featured', 'new', 'network', 'games', 'all', 'profile-layouts'].includes(route.detail) &&
+        {route.detail && !['featured', 'new', 'network', 'games', 'all', 'profile-layouts', 'degen'].includes(route.detail) &&
           <ShopPanel key={route.detail + memberKey} session={session} initialGame={route.detail} mode="store" />}
       </CosmeticCollection>;
       break;

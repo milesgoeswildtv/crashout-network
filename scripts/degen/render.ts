@@ -1,0 +1,105 @@
+import { Box3, Group, Vector3 } from 'three';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { assemble, createRig, loadModel, mountModel } from '../../src/degen/rig';
+import { allItems, collectionLoadout, items, starter, type Loadout, type Pose } from '../../src/degen/domain';
+import { createStage } from '../../src/degen/stage';
+import standard from '../../src/degen/standard.json';
+
+const canvas = document.querySelector('canvas')!;
+const stage = createStage(canvas, false, false);
+
+const dimensions = (node: ReturnType<typeof createRig>['root']) => new Box3().setFromObject(node);
+const position = (rig: ReturnType<typeof createRig>, bone: string) => rig.bones.get(bone)!.getWorldPosition(new Vector3());
+
+Object.assign(window, {
+  async degenRender({ id, collection, parts, pose = 'still', time = 0, size = 512, angle = 0.32 }: {
+    id?: string; collection?: string; parts?: Loadout; pose?: Pose; time?: number; size?: number; angle?: number;
+  }) {
+    stage.player.set('still');
+    for (const bone of stage.rig.bones.values()) {
+      for (const child of [...bone.children]) if (child.type !== 'Bone') child.removeFromParent();
+    }
+    if (id) {
+      const item = items.find(entry => entry.id === id)!;
+      const full = { ...starter, ...collectionLoadout(item.collection, allItems) };
+      stage.rig.fit(full);
+      mountModel(stage.rig, await loadModel(item.model), item, full);
+    } else {
+      await assemble(stage.rig, parts ?? collectionLoadout(collection!, allItems, false), new Map());
+    }
+    stage.player.set(pose);
+    stage.player.seek(time);
+    const box = dimensions(stage.rig.root);
+    const center = box.getCenter(new Vector3());
+    const extent = box.getSize(new Vector3());
+    const distance = Math.max(extent.x, extent.y, extent.z) * 2.29;
+    const direction = new Vector3(Math.sin(angle), .10, Math.cos(angle)).normalize();
+    const side = stage.camera.fov;
+    stage.camera.fov = id ? 38 : 31;
+    stage.resize(size, size);
+    if (distance < 1.25) {
+      // Frame small standalone accessories by adjusting field of view.
+      stage.camera.fov = Math.max(4, 34 * distance / 1.25);
+      stage.camera.updateProjectionMatrix();
+    }
+    stage.frame(center.clone().addScaledVector(direction, Math.max(distance, 1.25)), center);
+    stage.draw();
+    stage.camera.fov = side;
+    return canvas.toDataURL('image/png');
+  },
+  async degenTemplate() {
+    const rig = createRig();
+    await assemble(rig, starter, new Map());
+    rig.root.name = 'DEGEN_RIGID_V1_AUTHORING';
+    for (const id of Object.values(starter)) {
+      const item = items.find(entry => entry.id === id)!;
+      for (const socket of item.sockets ?? []) {
+        const node = new Group();
+        node.name = 'socket_' + socket.id;
+        node.userData = { socket: socket.id, fit: socket.fit };
+        node.position.fromArray(socket.position);
+        if (socket.rotation) node.rotation.set(...socket.rotation);
+        rig.bones.get(socket.bone)!.add(node);
+      }
+    }
+    const bytes = await new GLTFExporter().parseAsync(rig.root, { binary: true }) as ArrayBuffer;
+    return Array.from(new Uint8Array(bytes));
+  },
+  async degenMatrix() {
+    const candidates = standard.slots.map(slot => items.filter(item => item.slot === slot && item.kind === 'primary'));
+    const combinations = candidates.reduce<Loadout[]>((all, group) => all.flatMap(part => group.map(item => ({ ...part, [item.slot]: item.id }))), [{}]);
+    const rig = createRig();
+    const mounted: Parameters<typeof assemble>[2] = new Map();
+    let wide = 0;
+    for (const parts of combinations) {
+      await assemble(rig, parts, mounted);
+      rig.root.updateMatrixWorld(true);
+      if (mounted.size !== 5) throw new Error('Incomplete assembly');
+      for (const side of ['L', 'R']) {
+        const foot = position(rig, 'foot.' + side);
+        const shoulder = position(rig, 'upper_arm.' + side);
+        const leg = position(rig, 'thigh.' + side);
+        if (Math.abs(foot.y - standard.attachment.ankleY) > .00001 || Math.abs(foot.x - leg.x) > .00001 ||
+          shoulder.y <= leg.y || Math.abs(shoulder.x) > .40 || Math.abs(shoulder.x) < .33) throw new Error('Invalid joint location');
+        wide = Math.max(wide, shoulder.x);
+      }
+      const boxes = new Map<string, Box3>();
+      for (const entry of mounted.values()) for (const node of entry.nodes) {
+        const box = new Box3().setFromObject(node);
+        boxes.set(node.userData.segment, box);
+        const size = box.getSize(new Vector3());
+        if (box.isEmpty() || !size.toArray().every(Number.isFinite)) throw new Error('Invalid mesh for ' + entry.item.id);
+      }
+      const seams = [['head','torso'],['torso','hips']];
+      for (const side of ['L', 'R']) seams.push(['torso','upper_arm.' + side], ['upper_arm.' + side,'forearm.' + side],
+        ['forearm.' + side,'hand.' + side], ['hips','thigh.' + side], ['thigh.' + side,'shin.' + side], ['shin.' + side,'foot.' + side]);
+      for (const [a, b] of seams) {
+        if (!boxes.get(a)!.clone().expandByScalar(.006).intersectsBox(boxes.get(b)!)) {
+          throw new Error('Neutral joint gap: ' + a + ' → ' + b + ' ' + JSON.stringify(parts));
+        }
+      }
+      if (dimensions(rig.root).min.y < -.025) throw new Error('Neutral pose penetrates floor');
+    }
+    return { combinations: combinations.length, maxShoulderHalfWidth: wide };
+  },
+});
