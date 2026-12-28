@@ -8,6 +8,11 @@ on:
         required: true
         type: boolean
         default: false
+      append_game_callbacks:
+        description: "Add the two official game callbacks to their existing production OAuth clients"
+        required: true
+        type: boolean
+        default: false
       apply_migrations:
         description: "Actually apply pending migrations (otherwise perform a dry run only)"
         required: true
@@ -28,13 +33,14 @@ concurrency:
 
 jobs:
   canonical-auth-url:
-    if: ${{ inputs.canonical_auth_url }}
+    if: ${{ inputs.canonical_auth_url || inputs.append_game_callbacks }}
     name: Set production Auth URLs
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment: production
     steps:
       - name: Update the existing production Auth settings
+        if: ${{ inputs.canonical_auth_url }}
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
@@ -79,8 +85,70 @@ jobs:
           console.log('Verified the official production Site URL, preserved redirect entries, and consent path.');
           JS
 
+      - name: Register and verify exact production game callbacks
+        if: ${{ inputs.append_game_callbacks }}
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+
+          const ref = 'qcmfnkuyinhfdxnuvneb';
+          const token = process.env.SUPABASE_ACCESS_TOKEN;
+          assert(process.env.SUPABASE_PROJECT_ID === ref && token, 'Production Supabase project and access token are required');
+          let adminKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+          if (!adminKey) {
+            const response = await fetch(`https://api.supabase.com/v1/projects/${ref}/api-keys?reveal=true`, {
+              headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(15000),
+            });
+            assert(response.ok, `Supabase server credentials endpoint returned HTTP ${response.status}`);
+            adminKey = (await response.json()).find(({ name }) => name === 'service_role')?.api_key;
+          }
+          assert(adminKey, 'The existing production Supabase server key is required');
+
+          const endpoint = `https://${ref}.supabase.co/auth/v1/admin/oauth/clients`;
+          const headers = { Authorization: `Bearer ${adminKey}`, apikey: adminKey, 'Content-Type': 'application/json' };
+          async function request(method, suffix, settings) {
+            const response = await fetch(endpoint + suffix, {
+              method, headers, body: settings && JSON.stringify(settings), signal: AbortSignal.timeout(15000),
+            });
+            assert(response.ok, `Supabase OAuth client ${method} returned HTTP ${response.status}`);
+            return response.json();
+          }
+
+          const page = await request('GET', '?page=1&per_page=100');
+          const clients = Array.isArray(page) ? page : page.clients;
+          assert(Array.isArray(clients), 'Unexpected OAuth client list format');
+          const targets = [
+            ['KILLEЯ AMØNG US', 'https://killer-among-us.afterdarklabs.workers.dev/api/auth/network/callback',
+              'https://degenkillersclub.com/api/auth/network/callback'],
+            ['Crashout Poker', 'https://blackglass-poker-remaster.afterdarklabs.workers.dev/api/auth/crashout/callback',
+              'https://foldedpoker.com/api/auth/crashout/callback'],
+          ].map(([name, oldUri, newUri]) => {
+            const matches = clients.filter((client) => client.client_name === name);
+            assert.equal(matches.length, 1, `Expected one OAuth client named ${name}`);
+            const { client_id: id, redirect_uris: current, client_type: type, token_endpoint_auth_method: method } = matches[0];
+            assert(/^[0-9a-f-]{36}$/i.test(id) && type === 'confidential' && method === 'client_secret_basic',
+              `Unexpected OAuth client configuration for ${name}`);
+            assert(Array.isArray(current) && current.includes(oldUri), `Missing previously registered callback for ${name}`);
+            return { id, name, newUri, current };
+          });
+
+          for (const { id, name, newUri, current } of targets) {
+            const redirects = [...new Set([...current, newUri])];
+            if (!current.includes(newUri)) await request('PUT', '/' + id, { redirect_uris: redirects });
+            const saved = await request('GET', '/' + id);
+            assert(saved.client_id === id && saved.token_endpoint_auth_method === 'client_secret_basic' &&
+              redirects.every((uri) => saved.redirect_uris.includes(uri)), `OAuth callback validation failed for ${name}`);
+            console.log(`Verified legacy and official callbacks for ${name}.`);
+          }
+          JS
+
   deploy:
-    if: ${{ !inputs.canonical_auth_url }}
+    if: ${{ !inputs.canonical_auth_url && !inputs.append_game_callbacks }}
     name: Verify and optionally apply hosted migrations
     runs-on: ubuntu-latest
     timeout-minutes: 15
