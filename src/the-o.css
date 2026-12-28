@@ -1,0 +1,153 @@
+@font-face {
+  font-family: 'Sabotage Stencil';
+  src: url('/art/the-o/big-shoulders-stencil.woff') format('woff');
+  font-weight: 100 900;
+  font-display: swap;
+}
+.network-hub .the-o-library {
+  --o-paper: #f6f0e7;
+  --o-muted: #beb9ae;
+  --o-mono: 'DM Mono', ui-monospace, monospace;
+  max-width: 1320px;
+  margin-inline: auto;
+  padding: 0;
+}
+.the-o-library .the-o-intro {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 0;
+  margin: 0 0 21px;
+  padding: 4px 0 18px;
+  border: 0;
+  border-bottom: 1px solid #747d5e50;
+  border-radius: 0;
+  background: transparent;
+}
+.the-o-intro .a08-arc {
+  width: clamp(180px, 34vw, 430px);
+  opacity: .27;
+  right: 11%;
+  top: -35%;
+}
+.the-o-intro h1, .the-o-detail-heading h1 {
+  color: var(--o-paper);
+  font: 950 clamp(3rem, 7.1vw, 6.85rem)/.82 system-ui, sans-serif;
+  font-style: italic;
+  letter-spacing: -.085em;
+  margin: 8px 0 2px;
+}
+.the-o-intro h1 > span:last-child { color: #d3fa76; }
+.the-o-intro .the-o-kicker { color: #c5d29f; margin: 0; font: 650 .76rem/1.4 var(--o-mono); text-transform: uppercase; letter-spacing: .15em; }
+.the-o-intro .a08-arena-links { justify-content: end; margin: 0 0 3px; }
+.the-o-intro .a08-arena-links a { color: #c3c7b9; }
+.the-o-detail-heading { margin-bottom: 20px; }
+.the-o-detail-heading h1 { font-size: clamp(2rem, 5.3vw, 4.7rem); line-height: 1; margin-top: 9px; }
+.the-o-detail-heading h1 span { color: #d3fa76; }
+.the-o-lineup { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 15px; }
+.the-o-world {
+  border: 1px solid color-mix(in srgb, var(--game-accent) 27%, #22201c);
+  border-radius: 6px;
+  min-height: 355px;
+  overflow: hidden;
+  background: #14120f;
+  position: relative;
+  justify-content: end;
+  color: var(--o-paper);
+}
+.the-o-world[data-featured='true'] { grid-column: 1 / -1; min-height: clamp(400px, 35vw, 515px); }
+.the-o-world[data-world='horror'] { background: radial-gradient(ellipse at 75% 48%, #3e1e21, #181415 75%); }
+.the-o-world[data-world='noir'] { background: radial-gradient(ellipse at 75% 36%, #392c21, #181411); }
+.the-o-world[data-world='arcade'] { background: radial-gradient(ellipse at 80% 35%, #27213c, #141017); }
+.the-o-visual, .the-o-world::after { position: absolute; inset: 0; }
+.the-o-visual { pointer-events: none; z-index: -2; }
+.the-o-world .game-poster { background: transparent; z-index: -2; }
+.the-o-world .poster-frame { display: none; }
+.the-o-world .poster-scene { transform: none; }
+.the-o-world[data-world='horror'] .the-o-visual { inset: 0 0 0 34%; }
+.the-o-world[data-world='horror'] .poster-scene {
+  object-fit: contain; object-position: center;
+  mask-image: radial-gradient(ellipse at 60% 50%, #000 49%, transparent 75%);
+}
+.the-o-world::after {
+  content: '';
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(0deg, #100f10 3%, #100f10ed 22%, #100f10a6 49%, transparent 82%);
+}
+.the-o-world[data-featured='true']::after {
+  background: linear-gradient(90deg, #160f13 0%, #1b1317eb 27%, #1b1418af 42%, transparent 70%),
+    linear-gradient(0deg, #170f14ae, transparent 42%);
+}
+.the-o-world .life-light {
+  background: radial-gradient(ellipse at 70% 30%, color-mix(in srgb, var(--game-accent) 28%, transparent), transparent 64%);
+}
+.the-o-world .life-dust, .the-o-world .life-led { color: var(--game-accent); }
+.the-o-world .destination-content {
+  flex: 0 0 auto;
+  padding: clamp(17px, 2.8vw, 36px);
+  display: block;
+}
+.the-o-world[data-featured='true'] .destination-content { margin-block: auto; padding: clamp(22px, 4vw, 57px); }
+.the-o-status {
+  display: inline-block;
+  border: 1px solid color-mix(in srgb, var(--game-accent) 45%, #252018);
+  background: #191517ed;
+  color: var(--game-accent);
+  font: 600 .71rem/1 var(--o-mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  padding: 7px 8px;
+  border-radius: 3px;
+  margin-bottom: 12px;
+}
+.the-o-world h2 { margin: 0 0 10px; font: 850 clamp(2.4rem,4.75vw,4.35rem)/.9 system-ui,sans-serif; letter-spacing: -.075em; }
+.the-o-world h2 a { color: inherit; text-decoration: none; }
+.the-o-world h2 a:focus-visible { outline: 2px solid var(--game-accent); outline-offset: 4px; }
+.the-o-world h2 a:hover { color: var(--game-accent); }
+.the-o-world[data-world='horror'] h2 { font-size: clamp(2.7rem, 6.1vw, 5.75rem); line-height: .81; font-weight: 950; }
+.the-o-world[data-world='horror'] h2 span { display: block; font-size: .56em; margin-top: .17em; letter-spacing: -.052em; color: #ffb887; }
+.the-o-world[data-world='noir'] h2 { font-family: Georgia, serif; font-weight: 400; letter-spacing: .01em; }
+.the-o-world[data-world='arcade'] h2 { font-family: 'Sabotage Stencil', system-ui, sans-serif; letter-spacing: -.025em; }
+.the-o-genre { color: var(--game-accent); font: 650 .71rem/1.45 var(--o-mono); margin: 0 0 3px; text-transform: uppercase; letter-spacing: .05em; }
+.the-o-description { color: #ded7d0; margin: 0; max-width: 36ch; font-size: .91rem; line-height: 1.5; }
+.the-o-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+.the-o-actions:empty { display: none; }
+.the-o-world .the-o-actions small { margin-top: 0; color: var(--o-muted); font-size: .75rem; }
+.a08 .the-o-world .game-launch {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 42px;
+  margin-top: 0;
+  width: auto;
+  padding-inline: 15px;
+  background: var(--game-accent);
+  border-color: var(--game-accent);
+  color: #15120f;
+  border-radius: 3px;
+  justify-content: center;
+}
+.a08 .the-o-world .game-launch:hover, .a08 .the-o-world .game-launch:focus-visible { background: var(--o-paper); color: #15120f; }
+.the-o-wordmark { max-width: min(100%, 460px); max-height: 116px; object-fit: contain; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .vfx-root[data-vfx-state='running'][data-vfx-interface='true'] .the-o-world .poster-scene { transition: transform 440ms var(--life-ease); }
+  .vfx-root[data-vfx-state='running'][data-vfx-interface='true'] .the-o-world:hover .poster-scene { transform: scale(1.035); }
+}
+@media (max-width: 720px) {
+  .the-o-library .the-o-intro { align-items: start; gap: 6px; }
+  .the-o-intro .a08-arena-links { flex-direction: column; align-items: end; gap: 2px; }
+  .the-o-intro .a08-arena-links a { padding: 5px; font-size: .75rem; }
+  .the-o-lineup { grid-template-columns: 1fr; gap: 11px; }
+  .the-o-world, .the-o-world[data-featured='true'] { min-height: 0; }
+  .the-o-world .the-o-visual, .the-o-world[data-world='horror'] .the-o-visual {
+    position: relative; inset: auto; aspect-ratio: 16 / 8.4; z-index: 0;
+  }
+  .the-o-world[data-world='horror'] .poster-scene { mask-image: none; }
+  .the-o-world::after, .the-o-world[data-featured='true']::after { display: none; }
+  .the-o-world .destination-content, .the-o-world[data-featured='true'] .destination-content { padding: 13px 16px 19px; border-top: 1px solid #ffffff19; }
+  .the-o-world h2, .the-o-world[data-world='horror'] h2 { font-size: clamp(2rem, 9vw, 3.62rem); }
+  .the-o-world[data-world='horror'] h2 span { display: inline; font-size: .7em; }
+  .the-o-status { margin-bottom: 9px; }
+}

@@ -480,6 +480,13 @@ export class MotionEngine {
         { transform: 'translate3d(-13px,6px,0)', opacity: .55 + .25 * strength },
         { transform: 'translate3d(0,0,0)', opacity: .55 },
       ]);
+      if (!this.constrained && !matchMedia('(pointer: coarse)').matches) {
+        use(scene, 'scene-grain', [
+          { transform: 'translate3d(0,0,0)', opacity: .075 },
+          { transform: 'translate3d(2px,-2px,0)', opacity: .11 },
+          { transform: 'translate3d(0,0,0)', opacity: .075 },
+        ]);
+      }
     } else if (effect === 'drift' && field) {
       const travel = Math.round(9 + strength * 9);
       const direction = this.random() > .5 ? 1 : -1;

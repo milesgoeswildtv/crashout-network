@@ -1,13 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
+import { catalogFixture } from './helpers/gameCatalog';
 
 test.use({ launchOptions: { executablePath: process.env.ASSET08_CHROMIUM } });
 
 const id = 'ab080000-0000-4000-8000-000000000001';
 const postId = 'ab080000-0000-4000-8000-000000000002';
 const eventId = 'ab080000-0000-4000-8000-000000000003';
-const gameNames = ['Guest Łist', 'Shyst', 'Pokeя', 'Killeя Amøng Us'];
-const gameSlugs = ['guest-list', 'shyst', 'poker', 'killer-among-us'];
+const gameNames = catalogFixture.map(game => game.name);
 const people = ['Vale', 'Nova', 'Rook', 'Echo', 'Iris'].map((display_name, index) => ({
   id: 'ab080000-0000-4000-8000-00000000001' + index,
   player_id: 'TEST0' + index, username: display_name.toLowerCase(), display_name, avatar_url: null,
@@ -136,15 +136,11 @@ async function mockNetwork(page: Page, signedIn: boolean, motionFixture: {
         return json(lockedIn ? [{ event }] : []);
       case 'network_destination_catalog_v1':
         await motionFixture.catalogReady;
-        return json(gameNames.map((game, index) => ({
-          name: game, slug: gameSlugs[index], description: 'A game from the NetwØrk.',
-          availability: 'available', category: ['Fighting', 'Arcade', 'Poker', 'Survival'][index],
-          website_network_sign_in: true, launch_url: launcher, game_key: gameSlugs[index],
-        })));
+        return json(catalogFixture.map(game => ({ ...game, launch_url: game.launch_url ? launcher : null })));
       case 'read_network_challenges_v1':
         return json(motionFixture.challenge ? [{
           id: 'ab080000-0000-4000-8000-000000000040', status: challengeStatus, incoming: true,
-          player_name: 'Vale', destination_name: 'Guest Łist', destination_slug: 'guest-list', launch_url: launcher,
+          player_name: 'Vale', destination_name: 'FØLDED', destination_slug: 'poker', launch_url: launcher,
           message: 'Meet me in The Ø.', created_at,
         }] : []);
       case 'respond_network_challenge_v1':
@@ -212,6 +208,11 @@ test('renders the supplied artwork in the Hangout and Game Library across viewpo
     await page.screenshot({ path: info.outputPath(`hangout-fixture-${width}.png`), fullPage: true });
     await (await openNavigation(page)).getByRole('link', { name: 'Game Library' }).click();
     await expect(page.locator('.hub-directory .destination-card h2')).toHaveText(gameNames);
+    const cards = page.locator('.the-o-world');
+    await expect(cards.locator('.poster-scene')).toHaveCount(3);
+    await expect(cards.first().locator('.poster-scene')).toHaveAttribute('src', catalogFixture[0].hero_url!);
+    await expect(cards.last().getByText('Coming soon', { exact: true })).toBeVisible();
+    await expect(cards.last().getByRole('link', { name: /Enter|Play/ })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     await page.screenshot({ path: info.outputPath(`arena-fixture-${width}.png`), fullPage: true });
   }
@@ -245,9 +246,9 @@ test('uses existing private posting, reactions, thread, itinerary and launch act
   await page.goto('/asset-08#admin');
   await expect(main.getByText('Staff access is required.')).toBeVisible();
   await (await openNavigation(page)).getByRole('link', { name: 'Game Library' }).click();
-  await main.getByRole('link', { name: 'Enter Guest Łist' }).click();
+  await main.getByRole('link', { name: 'Enter FØLDED' }).click();
   await expect(page).toHaveURL(launcher);
-  expect(api.launched).toEqual(['guest-list']);
+  expect(api.launched).toEqual(['poker']);
 });
 
 test('shares release preferences between routes and starts the regular auth flow', async ({ page }, info) => {
@@ -342,8 +343,8 @@ test('uses real application transitions and event handlers for motion cues', asy
   await nav.getByRole('link', { name: 'Game Library' }).click();
   await expect(page.getByText('Loading games…')).toBeVisible();
   loadCatalog();
-  await expect(page.getByRole('heading', { name: 'Game Library' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Enter Shyst' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /THE Ø/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Enter FØLDED' })).toBeVisible();
   await page.screenshot({ path: info.outputPath('the-o-library-desktop.png') });
   await nav.getByRole('link', { name: 'The Hangout' }).click();
   await expect.poll(() => observed('ignition')).toBe(false);
@@ -515,8 +516,8 @@ for (const width of [1024, 1440]) {
     expect((await sidebar.boundingBox())?.width).toBe(68);
     await page.reload();
     await expect(page.getByRole('button', { name: 'Expand sidebar' })).toBeVisible();
-    await nav.getByRole('link', { name: /Killeя Amøng Us/i }).click();
-    await expect(page).toHaveURL(/\/games\/killer-among-us$/);
+    await nav.getByRole('link', { name: /DEGEN KILLERS CLUB/i }).click();
+    await expect(page).toHaveURL(/\/games\/degen-killers-club$/);
     await expect(library).not.toHaveAttribute('aria-current');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
   });
@@ -580,7 +581,9 @@ test('plays the standalone website arrival, completes OAuth signup and opens the
   await expect(main.getByRole('heading', { name: 'Afterhours arcade bracket' })).toBeVisible();
   await expect(main.getByRole('heading', { name: 'Opening night replay' })).toBeVisible();
   await expect(main.getByRole('link', { name: 'Read recap' })).toHaveAttribute('href', '/feed/post/' + postId);
-  await expect(main.getByRole('heading', { name: 'Pokeя' })).toBeVisible();
+  await expect(main.locator('.personal-games h3')).toHaveText(gameNames);
+  await expect(main.locator('.personal-games .poster-scene').first()).toHaveAttribute('src', catalogFixture[0].cover_url);
+  await expect(main.getByRole('heading', { name: /DEGEN KILLERS CLUB patch notes/i })).toBeVisible();
   await expect(main.getByText('Both Doors Open')).toBeVisible();
   await expect(main.getByText('Vale', { exact: true })).toBeVisible();
   await expect(main.getByRole('textbox', { name: 'Write a post' })).toHaveCount(0);
@@ -597,7 +600,7 @@ test('plays the standalone website arrival, completes OAuth signup and opens the
   await expect(page.getByRole('heading', { name: 'Afterhours' })).toBeVisible();
   await page.screenshot({ path: info.outputPath('06-hangout-desktop.png') });
   await nav.getByRole('link', { name: 'Game Library' }).click();
-  await expect(page.getByRole('heading', { name: 'Game Library' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /THE Ø/ })).toBeVisible();
   await expect(root).not.toHaveAttribute('data-vfx-sequence', 'ignition');
   await expect(arrival).toHaveCount(0);
   await page.screenshot({ path: info.outputPath('07-game-library-desktop.png') });

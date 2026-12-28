@@ -489,7 +489,7 @@
   display: grid; grid-template-columns: minmax(105px, .78fr) minmax(0, 1.22fr); min-height: 165px;
   color: #f3f0e3; background: #23302b; text-decoration: none; overflow: hidden;
 }
-.exchange-game-feature > img { width: 100%; height: 100%; max-height: 245px; object-fit: cover; }
+.exchange-game-feature > .game-poster { position: relative; min-height: 145px; }
 .exchange-game-feature > span { display: grid; align-content: center; gap: 8px; padding: clamp(12px, 3vw, 30px); }
 .exchange-game-feature strong { font: 750 clamp(1.42rem, 3.6vw, 3.15rem)/.97 var(--display); overflow-wrap: anywhere; }
 .exchange-game-feature small { color: #c6d6ce; }

@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(23);
 
 insert into auth.users(id, email, raw_app_meta_data)
 values ('77777777-0000-4000-8000-000000000001','network-test-player@example.test','{"provider":"discord"}'),
@@ -14,8 +14,8 @@ update public.network_destinations set availability_override='private' where slu
 
 set local role anon;
 select set_config('request.jwt.claims','{"role":"anon","iss":"supabase","ref":"local-project"}',true);
-select is((select availability from public.network_destination_catalog_v1 where slug='guest-list'),'available','Guest Łist is available through its standalone URL');
-select is((select launch_url from public.network_destination_catalog_v1 where slug='shyst'),'https://arcade.example.test/','Verified destination is discoverable on the public catalog');
+select ok(not exists(select from public.network_destination_catalog_v1 where slug='guest-list'),'Archived game is absent from public discovery');
+select ok((select availability='coming_soon' and launch_url is null from public.network_destination_catalog_v1 where slug='shyst'), 'Coming Soon suppresses an enabled game adapter’s launch');
 select ok((select launch_url is null from public.network_destination_catalog_v1 where slug='killer-among-us'),'A private playtest has no public launch URL');
 select ok(not has_function_privilege('anon','public.launch_network_destination_v1(text)','EXECUTE'),'Guests cannot record private activity');
 
@@ -24,9 +24,10 @@ select set_config('request.jwt.claims','{"role":"authenticated","aud":"authentic
 select throws_ok($$select public.admin_publish_announcement_v1('Test','body')$$,'42501','Administrator access required','Player cannot publish announcements');
 select throws_ok($$select public.admin_set_destination_availability_v1('shyst','private')$$,'42501','Administrator access required','Player cannot change availability');
 select throws_ok($$select public.launch_network_destination_v1('killer-among-us')$$,'P0002','This destination is currently unavailable','Private playtest launches fail closed');
-select is(public.launch_network_destination_v1('shyst'),'https://arcade.example.test/','Authenticated launch returns the verified URL');
-select lives_ok($$select public.launch_network_destination_v1('shyst')$$,'Repeat launch updates the same destination history entry');
-select is((select launch_count from public.network_destination_visits where slug='shyst'),2::bigint,'Player sees their own recorded launches');
+select throws_ok($$select public.launch_network_destination_v1('sabotage')$$,'P0002','This destination is currently unavailable','Coming Soon blocks launch through the RPC');
+select is(public.launch_network_destination_v1('poker'),'https://foldedpoker.com/','An existing deep link returns the official URL');
+select is(public.launch_network_destination_v1('folded'),'https://foldedpoker.com/','The new public slug returns the same URL');
+select is((select launch_count from public.network_destination_visits where slug='poker'),2::bigint,'Both routes record in the same player history');
 select ok(not has_table_privilege('authenticated','public.network_destination_visits','INSERT'),'Player cannot write visit rows directly');
 
 select set_config('request.jwt.claims','{"role":"authenticated","aud":"authenticated","sub":"77777777-0000-4000-8000-000000000003"}',true);

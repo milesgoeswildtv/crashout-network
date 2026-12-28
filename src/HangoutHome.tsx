@@ -1,3 +1,4 @@
+import { gameCopy, useDestinationCatalog } from './useListedGames';
 import { useEffect, useState, type ReactNode } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, Clapperboard, Heart, Pause, Play, Trophy } from 'lucide-react';
 import { headquartersArt } from './DestinationPoster';
@@ -68,6 +69,7 @@ function Showcase({ id, title, slides, empty, editorial }: {
 }
 
 export default function HangoutHome({ news, onRegister }: { news: Announcement[] | null | undefined; onRegister: () => void }) {
+  const { games } = useDestinationCatalog();
   const { upcoming, signedIn, revision, now, feedRevision } = useHangout();
   const [royalty, setRoyalty] = useState<Royalty | null>();
   const [error, setError] = useState(false);
@@ -85,7 +87,7 @@ export default function HangoutHome({ news, onRegister }: { news: Announcement[]
   if (announcement) features.push({
     id: announcement.id,
     label: 'Network news',
-    render: () => <><h3>{announcement.title}</h3><p className="showcase-excerpt">{announcement.body}</p>
+    render: () => <><h3>{gameCopy(announcement.title, games)}</h3><p className="showcase-excerpt">{gameCopy(announcement.body, games)}</p>
       <a className="hangout-action" href={'/hangout/news/' + announcement.id}>Read announcement</a></>,
   });
   for (const event of upcoming?.slice(0, 6) ?? []) {
@@ -118,7 +120,7 @@ export default function HangoutHome({ news, onRegister }: { news: Announcement[]
   if (signedIn && royalty?.stat) {
     const stat = royalty.stat;
     highlights.push({ id: 'achievement', label: 'Leaderboard', render: () => <>
-      <h3>{stat.player_name}</h3><p>{stat.game_name} · {stat.achievement} · {stat.progress.toLocaleString()}</p>
+      <h3>{stat.player_name}</h3><p>{gameCopy(stat.game_name, games)} · {gameCopy(stat.achievement, games)} · {stat.progress.toLocaleString()}</p>
       <a className="hub-link" href="/rep">View REP</a>
     </> });
   }

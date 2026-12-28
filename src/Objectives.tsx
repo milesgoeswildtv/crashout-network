@@ -3,7 +3,7 @@ import { useBrandCopy } from './brandLanguage';
 import { useEffect, useRef, useState, type ReactNode, type KeyboardEvent } from 'react';
 import { ArrowUpRight, Check, Clock3, Gamepad2, LockKeyhole, RotateCcw, SlidersHorizontal, Target, Zap } from 'lucide-react';
 import { format, economyRequest, styleColor, title, type EconomyState, type Mission } from './NetworkEconomy';
-import { useDestinationCatalog } from './useListedGames';
+import { gameCopy, gameLabel, gameRouteKey, useDestinationCatalog } from './useListedGames';
 import { requestError } from './hangout';
 import { routes } from './navigation';
 import { experienceArt } from './experienceArt';
@@ -32,12 +32,13 @@ const objectiveCategories = [['daily', 'Daily'], ['weekly', 'Weekly'], ['seasona
 type ObjectiveProps = { state: EconomyState; signedIn: boolean; onSignIn: () => void };
 
 export function ObjectiveActivity({ state, fallback }: { state: EconomyState; fallback?: ReactNode }) {
+  const { games } = useDestinationCatalog();
   const { data } = state;
   const missions = data?.enabled ? data.missions?.filter(mission => mission.category !== 'street' && !historyStatuses.includes(mission.status)) ?? [] : [];
   const next = missions.find(mission => mission.status === 'completed') ?? missions.find(mission => mission.status !== 'locked');
   return next ? <aside className="objective-activity" aria-label="Current objectives">
     <Target size={20} aria-hidden="true" />
-    <span><strong>{next.name}</strong><small>{next.status === 'completed' ? 'Reward ready to claim' : `${next.count} / ${next.target} complete`}</small></span>
+    <span><strong>{gameCopy(next.name, games)}</strong><small>{next.status === 'completed' ? 'Reward ready to claim' : `${next.count} / ${next.target} complete`}</small></span>
     <a href={routes.missions}>Objectives <ArrowUpRight size={15} /></a>
   </aside> : fallback;
 }
@@ -115,7 +116,7 @@ export default function Objectives({ state, signedIn, onSignIn }: ObjectiveProps
           <label>Game<select value={game} onChange={event => setGame(event.target.value)}>
             <option value="all">All games</option>
             {[...new Set(inRotation.map(mission => mission.game ?? 'network'))].map(slug =>
-              <option key={slug} value={slug}>{games.find(row => row.slug === slug)?.name ?? (slug === 'network' ? 'NetwØrk' : title(slug))}</option>)}
+              <option key={slug} value={slug}>{gameLabel(games, slug)}</option>)}
           </select></label>
           <label>Status<select value={status} onChange={event => setStatus(event.target.value)}><option value="all">All statuses</option>
             {['available', 'in progress', 'completed', 'claimed', 'expired', 'replaced', 'locked'].map(item => <option key={item} value={item}>{title(item)}</option>)}
@@ -169,6 +170,7 @@ export function ObjectiveCard({ state, mission, game, disabled, act }: {
   state: EconomyState; mission: Mission; game?: ReturnType<typeof useDestinationCatalog>['games'][number]; disabled: boolean;
   act: (mission: Mission, operation: 'claim' | 'reroll') => Promise<void>;
 }) {
+  const { games } = useDestinationCatalog();
   const { names, data } = state;
   const ready = mission.status === 'completed';
   const active = ['available', 'in progress'].includes(mission.status);
@@ -177,13 +179,13 @@ export function ObjectiveCard({ state, mission, game, disabled, act }: {
     <div className="objective-card-scene">
       {game ? <DestinationPoster destination={game} /> : <img src={experienceArt.study} alt="" loading="lazy" />}
       <span className="objective-source">{mission.game ? <Gamepad2 size={15} /> : <Target size={15} />}
-        {game?.name ?? (mission.game ? title(mission.game) : 'NetwØrk')}</span>
+        {gameLabel(games, mission.game)}</span>
       <span className="objective-state">{ready ? <Check size={15} /> : mission.status === 'locked' ? <LockKeyhole size={14} /> : null}
         {ready ? 'Ready to claim' : title(mission.status)}</span>
     </div>
     <div className="objective-card-body">
-      <h2>{mission.name}</h2>
-      <p>{mission.description}</p>
+      <h2>{gameCopy(mission.name, games)}</h2>
+      <p>{gameCopy(mission.description, games)}</p>
       <div className="objective-meter"><progress aria-label={'Progress for ' + mission.name} value={mission.count} max={mission.target} />
         <b>{mission.count}/{mission.target}</b></div>
       <div className="objective-rewards">
@@ -194,7 +196,7 @@ export function ObjectiveCard({ state, mission, game, disabled, act }: {
       <div className="objective-actions">
         {ready && <button className="experience-button primary-action" type="button" disabled={disabled} onClick={() => void act(mission, 'claim')}><Check size={17} /> Claim</button>}
         {reroll && <button className="experience-button" type="button" disabled={disabled} onClick={() => void act(mission, 'reroll')}><RotateCcw size={16} /> Reroll</button>}
-        {active && mission.game && game && <a href={routes.destinations + '/' + encodeURIComponent(game.slug)}>Game details <ArrowUpRight size={14} /></a>}
+        {active && mission.game && game && <a href={routes.destinations + '/' + encodeURIComponent(gameRouteKey(game))}>Game details <ArrowUpRight size={14} /></a>}
         {active && mission.expires_at && <span className="objective-deadline"><Clock3 size={14} /> <Countdown expiry={mission.expires_at} serverNow={data?.server_now} /></span>}
       </div>
     </div>

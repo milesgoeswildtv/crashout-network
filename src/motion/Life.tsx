@@ -56,7 +56,7 @@ export function LifeAtmosphere({ feature = false, ooze = false, children }: {
       {children}
       <i className="life-light" data-vfx-part="scene-light" />
       {feature && <>
-        <i className="life-led" data-vfx-part="scene-led" />
+        <i className="life-grain" data-vfx-part="scene-grain" /><i className="life-led" data-vfx-part="scene-led" />
         <i className="life-dust" data-vfx-part="dust" /><i className="life-dust" data-vfx-part="dust" /><i className="life-dust" data-vfx-part="dust" />
         {ooze && <i className="life-drip" data-vfx-part="drop" />}
       </>}
@@ -79,4 +79,23 @@ export function useLifeReveal() {
     return () => observer.disconnect();
   }, [node, enabled]);
   return setNode;
+}
+
+export function SignatureO() {
+  const symbol = useRef<HTMLSpanElement>(null);
+  const { reduced, settings } = useMotion() ?? {};
+  const animate = !!settings && !reduced && (settings.profile === 'alive' || settings.profile === 'overload')
+    && settings.switches.drips !== false && settings.switches.atmosphere !== false;
+
+  useEffect(() => {
+    const target = symbol.current;
+    if (!target || !animate) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      target.toggleAttribute('data-life-visible', entry.isIntersecting);
+    });
+    observer.observe(target);
+    return () => { observer.disconnect(); target.removeAttribute('data-life-visible'); };
+  }, [animate]);
+
+  return <span className="life-signature" ref={symbol}>Ø</span>;
 }

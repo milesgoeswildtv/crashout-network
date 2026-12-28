@@ -27,10 +27,10 @@ select throws_ok($$insert into public.network_event_rsvps(event_id) values('eeee
   '42501','new row violates row-level security policy for table "network_event_rsvps"','Past events cannot be accepted');
 select is((select count(*) from public.network_event_rsvps),1::bigint,'The member can see their itinerary');
 select set_config('test.hangout.challenge',public.send_network_challenge_v1(
-  current_setting('test.hangout.target'),'guest-list','See you in The Ø')::text,true);
+  current_setting('test.hangout.target'),'poker','See you in The Ø')::text,true);
 select throws_ok($$select public.respond_network_challenge_v1(current_setting('test.hangout.challenge')::uuid, true)$$,
   '22023','This challenge is no longer available','The sender cannot accept their own challenge');
-select throws_ok($$select public.send_network_challenge_v1(current_setting('test.hangout.target'),'guest-list','Duplicate')$$,
+select throws_ok($$select public.send_network_challenge_v1(current_setting('test.hangout.target'),'poker','Duplicate')$$,
   '22023','You already sent this player a pending challenge for this game','Duplicate pending invites are rejected');
 select set_config('test.hangout.path','eeeeeeee-0000-4000-8000-000000000001/eeeeeeee-0000-4000-8000-000000000021.webm',true);
 select lives_ok($$insert into storage.objects(bucket_id,name) values('network-clips',current_setting('test.hangout.path'))$$,

@@ -1,12 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Bell, ChevronDown, CircleUserRound, Gamepad2, LogIn, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, X } from 'lucide-react';
 import type { AppAppearance } from './AppPreview';
-import { availabilityLabels, type Profile } from './NetworkHub';
+import { type Profile } from './NetworkHub';
 import { EconomyBalance, equippedAvatar, type EconomyState } from './NetworkEconomy';
 import { navigation, routes, type Page, type Route } from './navigation';
 import { useMotion, useVfxTarget } from './motion/Motion';
 import type { MotionTier } from './motion/config';
-import { useDestinationCatalog } from './useListedGames';
+import { gameRouteKey, gameStatus, matchesGame, useDestinationCatalog } from './useListedGames';
 import './application-shell.css';
 
 const routeTiers: Partial<Record<Page, MotionTier>> = {
@@ -224,12 +224,12 @@ export default function ApplicationShell({
                     </a>;
                   })}
                   {group.id === 'games' && games.map(game => <a className="app-nav-link app-game-link" key={game.slug}
-                    href={routes.destinations + '/' + encodeURIComponent(game.slug)}
-                    aria-current={route.page === 'destinations' && route.detail === game.slug ? 'page' : undefined}
-                    aria-label={game.availability === 'available' ? game.name : game.name + ' · ' + availabilityLabels[game.availability]}
-                    title={iconOnly ? game.name + ' · ' + availabilityLabels[game.availability] : undefined}>
+                    href={routes.destinations + '/' + encodeURIComponent(gameRouteKey(game))}
+                    aria-current={route.page === 'destinations' && matchesGame(game, route.detail) ? 'page' : undefined}
+                    aria-label={game.availability === 'available' ? game.name : game.name + ' · ' + gameStatus(game)}
+                    title={iconOnly ? game.name + ' · ' + gameStatus(game) : undefined}>
                     <Gamepad2 size={17} aria-hidden="true" /><span className="app-nav-label">{game.name}
-                      {game.availability !== 'available' && <small>{availabilityLabels[game.availability]}</small>}</span>
+                      {gameStatus(game) !== 'Available' && <small>{gameStatus(game)}</small>}</span>
                   </a>)}
                 </div>
               </div>;

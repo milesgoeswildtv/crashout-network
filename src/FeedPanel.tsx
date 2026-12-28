@@ -1,3 +1,4 @@
+import { gameCopy, useDestinationCatalog } from './useListedGames';
 import { useMotion, useVfxTarget } from './motion/Motion';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, Ellipsis, Heart, Link2, MessageCircle, Radio, Send, UserRound } from 'lucide-react';
@@ -301,6 +302,7 @@ function FeedStream({ view, postId, profile, onPublish, clipsOnly, conversation 
     });
   }
 
+  const { games } = useDestinationCatalog();
   const entries = <>
     {postId ? <>
       <a className="feed-back" href={routes.feed}><ArrowLeft size={18} /> Back to feed</a>
@@ -312,8 +314,8 @@ function FeedStream({ view, postId, profile, onPublish, clipsOnly, conversation 
     </> : !conversation && <Composer reply={false} profile={profile} onPublish={publish} />}
     {announcement && <article className="feed-card feed-announcement">
       <span className="feed-announcement-label"><Radio size={16} /> Network announcement</span>
-      <h2>{announcement.title}</h2>
-      <p className="feed-body">{announcement.body}</p>
+      <h2>{gameCopy(announcement.title, games)}</h2>
+      <p className="feed-body">{gameCopy(announcement.body, games)}</p>
     </article>}
     {!page && !error && <p role="status">Loading {postId ? 'thread' : 'feed'}…</p>}
     {page?.items.map(item => <EntryCard key={item.id} entry={item} onUpdate={update} conversation={!!conversation} />)}

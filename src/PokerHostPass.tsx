@@ -3,7 +3,7 @@ import { ArrowUpRight } from 'lucide-react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './lib';
 
-export default function PokerHostPass({ session }: { session: Session | null }) {
+export default function PokerHostPass({ session, gameName }: { session: Session | null; gameName: string }) {
   const [access, setAccess] = useState<boolean | null>(null);
   const [available, setAvailable] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
@@ -69,7 +69,7 @@ export default function PokerHostPass({ session }: { session: Session | null }) 
   }
 
   return <article className="shop-product">
-    <div className="shop-product-type">PØKER / HOST ACCESS</div>
+    <div className="shop-product-type">{gameName} / HOST ACCESS</div>
     <h2>Permanent host access</h2>
     <p>Create hosted tables and tournaments with your CrashØut NetwØrk account. Playing bots and joining hosted games are free.</p>
     <div className="shop-product-price">$25 <small>USD · ONE-TIME</small></div>

@@ -203,10 +203,7 @@
   height: 100%;
   width: 100%;
   object-fit: cover;
-  transform: translate(
-    calc(var(--depth-x, 0) * -7px),
-    calc(var(--depth-y, 0) * -6px)
-  ) scale(1.06);
+  transform: scale(1.025);
 }
 
 .poster-frame {
@@ -232,66 +229,13 @@
   font: 900 6rem/.8 'Barlow Condensed', sans-serif;
 }
 
-.game-poster[data-game='guest-list'] {
-  background:
-    repeating-linear-gradient(130deg, #fff0 0 18px, #f27b6c10 18px 19px, #fff0 19px 31px),
-    radial-gradient(ellipse at 57% 51%, #74362d, #211519 74%);
+.game-poster[data-world='horror'] { background: #191216; }
+.game-poster[data-world='horror'] .poster-scene { object-position: center 50%; }
+.game-poster[data-world='noir'] .poster-piece {
+  left: 11%; top: 19%; width: 78%; height: 76%; object-fit: contain;
+  filter: drop-shadow(0 10px 13px #080407bd);
 }
-
-.game-poster[data-game='guest-list'] .poster-piece {
-  top: 6%;
-  height: 154%;
-  width: 64%;
-  object-fit: contain;
-  object-position: top;
-  transform-origin: center 16%;
-  filter: drop-shadow(0 8px 12px #1007088c);
-}
-
-.game-poster[data-game='guest-list'] .poster-piece:nth-of-type(1) {
-  right: -5%;
-  transform: translate(
-    calc(var(--depth-x, 0) * 10px),
-    calc(var(--depth-y, 0) * 7px)
-  ) rotate(3deg) scale(1.15);
-}
-
-.game-poster[data-game='guest-list'] .poster-piece:nth-of-type(2) {
-  left: -4%;
-  transform: translate(
-    calc(var(--depth-x, 0) * 15px),
-    calc(var(--depth-y, 0) * 11px)
-  ) rotate(-5deg) scale(1.3);
-}
-
-.game-poster[data-game='shyst'] .poster-scene {
-  object-position: center 46%;
-}
-
-.game-poster[data-game='shyst'] .poster-frame::after {
-  background: repeating-linear-gradient(0deg, #d7cba208 0 1px, #fff0 1px 4px);
-}
-
-.game-poster[data-game='poker'] .poster-scene {
-  filter: brightness(.7) saturate(.8);
-}
-
-.game-poster[data-game='poker'] .poster-piece {
-  top: 13%;
-  left: 20%;
-  width: 63%;
-  height: 82%;
-  object-fit: contain;
-  filter: drop-shadow(0 11px 18px #080407ce);
-  transform: translate(
-    calc(var(--depth-x, 0) * 16px),
-    calc(var(--depth-y, 0) * 12px)
-  ) rotate(-17deg);
-}
-
-.game-poster[data-game='killer-among-us'] .poster-scene {
-  object-position: 63% center;
-}
+.game-poster[data-world='arcade'] .poster-scene { object-position: center 63%; }
 
 .destination-status {
   position: absolute;

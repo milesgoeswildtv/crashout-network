@@ -44,7 +44,7 @@ async function profileFixture(page: Page, role: 'player' | 'admin' = 'player', s
     if (name === 'network_economy_config_v1') return respond({ enabled: true, catalog: [] });
     if (name === 'profiles' || name === 'get_public_player_profile') return respond(profile);
     if (name === 'user_roles') return respond({ role });
-    if (name === 'network_destination_catalog_v1') return respond([{ slug: 'poker', name: 'PØker', availability: 'available', cover_url: '/art/network/poker-room.webp' }]);
+    if (name === 'network_destination_catalog_v1') return respond([{ slug: 'poker', name: 'FØLDED', availability: 'available', cover_url: '/art/the-o/folded-room.webp' }]);
     if (name === 'network_profile_layouts_v1') return respond([{ id: layoutId, key: 'centerstage', name: 'CENTERSTAGE', rarity: 'common', rarity_name: 'Common' }]);
     if (name === 'network_profile_setup_v1') return respond(saved);
     if (name === 'network_purchase_v1') {

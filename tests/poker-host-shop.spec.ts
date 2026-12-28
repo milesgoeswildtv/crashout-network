@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('the Network Shop deep link shows the one-time USD PØker Host pass', async ({ page }) => {
+test('the Network Shop deep link shows the one-time USD FØLDED Host pass', async ({ page }) => {
   await page.goto('/#shop/poker');
   const pass = page.locator('article').filter({ has: page.getByRole('heading', { name: 'Permanent host access' }) });
   await expect(pass).toBeVisible();
@@ -12,12 +12,12 @@ test('the Network Shop deep link shows the one-time USD PØker Host pass', async
   await expect(pass.getByRole('button', { name: 'Buy host access' })).toHaveCount(0);
 });
 
-test('the PØker section lists six skins without offering purchases or wallet spending', async ({ page }) => {
+test('the FØLDED section lists six skins without offering purchases or wallet spending', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/#shop/poker');
   await expect(page).toHaveURL(/\/exchange\/poker$/);
-  await expect(page.getByRole('heading', { name: /^P[Øo]ke[rя]$/i })).toBeVisible();
-  const catalog = page.getByRole('region', { name: 'PØker skins' });
+  await expect(page.getByRole('heading', { name: /^FØLDED$/ })).toBeVisible();
+  const catalog = page.getByRole('region', { name: 'FØLDED skins' });
   await expect(catalog.getByRole('heading', { level: 3 })).toHaveText([
     'Default', 'Neon', 'Satanic', 'Baddie', 'Royalty', 'Junkie',
   ]);
