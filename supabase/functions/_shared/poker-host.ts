@@ -3,7 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 export const HOST_PASS_AMOUNT = 2500;
 export const HOST_PASS_CURRENCY = "usd";
 export const HOST_PASS_SKU = "poker-permanent-host";
-export const NETWORK_ORIGIN = "https://crashout-network.pages.dev";
+export const NETWORK_ORIGIN = "https://crashout.games";
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function networkShopOrigin() {

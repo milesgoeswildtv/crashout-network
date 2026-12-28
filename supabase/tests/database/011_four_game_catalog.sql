@@ -5,11 +5,11 @@ select results_eq(
   $$select name from public.network_destination_catalog_v1 order by sort_order$$,
   $$values ('Guest Łist'::text),('Shyst'),('Pokeя'),('Killeя Amøng Us')$$,
   'The catalog contains exactly the four current games with their approved names');
-select ok((select launch_url='https://killer-among-us.afterdarklabs.workers.dev'
+select ok((select launch_url='https://degenkillersclub.com'
   and availability='available' and website_network_sign_in and description like 'In development.%'
   from public.network_destination_catalog_v1 where slug='killer-among-us'),'Killeя Amøng Us links to its Network-authenticated development playtest');
 select is((select launch_url from public.network_destination_catalog_v1 where slug='poker'),
-  'https://blackglass-poker-remaster.afterdarklabs.workers.dev','Poker links to its existing site');
+  'https://foldedpoker.com','Poker links to its official site');
 select is((select min(integration_state) from public.destination_integrations where game_key in ('degen','mmo','rituals','realms')),
   'disabled','The previous destinations cannot authorize new identity links');
 select ok(not exists(select 1 from public.destination_integrations

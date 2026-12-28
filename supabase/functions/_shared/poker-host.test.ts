@@ -10,6 +10,8 @@ Deno.test('checkout is one fixed USD host pass with Network ownership metadata',
   equal(form.get('line_items[0][price_data][unit_amount]'), '2500');
   equal(form.get('line_items[0][price_data][currency]'), 'usd');
   equal(form.get('line_items[0][quantity]'), '1');
+  equal(form.get('success_url'), 'https://crashout.games/?poker_host=checkout#shop/poker');
+  equal(form.get('cancel_url'), 'https://crashout.games/#shop/poker');
   equal(form.get('payment_intent_data[metadata][user_id]'), order.user_id);
   equal(hostOrderMetadata({ id: 'test', metadata: { sku: 'poker-permanent-host', order_id: order.id, user_id: order.user_id } }),
     { p_order: order.id, p_user: order.user_id });
