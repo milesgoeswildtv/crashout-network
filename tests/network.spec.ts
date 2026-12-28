@@ -55,7 +55,7 @@ test('uses a test-only Network session, records a launch, and enforces administr
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/#admin');
-  const availability = page.getByRole('combobox', { name: 'Availability for FØLDED', exact: true });
+  const availability = page.getByRole('combobox', { name: 'Availability for SabØtage', exact: true });
   await availability.selectOption('maintenance');
   await expect(page.getByText('Availability updated.')).toBeVisible();
   const title = `Network notice ${userId.slice(0, 8)}`;
@@ -66,11 +66,11 @@ test('uses a test-only Network session, records a launch, and enforces administr
 
   await page.goto('/#dashboard');
   await expect(page.locator('.hub-news').getByRole('heading', { name: title })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Enter FØLDED' })).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'SabØtage · Maintenance' })).toBeVisible();
   await page.goto('/#admin');
   await page.getByRole('button', { name: `Withdraw ${title}` }).click();
   await expect(page.getByText('Announcement withdrawn.')).toBeVisible();
-  await page.getByRole('combobox', { name: 'Availability for FØLDED', exact: true }).selectOption('automatic');
+  await page.getByRole('combobox', { name: 'Availability for SabØtage', exact: true }).selectOption('automatic');
   await expect(page.getByText('Availability updated.')).toBeVisible();
   await page.goto('/#dashboard');
   await expect(page.getByText('No announcements yet.')).toBeVisible();

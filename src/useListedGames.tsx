@@ -83,9 +83,9 @@ const legacyMentions: [RegExp, string][] = [
   [/(?<![\p{L}\p{N}])(?:crash[oø]ut[ -]+)?guest[ -]+[lł]ist(?![\p{L}\p{N}])/giu, 'guest-list'],
 ];
 
-export function gameCopy(value: string, games: DestinationCard[]) {
+export function gameCopy(value: string | null | undefined, games: DestinationCard[]) {
   return legacyMentions.reduce((copy, [pattern, key]) => copy.replace(pattern, match =>
-    match === 'poker' ? match : gameLabel(games, key)), value);
+    match === 'poker' ? match : gameLabel(games, key)), value ?? '');
 }
 
 export default function useListedGames() {

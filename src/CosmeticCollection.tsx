@@ -155,11 +155,11 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
         purchase.current = { item: item.id, quote: item.price, request };
         await economyRequest('network_purchase_v1', { p_product: item.id, p_request: request, p_quote: item.price });
         purchase.current = undefined;
-        setNotice(item.name + ' added to ' + names.stash + '.');
+        setNotice(gameCopy(item.name, games) + ' added to ' + names.stash + '.');
       } else {
         const equipped = item.equipped.includes(context);
         await economyRequest('network_equip_v1', { p_context: context, p_category: item.category, p_item: equipped ? null : item.id });
-        setNotice(item.name + (equipped ? ' unequipped.' : ' equipped.'));
+        setNotice(gameCopy(item.name, games) + (equipped ? ' unequipped.' : ' equipped.'));
       }
       dialog.current?.close();
       state.reload();
@@ -180,7 +180,7 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
           <span className="cosmetic-category">{title(item.category)} <span>{item.rarity_name}</span></span>
           <strong>{gameCopy(item.name, games)}</strong>
           <span className="cosmetic-foot">
-            <span>{item.collection_name ?? (item.games.length ? item.games.map(gameName).join(' · ') : 'NetwØrk')}</span>
+            <span>{item.collection_name ? gameCopy(item.collection_name, games) : item.games.length ? item.games.map(gameName).join(' · ') : 'NetwØrk'}</span>
             <b>{market ? owned.has(item.id) ? 'Owned' : item.price == null ? 'Unavailable' : names.symbol + ' ' + format(item.price)
               : item.equipped.length ? 'Equipped' : 'Unequipped'}</b>
           </span>
@@ -293,7 +293,7 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
               </a>
             </section>}
             {heroItem && <section className="experience-section">
-              <div className="experience-section-title"><h2>{heroItem.collection_name ?? 'Featured cosmetics'}</h2><a href={routes.shop + '/all'}>Shop all <ChevronRight size={15} /></a></div>
+              <div className="experience-section-title"><h2>{heroItem.collection_name ? gameCopy(heroItem.collection_name, games) : 'Featured cosmetics'}</h2><a href={routes.shop + '/all'}>Shop all <ChevronRight size={15} /></a></div>
               <div className="cosmetic-grid featured-grid">{featured.slice(0, 4).map(tile)}</div>
             </section>}
             <section className="experience-section"><div className="experience-section-title"><h2>Shop by game</h2><a href={routes.shop + '/games'}>All games <ChevronRight size={15} /></a></div>
@@ -305,7 +305,7 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
               <div className="exchange-collections">{uniqueCollections.map(name => {
                 const cover = group.find(item => item.collection_name === name)!;
                 return <a key={name} href={collectionLink(name)}>
-                  <CosmeticArt item={cover} /><strong>{name}</strong><ArrowUpRight size={17} />
+                  <CosmeticArt item={cover} /><strong>{gameCopy(name, games)}</strong><ArrowUpRight size={17} />
                 </a>;
               })}</div>
             </section>}
@@ -314,7 +314,7 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
             </section>}
             {!inventory.length && <p className="experience-empty">No NetwØrk cosmetics are on sale right now. Browse the game shops above.</p>}
           </> : <section className="experience-section">
-            <h2>{customize ? 'Profile cosmetics' : collection !== 'all' ? collection : market ? 'Cosmetics' : 'Your cosmetics'}</h2>
+            <h2>{customize ? 'Profile cosmetics' : collection !== 'all' ? gameCopy(collection, games) : market ? 'Cosmetics' : 'Your cosmetics'}</h2>
             {results.length ? <div className="cosmetic-grid">{results.map(tile)}</div> : <div className="experience-empty">
               <p>{query || category !== 'all' || rarity !== 'all' || collection !== 'all' ? 'No cosmetics match these filters.' :
                 market ? 'No CØIN cosmetics are available in this collection.' : 'No cosmetics in this view yet.'}</p>
@@ -344,14 +344,14 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
         </div>
         <div className="cosmetic-dialog-copy">
           <span className="cosmetic-category" style={styleColor(item.color)}>{title(item.category)} <span>{item.rarity_name}</span></span>
-          <h2 id="cosmetic-title" ref={detailHeading} tabIndex={-1}>{step === 'confirm' ? 'Confirm purchase' : item.name}</h2>
+          <h2 id="cosmetic-title" ref={detailHeading} tabIndex={-1}>{step === 'confirm' ? 'Confirm purchase' : gameCopy(item.name, games)}</h2>
           {step === 'confirm' ? <>
             <p>{gameCopy(item.name, games)}</p>
             <dl className="purchase-breakdown"><div><dt>Price</dt><dd>{format(price ?? 0)} {names.coin}</dd></div>
               <div><dt>Balance after purchase</dt><dd>{format(Math.max(0, (data?.balance ?? 0) - (price ?? 0)))} {names.coin}</dd></div></dl>
           </> : <>
             {item.description && <p>{gameCopy(item.description, games)}</p>}
-            {item.collection_name && <p className="cosmetic-tag">{item.collection_name}</p>}
+            {item.collection_name && <p className="cosmetic-tag">{gameCopy(item.collection_name, games)}</p>}
             {item.games.length ? <div className="experience-inline">{item.games.map(slug => {
               const game = departments.find(entry => matchesGame(entry, slug));
               return game ? <a key={slug} href={gameRoute(market ? routes.destinations : routes.shop, gameRouteKey(game))}
