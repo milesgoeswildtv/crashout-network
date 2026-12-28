@@ -46,9 +46,9 @@ test('uses a test-only Network session, records a launch, and enforces administr
   await expect(development.getByText(/In development/)).toBeVisible();
   await expect(development.getByText('Sign in with CrashØut Network', {exact:true})).toBeVisible();
   await expect(development.getByRole('link', { name: 'Enter Killeя Amøng Us' }))
-    .toHaveAttribute('href', 'https://killer-among-us.afterdarklabs.workers.dev');
+    .toHaveAttribute('href', 'https://degenkillersclub.com');
   await expect(page.getByRole('link', { name: 'Enter Pokeя' }))
-    .toHaveAttribute('href','https://blackglass-poker-remaster.afterdarklabs.workers.dev');
+    .toHaveAttribute('href','https://foldedpoker.com');
   await page.getByRole('link', { name: 'Enter Shyst' }).click();
   await expect(page).toHaveURL(target);
   await page.goto('/#dashboard');
