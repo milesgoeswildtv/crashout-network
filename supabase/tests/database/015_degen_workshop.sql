@@ -46,8 +46,13 @@ begin
   select product_id into head_product from network_economy.degen_parts where id=street->>'head';
   select p.player_id into player_id from public.profiles p where p.id=first_player;
 
-  perform set_config('request.jwt.claims',jsonb_build_object('sub',first_player,'role','authenticated','aud','authenticated')::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object(
+    'sub',first_player,'role','authenticated','aud','authenticated','client_id','game-client')::text,true);
   set local role authenticated;
+  perform pg_temp.fails('select public.network_degen_loadouts_v1()', 'Sign in with a NetwØrk account');
+  perform pg_temp.fails('select public.network_degen_claim_starter_v1()', 'Sign in with a NetwØrk account');
+  perform pg_temp.fails('select public.network_degen_portraits_v1(array[]::text[])', 'Sign in with a NetwØrk account');
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',first_player,'role','authenticated','aud','authenticated')::text,true);
   perform pg_temp.fails(format('select public.network_degen_save_v1(1,%L,%L,0)','First',starter),
     'A DEGEN item is unowned or assigned to the wrong slot');
   perform public.network_degen_claim_starter_v1();

@@ -35,8 +35,12 @@ select is(
      and p.oid not in ('public.network_economy_config_v1()'::regprocedure,
        'public.network_profile_layouts_v1()'::regprocedure)
      and not (
-       p.proname in ('network_purchase_v1','network_claim_v1','network_equip_v1','network_member_economy_v1',
+       (p.proname in ('network_purchase_v1','network_claim_v1','network_equip_v1','network_member_economy_v1',
          'network_reroll_v1','network_profile_cosmetics_v1','network_profile_setup_v1','network_save_profile_v1','purchase_shop_product')
+        or p.oid in ('public.network_degen_loadouts_v1()'::regprocedure,
+          'public.network_degen_claim_starter_v1()'::regprocedure,
+          'public.network_degen_save_v1(integer,text,jsonb,integer)'::regprocedure,
+          'public.network_degen_portraits_v1(text[])'::regprocedure))
        and position('network_economy.member()' in pg_get_functiondef(p.oid))>0
      )
      and not (
