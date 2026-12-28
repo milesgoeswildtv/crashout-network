@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowUpRight, LoaderCircle, ShieldCheck } from 'lucide-react';
 import { supabase } from './lib';
+import { gameCopy, useDestinationCatalog } from './useListedGames';
 
 type ConsentDetails = {
   authorization_id: string;
@@ -18,6 +19,7 @@ const scopeCopy: Record<string, string> = {
 };
 
 export default function OAuthConsent() {
+  const { games } = useDestinationCatalog();
   const [details, setDetails] = useState<ConsentDetails | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -96,7 +98,7 @@ export default function OAuthConsent() {
         <h1 id="oauth-consent-title">AN APP WANTS<br/><em>TO CONNECT.</em></h1>
         {details ? (
           <>
-            <p className="oauth-consent-lead"><strong>{details.client.name}</strong> is requesting permission to use your CRASHOUT identity.</p>
+            <p className="oauth-consent-lead"><strong>{gameCopy(details.client.name, games)}</strong> is requesting permission to use your CRASHOUT identity.</p>
             <div className="oauth-consent-details">
               <div><span>CRASHOUT ACCOUNT</span><b>{details.user.email}</b></div>
               <div><span>REGISTERED CALLBACK</span><b className="oauth-break">{details.redirect_uri}</b></div>

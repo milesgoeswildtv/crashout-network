@@ -24,12 +24,14 @@ select lives_ok(
 select is(
   public.custom_access_token_hook('{"authentication_method":"oauth_provider/authorization_code","claims":{"app_metadata":{"provider":"discord"},"role":"authenticated","client_id":"guest-list"}}')->'claims'->>'role',
   'crashout_oauth_client','Destination OAuth tokens remain isolated');
-select is((select name from public.network_destination_catalog_v1 where slug='guest-list'), 'Guest Łist','The Network uses the requested name');
-select is((select launch_mode from public.network_destination_catalog_v1 where slug='guest-list'), 'standalone','Standalone access is distinct from Network sign-in');
-select is((select launch_url from public.network_destination_catalog_v1 where slug='guest-list'),
-  'https://guestlist.afterdarklabs.workers.dev','The directory opens the verified Guest Łist origin');
-update public.network_destinations set availability_override='maintenance' where slug='guest-list';
-select ok((select launch_url is null from public.network_destination_catalog_v1 where slug='guest-list'),
+select ok(not exists(select from public.network_destination_catalog_v1 where slug='guest-list'),
+  'The archived game is absent from the public catalog');
+select ok((select website_network_sign_in and launch_mode='standalone' from public.network_destination_catalog_v1 where slug='poker'),
+  'Direct website launch supports its configured Network sign-in');
+select is((select launch_url from public.network_destination_catalog_v1 where slug='poker'),
+  'https://foldedpoker.com/','The directory opens the verified poker origin');
+update public.network_destinations set availability_override='maintenance' where slug='poker';
+select ok((select launch_url is null from public.network_destination_catalog_v1 where slug='poker'),
   'Staff can suspend standalone access through the existing availability control');
 select * from finish();
 rollback;

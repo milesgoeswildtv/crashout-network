@@ -17,6 +17,15 @@
   position: absolute; inset: 6% 0 0 30%; opacity: .55;
   background: radial-gradient(ellipse at 79% 29%, #929c3334, transparent 62%);
 }
+.life-grain {
+  position: absolute;
+  inset: -3px;
+  opacity: .075;
+  background: url('../asset08/art/a3-charcoal-grain-repeat.webp') repeat;
+}
+@media (pointer: coarse) {
+  .life-grain { opacity: .04; }
+}
 .life-led {
   position: absolute; inset: 8px 8% auto 54%; height: 1px; opacity: .56;
   background: linear-gradient(90deg, transparent, #d0e57890 57%, #d0e57890 60%, transparent 61%, #c2e08560 67%, transparent);
@@ -97,3 +106,39 @@
   animation: life-arrive var(--life-standard) var(--life-ease) both;
 }
 .vfx-root:is([data-vfx-state="static"],[data-vfx-interface="false"]) .showcase-content.life-slide { animation: none; }
+
+.life-signature {
+  position: relative;
+  display: inline-block;
+  color: #d3fa76;
+  text-shadow: 0 0 .29em #b6ef4d32;
+}
+.life-signature::after {
+  content: '';
+  position: absolute;
+  top: 83%;
+  left: 65%;
+  width: .044em;
+  height: .11em;
+  border-radius: 65% 45% 75% 75%;
+  background: linear-gradient(#a1b953, #e1ff9e);
+  opacity: 0;
+  pointer-events: none;
+}
+@keyframes life-signature-drip {
+  0%, 82%, 100% { opacity: 0; transform: translate3d(0,0,0) scaleY(.4); }
+  85% { opacity: .65; transform: translate3d(0,.01em,0) scaleY(.62); }
+  92% { opacity: .56; transform: translate3d(-.008em,.08em,0) scaleY(1); }
+  96% { opacity: 0; transform: translate3d(.012em,.23em,0) scaleY(.62); }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .vfx-root[data-vfx-state="running"]:not([data-vfx-quality="constrained"]) .life-signature[data-life-visible]::after {
+    animation: life-signature-drip 20s linear infinite both;
+  }
+  .vfx-root[data-vfx-state="running"][data-vfx-interface="true"] :is(.game-launch,.personal-game a,.hangout-action):hover {
+    box-shadow: 0 0 16px var(--life-glow);
+  }
+}
+.vfx-root[data-vfx-state="running"][data-vfx-interface="true"] :is(.game-launch,.personal-game a,.hangout-action):active {
+  transform: scale(.98);
+}

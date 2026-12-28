@@ -10,11 +10,7 @@ test('uses a test-only Network session, records a launch, and enforces administr
     throw new Error('Browser identity tests require a local Supabase stack.');
   }
   const service = createClient(url, serviceKey, { auth: { persistSession: false } });
-  const target = 'https://arcade.example.test/';
-  const { error: seedError } = await service.from('destination_integrations')
-    .update({ integration_state: 'ready', enabled: true, launch_url: target })
-    .eq('game_key', 'shyst');
-  expect(seedError).toBeNull();
+  const target = 'https://foldedpoker.com/';
   await page.route(target, route => route.fulfill({ body: 'Test destination' }));
 
   const userId = await seedNetworkSession(page, 'Network QA');
@@ -32,36 +28,34 @@ test('uses a test-only Network session, records a launch, and enforces administr
   await page.getByRole('link', { name: 'Community bulletin' }).click();
   await expect(page.getByRole('heading', { name: 'Network QA' })).toBeVisible();
   await expect(page.locator('.hub-player-id')).toHaveText(/PLAYER ID\s+[A-Z0-9]{6}/);
-  await expect(page.locator('.compact-cards h3')).toHaveText(['Guest Łist','Shyst','Pokeя','Killeя Amøng Us']);
+  await expect(page.locator('.compact-cards h3')).toHaveText(['DEGEN KILLERS CLUB','FØLDED','SabØtage']);
 
   await page.goto('/#admin');
   await expect(page.getByText('Staff access is required.')).toBeVisible();
   await page.goto('/#destinations');
-  await expect(page.locator('.destination-card h2')).toHaveText(['Guest Łist','Shyst','Pokeя','Killeя Amøng Us']);
-  const poker = page.locator('.destination-card').filter({hasText:'Pokeя'});
-  const guestList = page.locator('.destination-card').filter({hasText:'Guest Łist'});
-  await expect(poker.getByText('Sign in with CrashØut Network', {exact:true})).toBeVisible();
-  await expect(guestList.getByText('Network sign-in pending', {exact:true})).toBeVisible();
-  const development = page.locator('.destination-card').filter({hasText:'Killeя Amøng Us'});
-  await expect(development.getByText(/In development/)).toBeVisible();
-  await expect(development.getByText('Sign in with CrashØut Network', {exact:true})).toBeVisible();
-  await expect(development.getByRole('link', { name: 'Enter Killeя Amøng Us' }))
-    .toHaveAttribute('href', 'https://killer-among-us.afterdarklabs.workers.dev');
-  await expect(page.getByRole('link', { name: 'Enter Pokeя' }))
-    .toHaveAttribute('href','https://blackglass-poker-remaster.afterdarklabs.workers.dev');
-  await page.getByRole('link', { name: 'Enter Shyst' }).click();
+  await expect(page.locator('.destination-card h2')).toHaveText(['DEGEN KILLERS CLUB','FØLDED','SabØtage']);
+  const arcade = page.locator('.destination-card').filter({ hasText: 'SabØtage' });
+  await expect(arcade.getByText('Coming soon', { exact: true })).toBeVisible();
+  await expect(arcade.getByRole('link', { name: /Enter|Play/ })).toHaveCount(0);
+  const horror = page.locator('.destination-card').filter({ hasText: 'DEGEN KILLERS CLUB' });
+  await expect(horror.getByText('Playtest', { exact: true })).toBeVisible();
+  await expect(horror.getByRole('link', { name: 'Enter DEGEN KILLERS CLUB' }))
+    .toHaveAttribute('href', 'https://degenkillersclub.com/realtime/');
+  await page.goto('/games/poker');
+  await expect(page.getByRole('heading', { name: 'FØLDED', exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Enter FØLDED' }).click();
   await expect(page).toHaveURL(target);
   await page.goto('/#dashboard');
   await expect(page.locator('.hub-stats dd').first()).toHaveText('1');
   await expect(page.getByText('Recently visited')).toBeVisible();
-  await expect(page.locator('.hub-resume')).toContainText('Shyst');
+  await expect(page.locator('.hub-resume')).toContainText('FØLDED');
 
   const { error: roleError } = await service.from('user_roles').update({ role: 'admin' }).eq('user_id', userId);
   expect(roleError).toBeNull();
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/#admin');
-  const availability = page.getByRole('combobox', { name: 'Availability for Shyst', exact: true });
+  const availability = page.getByRole('combobox', { name: 'Availability for FØLDED', exact: true });
   await availability.selectOption('maintenance');
   await expect(page.getByText('Availability updated.')).toBeVisible();
   const title = `Network notice ${userId.slice(0, 8)}`;
@@ -72,10 +66,12 @@ test('uses a test-only Network session, records a launch, and enforces administr
 
   await page.goto('/#dashboard');
   await expect(page.locator('.hub-news').getByRole('heading', { name: title })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Enter Shyst' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Enter FØLDED' })).toHaveCount(0);
   await page.goto('/#admin');
   await page.getByRole('button', { name: `Withdraw ${title}` }).click();
   await expect(page.getByText('Announcement withdrawn.')).toBeVisible();
+  await page.getByRole('combobox', { name: 'Availability for FØLDED', exact: true }).selectOption('automatic');
+  await expect(page.getByText('Availability updated.')).toBeVisible();
   await page.goto('/#dashboard');
   await expect(page.getByText('No announcements yet.')).toBeVisible();
 });

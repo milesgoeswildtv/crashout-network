@@ -6,6 +6,7 @@ import type { Session } from '@supabase/supabase-js';
 import { supabase } from './lib';
 import ProfilePresentation from './ProfilePresentation';
 import PlayerDegenPortrait from './degen/PlayerPortrait';
+import { gameCopy, useDestinationCatalog } from './useListedGames';
 import { currentExperienceNames } from './navigation';
 import { friendProfileIds, readAcceptedFriendships, readPlayerSummaries, type PlayerSummary as Player } from './friendships';
 type RequestRow = { id:string; requester:string; player?:Player };
@@ -133,6 +134,7 @@ export default function SocialPanel({session,mode,playerId,ownPlayerId}:{session
     const {error}=await supabase.rpc('mark_notification_read',{notification_id:n.id});
     if(error)setError(error.message);else setNotifications(v=>v.map(x=>x.id===n.id?{...x,read_at:new Date().toISOString()}:x));
   }
+  const { games } = useDestinationCatalog();
   const playerRow=(p:Player,action?:ReactNode)=><article className="player-row" key={p.player_id}><div className="player-avatar">{p.avatar_url?<img src={p.avatar_url} alt="" loading="lazy"/>:<UserRound/>}</div><div className="player-info"><b>{p.display_name}</b><span>@{p.username} · {p.player_id}</span></div>{action}</article>;
   return <section className="social-page">
     <div className="eyebrow">NETWORK / {mode==='PLAYERS'?'PLAYER DIRECTORY':'INBOX'}</div>
@@ -159,7 +161,7 @@ export default function SocialPanel({session,mode,playerId,ownPlayerId}:{session
       {friends.length?<div className="player-list">{friends.map(p=>playerRow(p,<div className="player-controls">{appearances[p.player_id]?.rep && <small>{appearances[p.player_id].rep?.rank.name} · {appearances[p.player_id].rep?.level}</small>}<button className="social-muted" disabled={busy} onClick={()=>viewProfile(p)}>VIEW</button><button className="social-muted" disabled={busy} onClick={()=>friendAction(p,'remove')}>REMOVE</button><button className="social-muted danger" disabled={busy} onClick={()=>friendAction(p,'block')}>BLOCK</button></div>))}</div>:<div className="empty-state">NO CONNECTIONS YET. FIND YOUR PEOPLE ABOVE.</div>}\n      <h2 className="social-heading">BLOCKED PLAYERS <small>{blocked.length}</small></h2>\n      {blocked.length?<div className="player-list">{blocked.map(p=>playerRow(p,<button className="social-muted" disabled={busy} onClick={()=>friendAction(p,'unblock')}>UNBLOCK</button>))}</div>:<div className="empty-state">NO BLOCKED PLAYERS.</div>}
     </>:<>
       {error&&<div className="auth-error">{error}</div>}
-      {notifications.length?<div className="player-list">{notifications.map(n=><article className={'notification-row '+(n.read_at?'read':'unread')} key={n.id} onClick={()=>read(n)}><div className="notification-mark"><Bell size={16}/></div><div className="player-info"><b>{currentExperienceNames(n.title)}</b><span>{currentExperienceNames(n.body)}</span>{['New game challenge','Challenge accepted'].includes(n.title)&&<a className="hub-link" href="/challenges">Open challenges</a>}<small>{new Date(n.created_at).toLocaleString()}</small></div>{!n.read_at&&<i className="unread-dot"/>}</article>)}</div>:<div className="empty-state">No notifications.<small className="life-quip">{emptyNotifications}</small></div>}
+      {notifications.length?<div className="player-list">{notifications.map(n=><article className={'notification-row '+(n.read_at?'read':'unread')} key={n.id} onClick={()=>read(n)}><div className="notification-mark"><Bell size={16}/></div><div className="player-info"><b>{gameCopy(currentExperienceNames(n.title), games)}</b><span>{gameCopy(currentExperienceNames(n.body), games)}</span>{['New game challenge','Challenge accepted'].includes(n.title)&&<a className="hub-link" href="/challenges">Open challenges</a>}<small>{new Date(n.created_at).toLocaleString()}</small></div>{!n.read_at&&<i className="unread-dot"/>}</article>)}</div>:<div className="empty-state">No notifications.<small className="life-quip">{emptyNotifications}</small></div>}
     </>}
   </section>;
 }

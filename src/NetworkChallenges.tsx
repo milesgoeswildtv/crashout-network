@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 're
 import { useMotion } from './motion/Motion';
 import { Swords } from 'lucide-react';
 import { feedRequest, requestError, useHangout, type Challenge } from './hangout';
-import { readDestinations, type DestinationCard } from './NetworkHub';
+import { gameLabel, useDestinationCatalog } from './useListedGames';
 
 export function useChallenges(userId?: string, unread?: number | null) {
   const { revision } = useHangout();
@@ -21,6 +21,7 @@ export function useChallenges(userId?: string, unread?: number | null) {
 }
 
 export function ChallengeCard({ item, reload }: { item: Challenge; reload: () => void }) {
+  const { games } = useDestinationCatalog();
   const motion = useMotion()?.engine;
   const card = useRef<HTMLElement>(null);
   const [status, setStatus] = useState(item.status);
@@ -61,7 +62,7 @@ export function ChallengeCard({ item, reload }: { item: Challenge; reload: () =>
     <Swords size={21} aria-hidden="true" />
     <div>
       <h3>{item.incoming ? item.player_name + ' challenged you to ' : 'You challenged ' + item.player_name + ' to '}
-        {item.destination_name ?? 'a game'}</h3>
+        {gameLabel(games, item.destination_slug)}</h3>
       <p className="hangout-body">{item.message}</p>
       {status !== 'pending' && <p role="status" className="hangout-label">{status[0].toUpperCase() + status.slice(1)}</p>}
       {pending && <div className="hangout-actions" aria-label="Respond to challenge">
@@ -79,21 +80,11 @@ export default function NetworkChallenges({ data, target }: {
   data: ReturnType<typeof useChallenges>; target: string;
 }) {
   const { signedIn, onSignIn } = useHangout();
-  const [destinations, setDestinations] = useState<DestinationCard[]>();
+  const { games, loading, error: catalogError } = useDestinationCatalog();
+  const destinations = games.filter(game => game.availability === 'available' && game.launch_url);
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    if (!signedIn) return;
-    let current = true;
-    void readDestinations()?.then(({ data, error }) => {
-      if (!current) return;
-      if (error) setError(requestError(error));
-      else setDestinations(data?.filter(game => game.availability === 'available' && game.launch_url));
-    });
-    return () => { current = false; };
-  }, [signedIn]);
-
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
@@ -119,13 +110,13 @@ export default function NetworkChallenges({ data, target }: {
         <h2>Call someone out</h2>
         <label>Player ID<input name="player" required minLength={6} maxLength={6} pattern="[A-Za-z0-9]{6}" defaultValue={target} /></label>
         <label>Game<select name="game" required defaultValue="">
-          <option value="" disabled>{destinations ? 'Choose a game' : 'Loading games…'}</option>
+          <option value="" disabled>{loading ? 'Loading games…' : 'Choose a game'}</option>
           {destinations?.map(game => <option key={game.slug} value={game.slug}>{game.name}</option>)}
         </select></label>
         <label>Your message<textarea name="message" required maxLength={500} rows={3} /></label>
         <button className="hangout-action" disabled={busy || !destinations?.length}>Send challenge</button>
         {feedback && <p role="status">{feedback}</p>}
-        {error && <p role="alert">{error}</p>}
+        {(error || catalogError) && <p role="alert">{error || catalogError}</p>}
       </form>
       {data.error ? <div><p role="alert">{data.error}</p><button className="hangout-action" onClick={data.reload}>Try again</button></div>
         : data.items?.length ? <div className="challenge-list">{data.items.map(item =>

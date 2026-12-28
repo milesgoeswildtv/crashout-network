@@ -10,11 +10,6 @@ export const economyNames = {
   street: 'LEGACY', stash: 'THE VAULT', market: 'THE EXCHANGE', symbol: 'Ø',
 };
 
-export const gameNames: Record<string, string> = {
-  network: 'NetwØrk', 'killer-among-us': 'KILLEЯ AMØNG US', poker: 'PØKER',
-  'guest-list': 'CRASHØUT GUEST ŁIST', nightmare: 'NIGHTMARE',
-};
-
 type Names = typeof economyNames;
 type Rep = { xp: number; level: number; floor: number; next: number | null; rank: { name: string; color: string; icon: string } };
 type RankTier = Rep['rank'] & { from: number; to: number };

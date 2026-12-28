@@ -6,5 +6,4 @@ export const experienceArt = {
   legacy: folder + 'legacy.svg',
   study: folder + 'study.svg',
   community: '/art/network/headquarters.webp',
-  pokerTable: '/art/network/poker-skins/default.webp',
 };

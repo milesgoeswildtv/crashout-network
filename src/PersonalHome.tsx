@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, Gamepad2, Medal, SlidersHorizontal, UserRound, Users } from 'lucide-react';
 import { useBrandCopy } from './brandLanguage';
-import { readAnnouncements, readGameVisits, availabilityLabels, type Announcement, type Profile, type Visit } from './NetworkHub';
+import { readAnnouncements, readGameVisits, type Announcement, type Profile, type Visit } from './NetworkHub';
 import { economyRequest, format, styleColor, type EconomyState } from './NetworkEconomy';
 import { CosmeticLayer } from './ProfilePresentation';
 import { RepEmblem } from './RepExperience';
@@ -14,7 +14,7 @@ import { useMotion } from './motion/Motion';
 import { routes } from './navigation';
 import { ObjectiveActivity } from './Objectives';
 import { supabase } from './lib';
-import { useDestinationCatalog } from './useListedGames';
+import { gameCopy, gameRouteKey, gameStatus, useDestinationCatalog, type DestinationCard } from './useListedGames';
 import './personal-home.css';
 import PlayerDegenPortrait from './degen/PlayerPortrait';
 
@@ -73,15 +73,14 @@ function SectionHeading({ id, title, href, action }: { id: string; title: string
   </div>;
 }
 
-function studioArt(headline: string) {
-  if (/p[oø]k[eе]r/i.test(headline)) return '/art/network/poker-room.webp';
-  if (/kille[rя] am[oø]ng us/i.test(headline)) return '/art/network/killer-cover.webp';
-  if (/shyst/i.test(headline)) return '/art/network/shyst-cover.webp';
-  if (/collection|exchange/i.test(headline)) return experienceArt.exchange;
-  return experienceArt.community;
+function studioArt(headline: string, games: DestinationCard[]) {
+  const current = gameCopy(headline, games).toLowerCase();
+  return games.find(game => current.includes(game.name.toLowerCase()))?.cover_url ??
+    (/collection|exchange/i.test(current) ? experienceArt.exchange : experienceArt.community);
 }
 
 function NewsReel() {
+  const { games } = useDestinationCatalog();
   const [news, setNews] = useState<Announcement[] | null>();
   const [index, setIndex] = useState(0);
   const strip = useRef<HTMLDivElement>(null);
@@ -112,11 +111,11 @@ function NewsReel() {
         setIndex(Math.round(event.currentTarget.scrollLeft / event.currentTarget.clientWidth));
       }}>
         {news.map((item, i) => <article className="personal-story life-surface" key={item.id} aria-hidden={i !== index}>
-          <img src={studioArt(item.title)} alt="" loading={i === 0 ? 'eager' : 'lazy'} decoding="async" />
+          <img src={studioArt(item.title, games)} alt="" loading={i === 0 ? 'eager' : 'lazy'} decoding="async" />
           {i === index && <LifeAtmosphere feature />}
           <div className="personal-story-copy">
             <time dateTime={item.published_at}>{new Date(item.published_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</time>
-            <h3>{item.title}</h3>
+            <h3>{gameCopy(item.title, games)}</h3>
             <a href={'/hangout/news/' + item.id} tabIndex={i === index ? undefined : -1}>Read article <ArrowUpRight size={15} aria-hidden="true" /></a>
           </div>
         </article>)}
@@ -134,6 +133,7 @@ function NewsReel() {
 }
 
 function HomeEvents() {
+  const { games } = useDestinationCatalog();
   const { upcoming, past, now, accepted, eventError } = useHangout();
   const events = [...upcoming?.slice(0, 3) ?? [], ...past?.slice(0, 2) ?? []];
   function eventCard(event: NetworkEvent) {
@@ -142,10 +142,10 @@ function HomeEvents() {
     const recap = complete && event.recap_post_id;
     const direct = live && event.join_url;
     return <li key={event.id} className="personal-event">
-      <img src={studioArt(event.title)} alt="" loading="lazy" />
+      <img src={studioArt(event.title, games)} alt="" loading="lazy" />
       <div>
         <p className="personal-meta" data-live={live || undefined}>{live ? 'Live now' : complete ? 'Recently ended' : eventKinds[event.kind]}</p>
-        <h3>{event.title}</h3>
+        <h3>{gameCopy(event.title, games)}</h3>
         <time dateTime={event.starts_at}>{eventTime(event)}</time>
         {accepted.has(event.id) && !complete && <small>On your calendar</small>}
       </div>
@@ -197,7 +197,7 @@ function HomeDetails({ userId, economy, pending }: { userId: string; economy: Ec
     const game = games.find(candidate => candidate.slug === visit.slug);
     return game ? [game] : [];
   });
-  const picks = (recentGames.length ? recentGames : games.filter(game => game.availability === 'available' && game.launch_url)).slice(0, 3);
+  const picks = games;
   const data = economy.data;
   const earned: HomeActivity[] = [
     ...awards.map(award => ({
@@ -220,9 +220,9 @@ function HomeDetails({ userId, economy, pending }: { userId: string; economy: Ec
       <SectionHeading id="home-games-heading" title="YOUR GAMES" href={routes.destinations} action="Game Library" />
       {picks.length ? <div className="personal-games-grid">{picks.map(game => <article key={game.slug} className="personal-game">
         <DestinationPoster destination={game} />
-        <div><span>{recentGames.length && game.availability === 'available' ? 'Recently opened' : availabilityLabels[game.availability]}</span>
+        <div><span>{recentGames.includes(game) && game.availability === 'available' ? 'Recently opened · ' + gameStatus(game) : gameStatus(game)}</span>
           <h3>{game.name}</h3>
-          <a href={routes.destinations + '/' + encodeURIComponent(game.slug)}>View game <ArrowUpRight size={14} aria-hidden="true" /></a>
+          <a href={routes.destinations + '/' + encodeURIComponent(gameRouteKey(game))}>View game <ArrowUpRight size={14} aria-hidden="true" /></a>
         </div>
       </article>)}</div> : <p className="personal-empty">{visits ? 'Find a game in the Game Library.' : 'Loading your games…'}</p>}
     </section>
@@ -244,7 +244,7 @@ function HomeDetails({ userId, economy, pending }: { userId: string; economy: Ec
     <section className="personal-activity" aria-labelledby="home-activity-heading">
       <SectionHeading id="home-activity-heading" title="RECENT ACTIVITY" href={routes.street} action="Legacy" />
       {activity.length ? <ul>{activity.map(item => <li key={item.href + item.id}><a href={item.href}>
-        <Medal size={19} aria-hidden="true" /><span><strong>{item.name}</strong><small>{item.label}</small></span>
+        <Medal size={19} aria-hidden="true" /><span><strong>{gameCopy(item.name, games)}</strong><small>{item.label}</small></span>
         {item.date && <time dateTime={item.date}>{new Date(item.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</time>}
       </a></li>)}</ul> : <p className="personal-empty">Your accomplishments and new cosmetics will appear here.</p>}
     </section>

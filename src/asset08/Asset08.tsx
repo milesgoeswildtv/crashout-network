@@ -1,4 +1,5 @@
-import { BrandLanguageProvider, brand } from '../brandLanguage';
+import { LifeAtmosphere, SignatureO } from '../motion/Life';
+import { BrandLanguageProvider } from '../brandLanguage';
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import App from '../App';
 import type { AppAppearance } from '../AppPreview';
@@ -105,7 +106,7 @@ function HangoutRail({ userId, onSignIn, children }: { userId?: string; onSignIn
       <img className="a08-arc" src={toxicArc} alt="" />
       <span className="vfx-arena-energy" data-vfx-part="arena-energy" aria-hidden="true" /><ElectricalDetails />
       <img className="a08-drip a08-fx" src={dripEdge} alt="" />
-      <h2 id="a08-arena-tile-title">The <span>Ø</span></h2>
+      <h2 id="a08-arena-tile-title">The <SignatureO /></h2>
       <p>Got beef? You know where to go.</p>
       <a className="a08-primary" href={routes.destinations}>Browse Games</a>
     </section>
@@ -115,14 +116,16 @@ function HangoutRail({ userId, onSignIn, children }: { userId?: string; onSignIn
 
 function ArenaIntro() {
   const arena = useVfxTarget<HTMLElement>('arena');
-  return <section ref={arena} className="a08-arena-banner" aria-label="Competitive access">
+  return <header ref={arena} className="a08-arena-banner the-o-intro">
     <img className="a08-arc" src={toxicArc} alt="" />
-      <span className="vfx-arena-energy" data-vfx-part="arena-energy" aria-hidden="true" /><ElectricalDetails />
-    <p className="a08-kicker">Competitive access</p>
-    <h3>THE Ø.</h3>
-    <p>{brand.tagline}</p>
-    <div className="a08-arena-links"><a href={routes.hangout}>Back to The Hangout</a><a href={routes.challenges}>Call Øuts</a></div>
-  </section>;
+    <span className="vfx-arena-energy" data-vfx-part="arena-energy" aria-hidden="true" /><ElectricalDetails />
+    <LifeAtmosphere feature />
+    <div>
+      <p className="the-o-kicker">Game Library</p>
+      <h1 id="directory-heading">THE <SignatureO /><span>.</span></h1>
+    </div>
+    <div className="a08-arena-links"><a href={routes.hangout}>The Hangout</a><a href={routes.challenges}>Call Øuts</a></div>
+  </header>;
 }
 
 const appearance: AppAppearance = { Brand, ArrivalBrand, Backdrop: Environment, HangoutFixture, HangoutRail, ArenaIntro };

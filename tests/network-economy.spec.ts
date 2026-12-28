@@ -1,3 +1,4 @@
+import { catalogFixture } from './helpers/gameCatalog';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 
 const player = 'e2000000-0000-4000-8000-000000000001';
@@ -24,12 +25,7 @@ async function fixture(page: Page, options: { emptyCatalog?: boolean } = {}) {
       preview: '/art/network/experience/study.svg', asset: '/art/network/experience/study.svg',
       placeholder: false, source: 'purchase', eligible: true, games: [], collection_name: 'Signal studies' },
   ];
-  const games = [
-    { slug: 'poker', name: 'PØker', availability: 'available', game_key: 'poker' },
-    { slug: 'killer-among-us', name: 'Killeя Amøng Us', availability: 'coming_soon', game_key: null },
-    { slug: 'guest-list', name: 'Guest Łist', availability: 'available', game_key: 'guest-list' },
-    { slug: 'shyst', name: 'Shyst', availability: 'maintenance', game_key: 'shyst' },
-  ];
+  const games = catalogFixture;
   const milestones = [
     { level: 1, id: 'starter', name: 'Starter title', placeholder: false, status: 'unlocked' },
     { level: 5, id: 'future', name: 'NetwØrk banner', placeholder: false, status: 'locked', preview: '/art/network/experience/vault.svg' },
@@ -178,8 +174,8 @@ for (const width of [390, 1440]) {
     await expect(page.getByRole('heading', { name: 'Shop by game' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'New releases' })).toBeVisible();
     await capture(page, info, '06-exchange', width, true);
-    await page.getByRole('main').getByRole('link', { name: 'PØker', exact: true }).click();
-    await expect(page).toHaveURL(/\/exchange\/poker$/);
+    await page.getByRole('main').getByRole('link', { name: 'FØLDED', exact: true }).click();
+    await expect(page).toHaveURL(/\/exchange\/folded$/);
     await expect(page.getByRole('heading', { name: 'Permanent host access' })).toBeVisible();
     await capture(page, info, '07-game-store', width, true);
     await page.getByRole('button', { name: 'Preview Low Light Table', exact: true }).click();
@@ -281,7 +277,7 @@ test('keeps the redesigned pages contained at 320px and at tablet width', async 
       if (route === '/vault') await expect(page.getByText('No cosmetics in this view yet.')).toBeVisible();
       if (route === '/exchange') {
         await expect(page.getByRole('heading', { name: 'Shop by game' })).toBeVisible();
-        await expect(page.getByRole('link', { name: /PØker table designs/i })).toHaveAttribute('href', '/exchange/poker');
+        await expect(page.getByRole('link', { name: /FØLDED table designs/i })).toHaveAttribute('href', '/exchange/folded');
         const tabs = page.getByRole('navigation', { name: 'Exchange departments' });
         expect(await tabs.evaluate(element => element.scrollWidth)).toBe(await tabs.evaluate(element => element.clientWidth));
         await expect(page.getByText('No NetwØrk cosmetics are on sale right now.')).toBeVisible();

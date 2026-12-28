@@ -2,30 +2,32 @@ import { useCallback, useEffect, useState } from 'react';
 import { Backpack, Coins, RefreshCw, ShoppingBag } from 'lucide-react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './lib';
-import useListedGames from './useListedGames';
+import { gameCopy, matchesGame, useDestinationCatalog } from './useListedGames';
 import { CollectionHeading } from './CosmeticCollection';
-import GuestArmory from './GuestArmory';
 import PokerHostPass from './PokerHostPass';
 import PokerSkinCatalog from './PokerSkinCatalog';
 
-type GameKey='shyst'|'poker'|'realms'|'rituals'|'degen'|'mmo'|'guest-list';
-type Product={id:string;game_key:GameKey;sku:string;name:string;description:string;currency_code:string;price:number;item_type:string;item_key:string;stock_remaining:number|null;per_user_limit:number|null};
-type Owned={id:string;game_key:GameKey;item_key:string;item_type:string;quantity:number;acquired_at:string};
-type Wallet={game_key:GameKey;currency_code:string;balance:number};
-type Receipt={id:string;game_key:GameKey;currency_code:string;quantity:number;unit_price:number;total_price:number;created_at:string};
+type Product={id:string;game_key:string;sku:string;name:string;description:string;currency_code:string;price:number;item_type:string;item_key:string;stock_remaining:number|null;per_user_limit:number|null};
+type Owned={id:string;game_key:string;item_key:string;item_type:string;quantity:number;acquired_at:string};
+type Wallet={game_key:string;currency_code:string;balance:number};
+type Receipt={id:string;game_key:string;currency_code:string;quantity:number;unit_price:number;total_price:number;created_at:string};
 export default function ShopPanel({session,initialGame,mode}:{session:Session|null;initialGame?:string;mode:'store'|'account'}){
  const storefront = mode === 'store';
  const [products,setProducts]=useState<Product[]>([]);
  const [wallets,setWallets]=useState<Wallet[]>([]);
  const [inventory,setInventory]=useState<Owned[]>([]);
  const [receipts,setReceipts]=useState<Receipt[]>([]);
- const {games,error:catalogError}=useListedGames();
- const [selection,setSelection]=useState(initialGame??'');
- const listed=games.some(row=>row.game_key==='poker')?games:[...games,{slug:'poker',game_key:'poker',name:'PØker'}];
- const choices=listed.map(row=>row.game_key==='poker'?{...row,name:'PØker'}:row);
- const game=choices.find(row=>row.game_key===selection||row.slug===selection)?.game_key??(storefront ? undefined : choices[0]?.game_key);
- const available = !games.some(row => row.game_key === game && ['disabled', 'private', 'maintenance'].includes(row.availability));
- const gameName=choices.find(row=>row.game_key===game)?.name??'';
+ const { games, error: catalogError } = useDestinationCatalog();
+ const [selection, setSelection] = useState(initialGame ?? '');
+ const choices = games.filter(game => game.game_key && (!storefront || (game.exchange_visible ?? game.availability === 'available')));
+ const selected = choices.find(game => matchesGame(game, selection)) ?? (storefront ? undefined : choices[0]);
+ const archivedKeys = new Set([...wallets, ...inventory, ...receipts].map(row => row.game_key)
+   .filter(key => key && !games.some(game => matchesGame(game, key))));
+ const archived = !storefront && archivedKeys.size > 0 && (selection === 'archive' || !selected);
+ const game = archived ? 'archive' : selected?.game_key;
+ const belongs = (key: string) => archived ? archivedKeys.has(key) : key === game;
+ const gameName = archived ? 'Archived games' : selected?.name ?? '';
+ const available = selected?.availability === 'available';
 
  const [quantity,setQuantity]=useState<Record<string,number>>({});
  const [busy,setBusy]=useState(false);
@@ -65,17 +67,17 @@ export default function ShopPanel({session,initialGame,mode}:{session:Session|nu
   finally{setBusy(false);}
  }
  const shown=available?products.filter(p=>p.game_key===game):[];
- const gameWallets=wallets.filter(w=>w.game_key===game);
- const owned=inventory.filter(i=>i.game_key===game);
- if(storefront && (!game || !available || (!shown.length && game!=='poker' && game!=='guest-list'))) return null;
+ const gameWallets=wallets.filter(w=>belongs(w.game_key));
+ const owned=inventory.filter(i=>belongs(i.game_key));
+ if(storefront && (!game || !available || (!shown.length && game!=='poker' ))) return null;
  return <section className={storefront ? 'experience-section game-offers' : 'experience game-purchases'}>
   {!storefront && <CollectionHeading title="Game purchases"><a href="/settings/account">Account</a></CollectionHeading>}
   {(error||catalogError)&&<div className="auth-error">{error||catalogError}</div>}{message&&<div className="auth-message">{message}</div>}
-  {!storefront && <><div className="shop-toolbar"><label>Game<select value={game??''} onChange={e=>setSelection(e.target.value)} disabled={!choices.length}>{choices.map(g=><option key={g.game_key} value={g.game_key}>{g.name}</option>)}</select></label><button className="social-muted" onClick={()=>void load()} disabled={busy}><RefreshCw size={14}/> REFRESH</button></div>
-  {session?<div className="wallet-strip"><div><Coins size={17}/><span>YOUR {gameName} WALLETS</span></div>{gameWallets.length?gameWallets.map(w=><b key={w.currency_code}>{w.balance.toLocaleString()} <small>{w.currency_code}</small></b>):<span className="shop-muted">No wallet for this game yet.</span>}</div>:<div className="shop-callout">Sign in to view game purchase history.</div>}</>}
+  {!storefront && <><div className="shop-toolbar"><label>Game<select value={game??''} onChange={e=>setSelection(e.target.value)} disabled={!choices.length && !archivedKeys.size}>{choices.map(g=><option key={g.slug} value={g.game_key ?? ''}>{g.name}</option>)}{archivedKeys.size > 0 && <option value="archive">Archived games</option>}</select></label><button className="social-muted" onClick={()=>void load()} disabled={busy}><RefreshCw size={14}/> REFRESH</button></div>
+  {session?<div className="wallet-strip"><div><Coins size={17}/><span>YOUR {gameName} WALLETS</span></div>{gameWallets.length?gameWallets.map(w=><b key={w.game_key + w.currency_code}>{w.balance.toLocaleString()} <small>{w.currency_code}</small></b>):<span className="shop-muted">No wallet for this game yet.</span>}</div>:<div className="shop-callout">Sign in to view game purchase history.</div>}</>}
   {storefront && <>
-  {game==='guest-list'?<GuestArmory signedIn={!!session} owned={new Set(owned.map(i=>i.item_key))} products={shown} busy={busy} purchase={id=>{const product=shown.find(p=>p.id===id);if(product)void buy(product);}}/>:(shown.length>0||game==='poker')?<div className="shop-grid">{game==='poker'&&<PokerHostPass session={session}/>}{shown.map(p=><article className="shop-product" key={p.id}><div className="shop-product-type">{p.item_type.toUpperCase()}</div><h2>{p.name}</h2><p>{p.description||'No description supplied.'}</p><div className="shop-product-price">{p.price.toLocaleString()} <small>{p.currency_code}</small></div>{p.stock_remaining!==null&&<small className="shop-muted">{p.stock_remaining} REMAINING</small>}{p.per_user_limit!==null&&<small className="shop-muted">LIMIT {p.per_user_limit} PER PLAYER</small>}<div className="shop-buy-row"><input aria-label={'Quantity for '+p.name} type="number" min="1" max="99" step="1" value={quantity[p.id]||1} onChange={e=>setQuantity(v=>({...v,[p.id]:Math.max(1,Math.min(99,Math.floor(Number(e.target.value)||1)))}))}/><button className="social-action" disabled={busy||!session||p.stock_remaining===0} onClick={()=>void buy(p)}><ShoppingBag size={14}/> BUY</button></div></article>)}</div>:<div className="empty-state">NO ITEMS ARE LISTED FOR {gameName}. THE CATALOG WILL POPULATE WHEN PRODUCTS ARE APPROVED.</div>}
-  {game==='poker'&&<PokerSkinCatalog/>}</>}
-  {!storefront && session && <div className="shop-lower-grid"><section><div className="shop-section-head"><div><span><Backpack size={13}/> PLAYER INVENTORY</span><b>{gameName}</b></div><small>{owned.length} STACKS</small></div>{owned.length?<div className="shop-owned">{owned.map(i=><div key={i.id}><b>{i.item_key}</b><span>{i.item_type.toUpperCase()}</span><strong>×{i.quantity}</strong></div>)}</div>:<div className="empty-state">No items owned for this game.</div>}</section><section><div className="shop-section-head"><div><span>PURCHASE HISTORY</span><b>RECENT RECEIPTS</b></div><small>LAST 10</small></div>{receipts.filter(r=>r.game_key===game).length?<div className="shop-owned">{receipts.filter(r=>r.game_key===game).map(r=><div key={r.id}><b>{r.quantity} ITEM{r.quantity===1?'':'S'}</b><span>{new Date(r.created_at).toLocaleDateString()}</span><strong>−{r.total_price.toLocaleString()} {r.currency_code}</strong></div>)}</div>:<div className="empty-state">No purchases yet.</div>}</section></div>}
+  <div className="shop-grid">{game==='poker'&&<PokerHostPass session={session} gameName={gameName}/>}{shown.map(p=><article className="shop-product" key={p.id}><div className="shop-product-type">{p.item_type.toUpperCase()}</div><h2>{gameCopy(p.name, games)}</h2><p>{gameCopy(p.description || 'No description supplied.', games)}</p><div className="shop-product-price">{p.price.toLocaleString()} <small>{p.currency_code}</small></div>{p.stock_remaining!==null&&<small className="shop-muted">{p.stock_remaining} REMAINING</small>}{p.per_user_limit!==null&&<small className="shop-muted">LIMIT {p.per_user_limit} PER PLAYER</small>}<div className="shop-buy-row"><input aria-label={'Quantity for '+p.name} type="number" min="1" max="99" step="1" value={quantity[p.id]||1} onChange={e=>setQuantity(v=>({...v,[p.id]:Math.max(1,Math.min(99,Math.floor(Number(e.target.value)||1)))}))}/><button className="social-action" disabled={busy||!session||p.stock_remaining===0} onClick={()=>void buy(p)}><ShoppingBag size={14}/> BUY</button></div></article>)}</div>
+  {game==='poker'&&<PokerSkinCatalog gameName={gameName}/>}</>}
+  {!storefront && session && <div className="shop-lower-grid"><section><div className="shop-section-head"><div><span><Backpack size={13}/> PLAYER INVENTORY</span><b>{gameName}</b></div><small>{owned.length} STACKS</small></div>{owned.length?<div className="shop-owned">{owned.map(i=><div key={i.id}><b>{gameCopy(i.item_key, games)}</b><span>{i.item_type.toUpperCase()}</span><strong>×{i.quantity}</strong></div>)}</div>:<div className="empty-state">No items owned for this game.</div>}</section><section><div className="shop-section-head"><div><span>PURCHASE HISTORY</span><b>RECENT RECEIPTS</b></div><small>LAST 10</small></div>{receipts.filter(r=>belongs(r.game_key)).length?<div className="shop-owned">{receipts.filter(r=>belongs(r.game_key)).map(r=><div key={r.id}><b>{r.quantity} ITEM{r.quantity===1?'':'S'}</b><span>{new Date(r.created_at).toLocaleDateString()}</span><strong>−{r.total_price.toLocaleString()} {r.currency_code}</strong></div>)}</div>:<div className="empty-state">No purchases yet.</div>}</section></div>}
  </section>;
 }

@@ -2,10 +2,10 @@ import { LifeAtmosphere, useLifeReveal } from './motion/Life';
 import { useBrandCopy } from './brandLanguage';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowDownRight, ArrowLeft, ArrowUpRight, Check, ChevronRight, Search, SlidersHorizontal, X } from 'lucide-react';
-import { EconomyBalance, economyRequest, format, gameNames, styleColor, title, type EconomyState, type Item } from './NetworkEconomy';
+import { EconomyBalance, economyRequest, format, styleColor, title, type EconomyState, type Item } from './NetworkEconomy';
 import { DestinationPoster } from './DestinationPoster';
 import { availabilityLabels, type DestinationCard, type Profile } from './NetworkHub';
-import { useDestinationCatalog } from './useListedGames';
+import { gameCopy, gameLabel, gameRouteKey, matchesGame, useDestinationCatalog } from './useListedGames';
 import { requestError } from './hangout';
 import { routes } from './navigation';
 import { experienceArt } from './experienceArt';
@@ -26,11 +26,12 @@ const degenItem = (item: Item) => item.collection_id?.startsWith('degen-') ?? fa
 const netItem = (item: Item) => !item.games.length || item.games.includes('network');
 
 export function CosmeticArt({ item, alternate = false }: { item: Item; alternate?: boolean }) {
+  const { games } = useDestinationCatalog();
   const source = alternate ? item.asset : item.preview ?? item.asset;
   const [failed, setFailed] = useState('');
   return <figure className="cosmetic-art" data-category={item.category} data-study={!source || failed === source || item.placeholder}>
     {source && !item.placeholder && failed !== source
-      ? <img key={source} src={source} alt={item.name} loading="lazy" decoding="async" onError={() => setFailed(source)} referrerPolicy="no-referrer" />
+      ? <img key={source} src={source} alt={gameCopy(item.name, games)} loading="lazy" decoding="async" onError={() => setFailed(source)} referrerPolicy="no-referrer" />
       : <img src={experienceArt.study} alt="" loading="lazy" decoding="async" />}
   </figure>;
 }
@@ -50,14 +51,16 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
   const purchaseCopy = useBrandCopy('purchase');
   const vaultCopy = useBrandCopy('emptyVault');
   const reveal = useLifeReveal();
-  const { games } = useDestinationCatalog();
+  const { games, loading } = useDestinationCatalog();
+  const departments = games.filter(game => game.exchange_visible ?? game.availability !== 'coming_soon');
   const layoutProducts = useProfileLayouts();
   const market = mode === 'exchange';
   const customize = mode === 'customize';
   const base = market ? routes.shop : routes.stash;
   const views = market ? exchangeViews : vaultViews;
   const view = views.some(([key]) => key === detail) ? detail : undefined;
-  const destination = detail && !view ? games.find(game => game.slug === detail || game.game_key === detail) : undefined;
+  const destination = detail && !view ? departments.find(game => matchesGame(game, detail)) : undefined;
+  const unknownDepartment = !!detail && !view && !destination;
   const storefront = market && (!detail || detail === 'featured');
   const [search, setSearch] = useState('');
   const [rarity, setRarity] = useState('all');
@@ -76,8 +79,9 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
   const purchase = useRef<{ item: string; quote: number; request: string }>();
   const stash = data?.stash ?? [];
   const owned = new Set(stash.map(item => item.id));
-  const inventory = market ? data?.catalog ?? [] : customize ? stash.filter(profileCompatible) : stash;
-  const gameName = (slug: string) => games.find(game => game.slug === slug)?.name ?? gameNames[slug] ?? title(slug);
+  const inventory = market ? (data?.catalog ?? []).filter(item => netItem(item) ||
+    departments.some(game => compatibleWith(item, game.slug))) : customize ? stash.filter(profileCompatible) : stash;
+  const gameName = (slug: string) => gameLabel(games, slug);
   const activeView = view ?? (storefront ? 'featured' : 'all');
   const group = destination ? inventory.filter(item => compatibleWith(item, destination.slug))
     : inventory.filter(item => activeView === 'degen' ? degenItem(item) : activeView === 'profile-layouts' ? item.category === 'profile-layout' : activeView === 'network' ? netItem(item)
@@ -97,7 +101,7 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
   const featured = results.filter(item => item.featured);
   const newReleases = results.filter(item => !item.featured && recentlyReleased(item)).slice(0, 4);
   const heroItem = featured[0];
-  const featuredPoker = storefront && !inventory.length && games.find(game => game.slug === 'poker' && game.availability === 'available');
+  const featuredPoker = storefront && !inventory.length && departments.find(game => game.slug === 'poker' && game.availability === 'available');
   const collectionLink = (name: string) => routes.shop + '/all?' + new URLSearchParams({ collection: name });
   const item = selected && (inventory.find(value => value.id === selected.id) ?? selected);
   const price = item?.price;
@@ -170,11 +174,11 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
 
   function tile(item: Item) {
     return <article className="cosmetic-tile" key={item.id} style={styleColor(item.color)}>
-      <button type="button" onClick={() => inspect(item)} aria-label={'Preview ' + item.name}>
+      <button type="button" onClick={() => inspect(item)} aria-label={'Preview ' + gameCopy(item.name, games)}>
         <CosmeticArt item={item} />
         <span className="cosmetic-copy">
           <span className="cosmetic-category">{title(item.category)} <span>{item.rarity_name}</span></span>
-          <strong>{item.name}</strong>
+          <strong>{gameCopy(item.name, games)}</strong>
           <span className="cosmetic-foot">
             <span>{item.collection_name ?? (item.games.length ? item.games.map(gameName).join(' · ') : 'NetwØrk')}</span>
             <b>{market ? owned.has(item.id) ? 'Owned' : item.price == null ? 'Unavailable' : names.symbol + ' ' + format(item.price)
@@ -186,7 +190,7 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
   }
 
   function showGames(entries: DestinationCard[]) {
-    return <div className="exchange-destinations">{entries.map(game => <a href={gameRoute(base, game.slug)} key={game.slug}>
+    return <div className="exchange-destinations">{entries.map(game => <a href={gameRoute(base, gameRouteKey(game))} key={game.slug}>
       <DestinationPoster destination={game} />
       <span><strong>{game.name}</strong>{game.availability && game.availability !== 'available' && <small>{availabilityLabels[game.availability]}</small>}</span>
       <ArrowUpRight aria-hidden="true" size={18} />
@@ -211,7 +215,7 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
         <h1>{destination.name}</h1>
         <div className="experience-inline">
           <span>{destination.availability ? availabilityLabels[destination.availability] : 'Game cosmetics'}</span>
-          {destination.availability === 'available' && <a href={gameRoute(routes.destinations, destination.slug)}>Game details <ArrowUpRight size={14} /></a>}
+          {destination.availability === 'available' && <a href={gameRoute(routes.destinations, gameRouteKey(destination))}>Game details <ArrowUpRight size={14} /></a>}
         </div>
       </div>
     </header> : !market && !customize ? <header className="experience-hero vault-hero"><LifeAtmosphere />
@@ -232,6 +236,7 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
     </nav>}
 
     {(!market && !signedIn) ? <div className="experience-empty"><h2>Your collection starts here.</h2><button type="button" className="experience-button" onClick={onSignIn}>Sign in</button></div>
+      : unknownDepartment ? <p className="experience-empty">{loading ? 'Loading departments…' : 'This game department is unavailable.'}</p>
       : state.error ? <div className="experience-empty" role="alert"><p>{state.error}</p><button type="button" className="experience-button" onClick={state.reload}>Retry</button></div>
       : !data ? <p className="experience-loading" role="status">Loading cosmetics…</p>
       : !data.enabled ? <p className="experience-empty">NetwØrk cosmetics are currently unavailable.</p>
@@ -257,7 +262,7 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
         </section>}
         {customize && <div className="customize-stage"><ProfilePresentation profile={profile} slots={equippedProfile} rep={data?.rep} /></div>}
         {activeView === 'games' && !destination ? <section className="experience-section"><h2>{market ? 'Shop by game' : 'Collection by game'}</h2>
-          {games.length ? showGames(market ? games : games.filter(game => inventory.some(item => compatibleWith(item, game.slug)))) : <p>No games are listed.</p>}
+          {departments.length ? showGames(market ? departments : departments.filter(game => inventory.some(item => compatibleWith(item, game.slug)))) : <p>No games are listed.</p>}
         </section> : <>
           <div className="collection-tools">
             <label className="collection-search"><Search aria-hidden="true" size={19} />
@@ -281,9 +286,9 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
           {showcase ? <>
             {featuredPoker && <section className="experience-section">
               <h2>Featured game collection</h2>
-              <a className="exchange-game-feature" href={gameRoute(routes.shop, featuredPoker.slug)}>
-                <img src={experienceArt.pokerTable} alt="" loading="lazy" />
-                <span><small>Default design included</small><strong>PØker table designs</strong>
+              <a className="exchange-game-feature" href={gameRoute(routes.shop, gameRouteKey(featuredPoker))}>
+                <DestinationPoster destination={featuredPoker} />
+                <span><small>Default design included</small><strong>{featuredPoker.name} table designs</strong>
                   <span>View collection <ArrowUpRight size={16} /></span></span>
               </a>
             </section>}
@@ -292,7 +297,7 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
               <div className="cosmetic-grid featured-grid">{featured.slice(0, 4).map(tile)}</div>
             </section>}
             <section className="experience-section"><div className="experience-section-title"><h2>Shop by game</h2><a href={routes.shop + '/games'}>All games <ChevronRight size={15} /></a></div>
-              {games.length ? showGames(games) : <p className="experience-empty">No games are listed.</p>}
+              {departments.length ? showGames(departments) : <p className="experience-empty">No games are listed.</p>}
             </section>
             {newReleases.length > 0 && <section className="experience-section"><div className="experience-section-title"><h2>New releases</h2>
               <a href={routes.shop + '/new'}>See new releases <ChevronRight size={15} /></a></div><div className="cosmetic-grid">{newReleases.map(tile)}</div></section>}
@@ -341,14 +346,17 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
           <span className="cosmetic-category" style={styleColor(item.color)}>{title(item.category)} <span>{item.rarity_name}</span></span>
           <h2 id="cosmetic-title" ref={detailHeading} tabIndex={-1}>{step === 'confirm' ? 'Confirm purchase' : item.name}</h2>
           {step === 'confirm' ? <>
-            <p>{item.name}</p>
+            <p>{gameCopy(item.name, games)}</p>
             <dl className="purchase-breakdown"><div><dt>Price</dt><dd>{format(price ?? 0)} {names.coin}</dd></div>
               <div><dt>Balance after purchase</dt><dd>{format(Math.max(0, (data?.balance ?? 0) - (price ?? 0)))} {names.coin}</dd></div></dl>
           </> : <>
-            {item.description && <p>{item.description}</p>}
+            {item.description && <p>{gameCopy(item.description, games)}</p>}
             {item.collection_name && <p className="cosmetic-tag">{item.collection_name}</p>}
-            {item.games.length ? <div className="experience-inline">{item.games.map(slug => games.some(game => game.slug === slug) ?
-              <a key={slug} href={gameRoute(market ? routes.destinations : routes.shop, slug)} onClick={() => dialog.current?.close()}>{gameName(slug)} <ArrowUpRight size={14} /></a> : <span key={slug}>{gameName(slug)}</span>)}</div>
+            {item.games.length ? <div className="experience-inline">{item.games.map(slug => {
+              const game = departments.find(entry => matchesGame(entry, slug));
+              return game ? <a key={slug} href={gameRoute(market ? routes.destinations : routes.shop, gameRouteKey(game))}
+                onClick={() => dialog.current?.close()}>{game.name} <ArrowUpRight size={14} /></a> : <span key={slug}>{gameName(slug)}</span>;
+            })}</div>
               : <p className="cosmetic-tag">NetwØrk-wide</p>}
             {!market && item.acquired_at && <p className="cosmetic-tag">Acquired {new Date(item.acquired_at).toLocaleDateString()}</p>}
             {!market && data?.catalog.some(entry => entry.id === item.id || item.collection_id && item.collection_id === entry.collection_id) &&

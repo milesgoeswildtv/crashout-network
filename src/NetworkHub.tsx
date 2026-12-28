@@ -1,41 +1,17 @@
 import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { Bell, SlidersHorizontal, UserRound } from 'lucide-react';
+import { ArrowUpRight, Bell, UserRound } from 'lucide-react';
 import { supabase } from './lib';
-import { DestinationPoster, resetDepth, trackDepth } from './DestinationPoster';
+import { DestinationPoster, gamePalette } from './DestinationPoster';
+import { gameCopy, gameRouteKey, gameStatus, matchesGame, useDestinationCatalog, type DestinationCard } from './useListedGames';
+import { LifeAtmosphere } from './motion/Life';
+import './the-o.css';
+export { readDestinations, availabilityLabels, type DestinationCard } from './useListedGames';
 import HangoutHome from './HangoutHome';
-
-export type DestinationCard = {
-  slug: string;
-  game_key: string | null;
-  name: string;
-  category: string;
-  description: string;
-  cover_url: string | null;
-  availability: 'available' | 'coming_soon' | 'maintenance' | 'private' | 'disabled';
-  integration_state: 'ready' | 'adapter_required' | 'maintenance' | 'disabled' | 'unconfigured';
-  availability_override: 'automatic' | 'maintenance' | 'private' | 'disabled';
-  launch_url: string | null;
-  website_network_sign_in: boolean;
-};
 
 export type Announcement = { id: string; title: string; body: string; published_at: string };
 export type Profile = { player_id: string; username: string; display_name: string; avatar_url: string | null; created_at?: string };
 export type Visit = { slug: string; launch_count: number; last_launched_at: string };
-type HubData = { destinations: DestinationCard[] | null; announcements: Announcement[] | null };
-
-export const availabilityLabels: Record<DestinationCard['availability'], string> = {
-  available: 'Available',
-  coming_soon: 'Coming soon',
-  maintenance: 'Maintenance',
-  private: 'Private',
-  disabled: 'Disabled',
-};
-
-export function readDestinations() {
-  return supabase?.from('network_destination_catalog_v1').select('*').order('sort_order').order('slug');
-}
-
 export function readAnnouncements(limit = 10) {
   return supabase?.from('network_announcements').select('id,title,body,published_at').order('published_at', { ascending: false }).limit(limit);
 }
@@ -56,27 +32,21 @@ export default function NetworkHub({ directory, destinationSlug, directoryIntro,
   announcementId: string | null;
   onRegister: () => void;
 }) {
-  const [hub, setHub] = useState<HubData | null>(null);
+  const { games: destinations, loading, error: catalogError, reload: refreshCatalog } = useDestinationCatalog();
+  const [news, setNews] = useState<Announcement[] | null>();
   const [visits, setVisits] = useState<Visit[] | null>();
-  const [filter, setFilter] = useState('all');
   const [launching, setLaunching] = useState<string | null>(null);
   const [launchError, setLaunchError] = useState('');
-  const [reload, setReload] = useState(0);
   const userId = session?.user.id;
 
   useEffect(() => {
     let current = true;
-    async function load() {
-      const [catalog, news] = await Promise.allSettled([readDestinations(), readAnnouncements()]);
-      if (!current) return;
-      setHub({
-        destinations: catalog.status === 'fulfilled' ? catalog.value?.data ?? null : null,
-        announcements: news.status === 'fulfilled' ? news.value?.data ?? null : null,
-      });
-    }
-    void load();
+    if (directory) return;
+    void Promise.resolve(readAnnouncements()).then(result => {
+      if (current) setNews(result?.data ?? null);
+    }).catch(() => { if (current) setNews(null); });
     return () => { current = false; };
-  }, [userId, reload]);
+  }, [directory]);
 
   useEffect(() => {
     const client = supabase;
@@ -94,7 +64,7 @@ export default function NetworkHub({ directory, destinationSlug, directoryIntro,
     const restore = () => { setLaunching(null); void load(); };
     window.addEventListener('pageshow', restore);
     return () => { current = false; window.removeEventListener('pageshow', restore); };
-  }, [userId, reload]);
+  }, [userId]);
 
   async function launch(event: MouseEvent<HTMLAnchorElement>, destination: DestinationCard) {
     if (!session || !supabase || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -111,7 +81,7 @@ export default function NetworkHub({ directory, destinationSlug, directoryIntro,
     } catch {
       setLaunchError('The game could not be opened. Refresh and try again.');
       setLaunching(null);
-      setReload(value => value + 1);
+      refreshCatalog();
     }
   }
 
@@ -119,75 +89,67 @@ export default function NetworkHub({ directory, destinationSlug, directoryIntro,
     if (destination.availability !== 'available' || !destination.launch_url) return null;
     return <a className={className} href={destination.launch_url} onClick={event => void launch(event, destination)}
       aria-label={`Enter ${destination.name}`}>
-      {launching === destination.slug ? 'Opening…' : text}
+      {launching === destination.slug ? 'Opening…' : text} <ArrowUpRight size={15} aria-hidden="true" />
     </a>;
   }
 
-  const destinations = hub?.destinations;
-  const news = hub?.announcements;
   useEffect(() => {
     if (!announcementId || !news) return;
     const item = document.getElementById('network-news-' + announcementId);
     item?.focus({ preventScroll: true });
     item?.scrollIntoView({ block: 'center' });
   }, [announcementId, news]);
-  const shown = destinations?.filter(destination => filter === 'all' || destination.availability === filter);
-  const selected = destinationSlug ? destinations?.find(destination => destination.slug === destinationSlug) : undefined;
-  const continueGame = visits?.map(visit => destinations?.find(game => game.slug === visit.slug && game.launch_url)).find(Boolean);
-  const refresh = () => setReload(value => value + 1);
 
-  function games(cards: DestinationCard[] | null | undefined, compact: boolean) {
-    if (!hub) return <p className="hub-empty" role="status">Loading games…</p>;
-    if (!cards) return <div className="hub-empty"><p>Game availability could not be loaded.</p><button className="social-muted" onClick={refresh}>Try again</button></div>;
-    if (!cards.length) return <p className="hub-empty">No games match this filter.</p>;
+  const selected = destinationSlug ? destinations.find(game => matchesGame(game, destinationSlug)) : undefined;
+  const recentGames = visits?.flatMap(visit => {
+    const game = destinations.find(item => item.slug === visit.slug);
+    return game ? [{ visit, game }] : [];
+  });
+  const continueGame = recentGames?.find(({ game }) => game.launch_url)?.game;
+  const featured = destinations.find(game => game.featured) ?? destinations[0];
+  const lineup = featured ? [featured, ...destinations.filter(game => game !== featured)] : [];
 
-    return <div className={compact ? 'hub-cards compact-cards' : 'hub-cards'}>{cards.map(destination => {
-      const available = destination.availability === 'available';
-      const playtest = destination.slug === 'killer-among-us';
-      const visit = visits?.find(item => item.slug === destination.slug);
-      return (
-        <article className="destination-card" key={destination.slug} onPointerMove={trackDepth} onPointerLeave={resetDepth}>
-          <div className="destination-cover">
-            <DestinationPoster destination={destination} eager={compact} />
-            <span className="destination-status" data-available={available}>
-              {available && playtest ? 'Playtest' : availabilityLabels[destination.availability]}
-            </span>
-          </div>
-          <div className="destination-content">
-            <p className="destination-category">{destination.category}</p>
-            {compact ? <h3>{destination.name}</h3> : !destinationSlug && <h2><a href={'/games/' + encodeURIComponent(destination.slug)}>{destination.name}</a></h2>}
-            {!compact && <>
-              <p className="destination-description">{destination.description}</p>
-              {destination.launch_url && <small>{destination.website_network_sign_in
-                ? 'Sign in with CrashØut Network' : 'Network sign-in pending'}</small>}
-              {visit && <small>{visit.launch_count} hub {visit.launch_count === 1 ? 'launch' : 'launches'}</small>}
-            </>}
-            {openDestination(destination, 'game-launch', playtest ? 'Join playtest' : 'Play')}
-          </div>
-        </article>
-      );
-    })}</div>;
+  function gameCard(game: DestinationCard, hero: boolean) {
+    const name = <GameWordmark game={game} />;
+    return <article key={game.slug} className="destination-card the-o-world life-surface"
+      data-featured={hero} data-world={game.artwork_theme ?? ''} style={gamePalette(game)}>
+      <div className="the-o-visual">
+        <DestinationPoster destination={game} hero={hero} eager={hero} />
+      </div>
+      <LifeAtmosphere feature={hero} />
+      <div className="destination-content">
+        <span className="the-o-status" data-availability={game.availability}>{gameStatus(game)}</span>
+        {!destinationSlug && <h2><a href={'/games/' + gameRouteKey(game)}>{name}</a></h2>}
+        <p className="the-o-genre">{game.category}</p>
+        <p className="the-o-description">{game.description}</p>
+        <div className="the-o-actions">
+          {openDestination(game, 'game-launch', game.release_stage === 'playtest' ? 'Join playtest' : 'Enter club')}
+          {game.launch_url && game.website_network_sign_in && <small>NetwØrk sign-in</small>}
+        </div>
+      </div>
+    </article>;
+  }
+
+  function catalogState() {
+    if (loading) return <p className="hub-empty" role="status">Loading games…</p>;
+    if (catalogError) return <div className="hub-empty"><p>{catalogError}</p>
+      <button className="social-muted" onClick={refreshCatalog}>Try again</button></div>;
+    return <p className="hub-empty">{destinationSlug ? 'That game is unavailable.' : 'No games are listed.'}</p>;
   }
 
   return (
     <div className="network-hub">
       {launchError && <p className="hub-alert" role="alert">{launchError}</p>}
       {directory ? (
-        <section className="hub-directory" aria-labelledby="directory-heading">
-          <div className="hub-section-title">
-            <h1 id="directory-heading">{destinationSlug ? selected?.name ?? 'Game details' : 'Game Library'}</h1>
-            {destinationSlug ? <a className="hub-link" href="/games">All games</a> : <label className="directory-filter">
-              <span><SlidersHorizontal size={15} aria-hidden="true" /> Availability</span>
-              <select value={filter} onChange={event => setFilter(event.target.value)}>
-                <option value="all">All games</option>
-                {Object.entries(availabilityLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-              </select>
-            </label>}
-          </div>
-          {directoryIntro}
-          {destinationSlug && destinations && !selected ? <p className="hub-empty">That game is unavailable.</p>
-            : games(destinationSlug && selected ? [selected] : shown, false)}
-          {selected && <p><a className="hub-link" href={'/exchange/' + encodeURIComponent(selected.slug)}>Browse game cosmetics</a></p>}
+        <section className="hub-directory the-o-library" aria-labelledby="directory-heading">
+          {destinationSlug ? <header className="the-o-detail-heading">
+            <a className="hub-link" href="/games">← Game Library</a>
+            <h1 id="directory-heading">{selected ? <GameWordmark game={selected} /> : 'Game details'}</h1>
+          </header> : directoryIntro}
+          {destinationSlug ? selected ? gameCard(selected, true) : catalogState() : lineup.length
+            ? <div className="the-o-lineup">{lineup.map(game => gameCard(game, game === featured))}</div>
+            : catalogState()}
+          {selected?.exchange_visible && <p><a className="hub-link" href={'/exchange/' + gameRouteKey(selected)}>Browse game cosmetics</a></p>}
         </section>
       ) : (
         <div className="hub-home">
@@ -202,7 +164,13 @@ export default function NetworkHub({ directory, destinationSlug, directoryIntro,
               <span>Continue playing</span><strong>{continueGame.name}</strong>
               {openDestination(continueGame, 'hub-button solid', 'Resume')}
             </div>}
-            {games(destinations?.filter(game => game.availability === 'available'), true)}
+            {destinations.length ? <div className="hub-cards compact-cards">{destinations.map(game => <article className="destination-card" key={game.slug}>
+              <div className="destination-cover"><DestinationPoster destination={game} /></div>
+              <div className="destination-content">
+                <h3>{game.name}</h3><p>{gameStatus(game)}</p>
+                <a className="hub-link" href={'/games/' + gameRouteKey(game)}>Game details</a>
+              </div>
+            </article>)}</div> : catalogState()}
           </section>
 
           <div className="hub-activity">
@@ -227,26 +195,24 @@ export default function NetworkHub({ directory, destinationSlug, directoryIntro,
                 {visits === undefined ? <p role="status">Loading activity…</p> : visits === null ? <p>Activity is unavailable.</p> : <>
                   <dl className="hub-stats">
                     <div><dt>Hub launches</dt><dd>{visits.reduce((total, visit) => total + visit.launch_count, 0)}</dd></div>
-                    <div><dt>Games opened</dt><dd>{visits.length}</dd></div>
+                    <div><dt>Games opened</dt><dd>{(recentGames?.length ?? 0)}</dd></div>
                   </dl>
                   <h3>Recently visited</h3>
-                  {visits.length ? <ul className="hub-list">{visits.slice(0, 4).map(visit => {
-                    const destination = destinations?.find(item => item.slug === visit.slug);
-                    return <li key={visit.slug}>
-                      <span>{destination?.name ?? visit.slug}<small>{new Date(visit.last_launched_at).toLocaleDateString()}</small></span>
-                      {destination && openDestination(destination)}
-                    </li>;
-                  })}</ul> : <p>Games you open from the hub will appear here.</p>}
+                  {recentGames?.length ? <ul className="hub-list">{recentGames.slice(0, 4).map(({ game, visit }) =>
+                    <li key={game.slug}>
+                      <span>{game.name}<small>{new Date(visit.last_launched_at).toLocaleDateString()}</small></span>
+                      {openDestination(game)}
+                    </li>)}</ul> : <p>Games you open from the hub will appear here.</p>}
                 </>}
                 <a className="hub-link" href="/rep">REP</a>
               </section>
             </>}
             <section className="hub-module">
               <h2>Network announcements</h2>
-              {!hub ? <p role="status">Loading announcements…</p> : !news ? <p>Announcements are unavailable.</p> :
+              {news === undefined ? <p role="status">Loading announcements…</p> : !news ? <p>Announcements are unavailable.</p> :
                 news.length ? <ul className="hub-news">{news.map(item => <li key={item.id} id={'network-news-' + item.id} tabIndex={-1}>
                   <time dateTime={item.published_at}>{new Date(item.published_at).toLocaleDateString()}</time>
-                  <h3>{item.title}</h3><p>{item.body}</p>
+                  <h3>{gameCopy(item.title, destinations)}</h3><p>{gameCopy(item.body, destinations)}</p>
                 </li>)}</ul> : <p>No announcements yet.</p>}
             </section>
             {session && <section className="hub-module">
@@ -259,4 +225,10 @@ export default function NetworkHub({ directory, destinationSlug, directoryIntro,
       )}
     </div>
   );
+}
+
+function GameWordmark({ game }: { game: DestinationCard }) {
+  if (game.wordmark_url) return <img className="the-o-wordmark" src={game.wordmark_url} alt={game.name} />;
+  const space = game.artwork_theme === 'horror' ? game.name.indexOf(' ') : -1;
+  return space > 0 ? <>{game.name.slice(0, space)} <span>{game.name.slice(space + 1)}</span></> : <>{game.name}</>;
 }

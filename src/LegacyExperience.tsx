@@ -2,7 +2,7 @@ import { LifeAtmosphere } from './motion/Life';
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowUpRight, Award, Check, LockKeyhole, Trophy } from 'lucide-react';
 import { economyRequest, format, title, type EconomyState, type Mission } from './NetworkEconomy';
-import { useDestinationCatalog } from './useListedGames';
+import { gameCopy, gameLabel, useDestinationCatalog } from './useListedGames';
 import { requestError } from './hangout';
 import { useObjectiveActions } from './Objectives';
 import { RepEmblem } from './RepExperience';
@@ -52,7 +52,7 @@ export default function LegacyExperience({ state, userId, onSignIn }: {
   const filtered = collection.filter(award => (filter === 'all' || (filter === 'earned') === award.earned) &&
     (scope === 'all' || (award.game ?? 'network') === scope))
     .sort((a, b) => Number(b.earned) - Number(a.earned) || (b.date ?? '').localeCompare(a.date ?? ''));
-  const name = (key: string) => games.find(game => game.slug === key || game.game_key === key)?.name ?? title(key);
+  const name = (key: string) => gameLabel(games, key);
 
   return <section className="experience legacy-page">
     <header className="experience-hero legacy-hero"><LifeAtmosphere />
@@ -80,7 +80,7 @@ export default function LegacyExperience({ state, userId, onSignIn }: {
         <div className="legacy-art">{award.earned ? <RepEmblem level={award.target} /> : <Award aria-hidden="true" size={40} />}
           <small>{award.game ? name(award.game) : 'NetwØrk'}</small>
         </div>
-        <div className="legacy-copy"><h2>{award.name}</h2>{award.description && <p>{award.description}</p>}
+        <div className="legacy-copy"><h2>{gameCopy(award.name, games)}</h2>{award.description && <p>{gameCopy(award.description, games)}</p>}
           <div className="legacy-meter"><progress aria-label={'Progress for ' + award.name} value={award.progress} max={award.target} /><span>{format(award.progress)} / {format(award.target)}</span></div>
           <div className="legacy-status">{award.earned ? <Trophy size={16} /> : <LockKeyhole size={15} />}
             {award.earned ? 'Unlocked' : 'Locked'} · {title(award.category)}

@@ -1,3 +1,4 @@
+import { gameCopy, useDestinationCatalog } from './useListedGames';
 import { useEffect, useState, type FormEvent } from 'react';
 import { CalendarDays, Check, Gift, X } from 'lucide-react';
 import { eventKinds, eventTime, feedThread, networkEventFields, requestError, useHangout, type NetworkEvent } from './hangout';
@@ -6,6 +7,7 @@ import { supabase } from './lib';
 export function EventRows({ events, empty = 'Nothing on the calendar yet.' }: {
   events: NetworkEvent[] | undefined; empty?: string;
 }) {
+  const { games } = useDestinationCatalog();
   const { eventError, now, refresh } = useHangout();
   if (!events) return eventError ? <div className="hangout-empty">
     <p role="alert">{eventError}</p><button className="hangout-action" onClick={refresh}>Try again</button>
@@ -15,7 +17,7 @@ export function EventRows({ events, empty = 'Nothing on the calendar yet.' }: {
     {events.map(event => <li key={event.id}>
       <a className="hangout-event-row" href={'/events/' + event.id}>
         {event.kind === 'giveaway' ? <Gift size={17} /> : <CalendarDays size={17} />}
-        <span><strong>{event.title}</strong><small>
+        <span><strong>{gameCopy(event.title, games)}</strong><small>
           {Date.parse(event.starts_at) <= now && Date.parse(event.ends_at) > now ? 'Live now · ' : ''}
           {eventTime(event)}
         </small></span>
@@ -59,6 +61,7 @@ export function EventSections() {
 }
 
 export default function NetworkEvents({ id }: { id: string | null }) {
+  const { games } = useDestinationCatalog();
   const { accepted, now, setRsvp, signedIn, onSignIn } = useHangout();
   const [event, setEvent] = useState<NetworkEvent | null>();
   const [busy, setBusy] = useState(false);
@@ -102,7 +105,7 @@ export default function NetworkEvents({ id }: { id: string | null }) {
   const live = event && Date.parse(event.starts_at) <= now && Date.parse(event.ends_at) > now;
   const open = event && !event.cancelled_at && Date.parse(event.ends_at) > now;
   return <section className="feed-page hangout-detail">
-    <header className="feed-header"><h1>{event?.title ?? 'Events'}<span>.</span></h1></header>
+    <header className="feed-header"><h1>{event ? gameCopy(event.title, games) : 'Events'}<span>.</span></h1></header>
     {!id ? <EventSections /> : <>
       <a className="hub-link" href="/events">Back to calendar</a>
       {event === undefined && !error && <p role="status">Loading event…</p>}
@@ -110,7 +113,7 @@ export default function NetworkEvents({ id }: { id: string | null }) {
       {event && <article className="hangout-panel-section">
         <p className="hangout-label">{event.cancelled_at ? 'Cancelled' : live ? 'Live now' : eventKinds[event.kind]}</p>
         <time dateTime={event.starts_at}>{eventTime(event)}</time>
-        <p className="hangout-body">{event.description}</p>
+        <p className="hangout-body">{gameCopy(event.description, games)}</p>
         {open && <div className="hangout-actions">
           <button className="hangout-action" disabled={busy} aria-pressed={locked} onClick={() => void respond()}>
             {busy ? 'Saving…' : locked ? 'Remove Lock-In' : 'Lock in'}

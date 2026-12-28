@@ -217,38 +217,12 @@
 .a08-recent-posts .side-feed { border: 0; border-top: 1px solid var(--a08-line); }
 .a08 .side-feed-post { border-color: var(--a08-line); }
 
-.a08 .hub-directory {
-  padding: 0 20px 22px;
-  border: 1px solid var(--a08-line);
-  border-radius: 7px;
-  background: var(--a08-surface);
-}
-.a08 .hub-directory .hub-section-title {
-  margin: 0 -20px 19px;
-  padding: 11px 20px;
-  min-height: 64px;
-  border-bottom: 1px solid var(--a08-line);
-}
-.a08 .hub-directory .hub-section-title h2 { margin: 0; font-size: .98rem; }
 .a08-arena-banner { min-height: 206px; padding: 22px 32px; border: 1px solid #3a4623; border-radius: 5px; background: linear-gradient(100deg, #191e12, #111410); }
 .a08-arena-banner .a08-arc { right: 9px; top: -30px; width: 250px; opacity: .7; }
 .a08-arena-banner h3 { margin: 5px 0; color: var(--acid); font: 800 clamp(2.5rem, 5vw, 3.8rem)/1 Arial, sans-serif; letter-spacing: -.075em; }
 .a08-arena-banner p { max-width: 34ch; color: #c7cbbd; line-height: 1.5; }
 .a08-arena-links { display: flex; gap: 12px; flex-wrap: wrap; }
 .a08-arena-links a { min-height: 44px; display: inline-flex; align-items: center; color: var(--a08-violet); }
-.a08 .hub-directory .hub-cards { margin-top: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.a08 .hub-directory .destination-card {
-  display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(100px, 1fr);
-  background: #201f1a;
-  border-color: #3d3b31;
-  border-radius: 5px;
-}
-.a08 .hub-directory .destination-cover { grid-column: 2; grid-row: 1; height: 100%; aspect-ratio: auto; border: 0; }
-.a08 .hub-directory .destination-content { grid-column: 1; grid-row: 1; }
-.a08 .hub-directory .destination-status { max-width: calc(100% - 16px); left: 8px; }
-.a08 .hub-directory .destination-card:nth-child(even) { background: #24231e; border-color: #4b4532; }
-.a08 .destination-content h2 { font-family: Arial, sans-serif; font-size: 1.35rem; }
 .a08 .network-hub { background: none; }
 .a08 .challenge-alert { padding: 0 0 12px; }
 
@@ -270,12 +244,6 @@
   .a08 .feed-audience { max-width: 10ch; }
   .a08-arena-tile { min-height: 160px; }
   .a08-arena-tile .a08-arc { width: 180px; right: -25px; }
-  .a08 .hub-directory { padding-inline: 12px; }
-  .a08 .hub-directory .hub-section-title { margin-inline: -12px; padding-inline: 12px; }
   .a08-arena-banner { min-height: 160px; padding: 14px; }
   .a08-arena-banner .a08-arc { width: 170px; right: -36px; top: 4px; opacity: .49; }
-  .a08 .hub-directory .hub-cards { grid-template-columns: minmax(0, 1fr); }
-  .a08 .hub-directory .destination-card { grid-template-columns: minmax(0, 1fr); }
-  .a08 .hub-directory .destination-cover { grid-column: 1; grid-row: 1; height: auto; aspect-ratio: 2 / 1; }
-  .a08 .hub-directory .destination-content { grid-row: 2; }
 }
