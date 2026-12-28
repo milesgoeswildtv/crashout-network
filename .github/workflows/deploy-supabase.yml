@@ -3,6 +3,11 @@ name: Deploy Supabase migrations
 on:
   workflow_dispatch:
     inputs:
+      canonical_auth_url:
+        description: "Set the production Auth Site URL to crashout.games while retaining the legacy return URLs"
+        required: true
+        type: boolean
+        default: false
       apply_migrations:
         description: "Actually apply pending migrations (otherwise perform a dry run only)"
         required: true
@@ -22,7 +27,60 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  canonical-auth-url:
+    if: ${{ inputs.canonical_auth_url }}
+    name: Set production Auth URLs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: production
+    steps:
+      - name: Update the existing production Auth settings
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+
+          const ref = 'qcmfnkuyinhfdxnuvneb';
+          const token = process.env.SUPABASE_ACCESS_TOKEN;
+          assert(process.env.SUPABASE_PROJECT_ID === ref && token, 'Production Supabase project and access token are required');
+          const endpoint = `https://api.supabase.com/v1/projects/${ref}/config/auth`;
+          const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+          async function request(method, settings) {
+            const response = await fetch(endpoint, {
+              method, headers, body: settings && JSON.stringify(settings), signal: AbortSignal.timeout(15000),
+            });
+            assert(response.ok, `Supabase Auth configuration ${method} returned HTTP ${response.status}`);
+            return method === 'GET' ? response.json() : undefined;
+          }
+
+          const canonical = 'https://crashout.games';
+          const legacy = 'https://crashout-network.pages.dev';
+          const current = await request('GET');
+          assert([legacy, canonical].includes(current.site_url?.replace(/\/$/, '')), 'Unexpected production Auth Site URL');
+          assert(current.oauth_server_enabled && current.oauth_server_authorization_path === '/oauth/consent',
+            'Unexpected production OAuth consent configuration');
+
+          // The old Site URL previously allowed returns to every path on that origin.
+          // Preserve that behavior during the hostname transition.
+          const existing = (current.uri_allow_list || '').split(',').map((value) => value.trim()).filter(Boolean);
+          const redirects = [...new Set([...existing, legacy, `${legacy}/**`, `${canonical}/`])];
+          const desired = { site_url: canonical, uri_allow_list: redirects.join(',') };
+          if (current.site_url !== desired.site_url || current.uri_allow_list !== desired.uri_allow_list) {
+            await request('PATCH', desired);
+          }
+          const saved = await request('GET');
+          const savedRedirects = new Set(saved.uri_allow_list.split(',').map((value) => value.trim()));
+          assert(saved.site_url === canonical && redirects.every((value) => savedRedirects.has(value)),
+            'Production Auth URLs did not persist');
+          assert(saved.oauth_server_authorization_path === '/oauth/consent', 'The OAuth consent path changed');
+          console.log('Verified the official production Site URL, preserved redirect entries, and consent path.');
+          JS
+
   deploy:
+    if: ${{ !inputs.canonical_auth_url }}
     name: Verify and optionally apply hosted migrations
     runs-on: ubuntu-latest
     timeout-minutes: 15
