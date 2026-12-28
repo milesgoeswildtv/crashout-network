@@ -1,0 +1,139 @@
+import { AnimationClip, AnimationMixer, Bone, Group, NumberKeyframeTrack } from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import type { Object3D } from 'three';
+import standard from './standard.json';
+import { itemById, socketFor, starter, type Cosmetic, type Loadout, type Pose } from './domain';
+
+const loader = new GLTFLoader();
+const assets = new Map<string, Promise<Object3D>>();
+const cacheLimit = 64;
+
+export function loadModel(path: string) {
+  const cached = assets.get(path);
+  if (cached) {
+    assets.delete(path);
+    assets.set(path, cached);
+    return cached;
+  }
+  const request = loader.loadAsync(path).then(result => result.scene).catch(error => {
+    assets.delete(path);
+    throw error;
+  });
+  // Geometries and materials are shared with active clones, so dropping a cache entry only releases its reference.
+  if (assets.size >= cacheLimit) assets.delete(assets.keys().next().value!);
+  assets.set(path, request);
+  return request;
+}
+
+export function createRig() {
+  const root = new Group();
+  const bones = new Map<string, Bone>();
+  const { ankleY, hipX, shoulderY, neckY, upperArm, forearm, armAngle } = standard.attachment;
+  function bone(name: string, parent: Object3D, x = 0, y = 0) {
+    const node = new Bone();
+    node.name = name.replace('.', '_');
+    node.position.set(x, y, 0);
+    parent.add(node);
+    bones.set(name, node);
+    return node;
+  }
+  const hips = bone('hips', root);
+  const torso = bone('torso', hips);
+  bone('head', torso, 0, neckY);
+  for (const [side, sign] of [['L', 1], ['R', -1]] as const) {
+    const arm = bone('upper_arm.' + side, torso, 0, shoulderY);
+    arm.rotation.z = sign * armAngle;
+    const elbow = bone('forearm.' + side, arm, 0, -upperArm);
+    bone('hand.' + side, elbow, 0, -forearm);
+    const thigh = bone('thigh.' + side, hips, sign * hipX);
+    const shin = bone('shin.' + side, thigh);
+    bone('foot.' + side, shin);
+  }
+  function fit(parts: Loadout) {
+    const leg = standard.profiles[itemById.get(parts.legs)?.profile ?? 'standard'];
+    const body = standard.profiles[itemById.get(parts.torso)?.profile ?? 'standard'];
+    hips.position.y = ankleY + leg.shin + leg.thigh;
+    for (const [side, sign] of [['L', 1], ['R', -1]] as const) {
+      bones.get('upper_arm.' + side)!.position.x = sign * body.shoulderX;
+      bones.get('shin.' + side)!.position.y = -leg.thigh;
+      bones.get('foot.' + side)!.position.y = -leg.shin;
+    }
+  }
+  fit(starter);
+  return { root, bones, fit };
+}
+
+type Rig = ReturnType<typeof createRig>;
+
+export function mountModel(rig: Rig, model: Object3D, item: Cosmetic, parts: Loadout): Object3D[] {
+  if (item.kind === 'accessory') {
+    const socket = socketFor(item, parts);
+    if (!socket) return [];
+    const anchor = new Group();
+    anchor.position.fromArray(socket.position);
+    if (socket.rotation) anchor.rotation.set(...socket.rotation);
+    const copy = model.clone();
+    if (item.offset) copy.position.fromArray(item.offset);
+    if (item.rotation) copy.rotation.set(...item.rotation);
+    anchor.add(copy);
+    rig.bones.get(socket.bone)!.add(anchor);
+    return [anchor];
+  }
+  const root = model.children[0];
+  return root.children.map(segment => {
+    const copy = segment.clone();
+    rig.bones.get(segment.userData.segment)!.add(copy);
+    return copy;
+  });
+}
+
+export async function assemble(rig: Rig, parts: Loadout, mounted: Map<string, { item: Cosmetic; nodes: Object3D[] }>,
+  isCurrent: () => boolean = () => true) {
+  const desired = Object.values(parts).map(id => itemById.get(id)).filter((item): item is Cosmetic => !!item);
+  const missing = desired.filter(item => !mounted.has(item.id) || item.kind === 'accessory');
+  const loaded = await Promise.all(missing.map(async item => [item, await loadModel(item.model)] as const));
+  if (!isCurrent()) return;
+  rig.fit(parts);
+  const desiredIds = new Set(desired.map(item => item.id));
+  // Accessories rebind even when their item ID stays the same because the host can change.
+  for (const [id, entry] of mounted) {
+    if (desiredIds.has(id) && entry.item.kind === 'primary') continue;
+    entry.nodes.forEach(node => node.removeFromParent());
+    mounted.delete(id);
+  }
+  for (const [item, model] of loaded) mounted.set(item.id, { item, nodes: mountModel(rig, model, item, parts) });
+
+}
+
+const track = (bone: string, axis: string, times: number[], values: number[]) =>
+  new NumberKeyframeTrack(bone + '.rotation[' + axis + ']', times, values);
+
+const poses: Record<Pose, AnimationClip> = {
+  still: new AnimationClip('Still', 1, []),
+  idle: new AnimationClip('Idle', 4, [
+    track('torso', 'z', [0, 1, 3, 4], [0, .014, -.014, 0]),
+    track('head', 'y', [0, 1, 3, 4], [0, -.08, .08, 0]),
+  ]),
+  wave: new AnimationClip('Wave', 2.6, [
+    track('upper_arm_L', 'z', [0, .45, 2.15, 2.6], [.22, 1.13, 1.13, .22]),
+    track('forearm_L', 'z', [0, .45, .8, 1.12, 1.44, 1.76, 2.15, 2.6], [0, .7, 1.05, .7, 1.05, .7, .7, 0]),
+    track('head', 'z', [0, .45, 2.15, 2.6], [0, -.075, -.075, 0]),
+  ]),
+  walk: new AnimationClip('Walk', 1.2, [
+    ...(['L', 'R'] as const).flatMap((side, i) => [
+      track('thigh_' + side, 'x', [0, .3, .6, .9, 1.2], [0, i ? .28 : -.28, 0, i ? -.28 : .28, 0]),
+      track('shin_' + side, 'x', [0, .3, .6, .9, 1.2], [0, i ? .12 : .34, 0, i ? .34 : .12, 0]),
+      track('upper_arm_' + side, 'x', [0, .3, .6, .9, 1.2], [0, i ? -.24 : .24, 0, i ? .24 : -.24, 0]),
+    ]),
+  ]),
+};
+
+export function rigPlayer(root: Group) {
+  const mixer = new AnimationMixer(root);
+  return {
+    set(pose: Pose) { mixer.stopAllAction(); mixer.clipAction(poses[pose]).reset().play(); mixer.update(0); },
+    tick: (elapsed: number) => mixer.update(elapsed),
+    seek: (seconds: number) => mixer.setTime(seconds),
+    dispose() { mixer.stopAllAction(); mixer.uncacheRoot(root); },
+  };
+}

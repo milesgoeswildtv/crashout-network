@@ -1,0 +1,867 @@
+{
+  "collections": [
+    {
+      "id": "designer-vinyl",
+      "name": "Designer Vinyl",
+      "number": "01",
+      "character": "Static Wraith",
+      "color": "#d5fb62",
+      "description": "Bone-white resin, oversized hardware and a signal that never quite comes through.",
+      "rarity": "common",
+      "poster": "/assets/degen/v1/designer-vinyl.webp",
+      "setItems": [
+        "01-head-static-wraith",
+        "01-head-dead-frequency",
+        "01-arms-dead-air-sleeves",
+        "01-arms-copper-cuff",
+        "01-torso-signal-bomber",
+        "01-torso-signal-pack",
+        "01-legs-concrete-cargos",
+        "01-legs-utility-pouch",
+        "01-feet-grave-runners",
+        "01-feet-lucky-bolt"
+      ]
+    },
+    {
+      "id": "street-icons",
+      "name": "Street Icons",
+      "number": "02",
+      "character": "Vanta Riot",
+      "color": "#ae90ff",
+      "description": "After-dark streetwear with sharp edges and a violet streak.",
+      "rarity": "rare",
+      "poster": "/assets/degen/v1/street-icons.webp",
+      "setItems": [
+        "02-head-vanta-riot",
+        "02-head-night-visor",
+        "02-arms-riot-sleeves",
+        "02-arms-voltage-watch",
+        "02-torso-midnight-vest",
+        "02-torso-crossbody-rig",
+        "02-legs-rift-trousers",
+        "02-legs-drop-chain",
+        "02-feet-alley-stompers",
+        "02-feet-violet-tag"
+      ]
+    },
+    {
+      "id": "little-menaces",
+      "name": "Little Menaces",
+      "number": "03",
+      "character": "Muckjaw",
+      "color": "#ffaa72",
+      "description": "Short fuse, reinforced limbs and enough teeth to void the warranty.",
+      "rarity": "legendary",
+      "poster": "/assets/degen/v1/little-menaces.webp",
+      "setItems": [
+        "03-head-muckjaw",
+        "03-head-scrap-antenna",
+        "03-arms-scrap-claws",
+        "03-arms-hazard-band",
+        "03-torso-hazard-shell",
+        "03-torso-sludge-cell",
+        "03-legs-junkyard-shorts",
+        "03-legs-scrap-case",
+        "03-feet-swamp-crushers",
+        "03-feet-fang-charm"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "01-head-static-wraith",
+      "name": "Static Wraith",
+      "collection": "designer-vinyl",
+      "kind": "primary",
+      "slot": "head",
+      "rarity": "common",
+      "description": "Bone-white resin, oversized hardware and a signal that never quite comes through.",
+      "model": "/assets/degen/v1/01-head-static-wraith.glb",
+      "preview": "/assets/degen/v1/01-head-static-wraith.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "standard",
+      "assetVersion": 1,
+      "materials": "embedded-pbr",
+      "unlock": "starter",
+      "sockets": [
+        {
+          "id": "crown",
+          "bone": "head",
+          "position": [
+            0,
+            0.64,
+            0
+          ],
+          "fit": "designer-vinyl"
+        }
+      ]
+    },
+    {
+      "id": "01-head-dead-frequency",
+      "name": "Dead Frequency",
+      "collection": "designer-vinyl",
+      "kind": "accessory",
+      "slot": "head",
+      "rarity": "common",
+      "description": "A crown collectible from Designer Vinyl.",
+      "model": "/assets/degen/v1/01-head-dead-frequency.glb",
+      "preview": "/assets/degen/v1/01-head-dead-frequency.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "standard",
+      "assetVersion": 1,
+      "materials": "embedded-pbr",
+      "unlock": "starter",
+      "category": "head-crown",
+      "socket": "crown",
+      "fit": "designer-vinyl",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "excludes": []
+    },
+    {
+      "id": "01-arms-dead-air-sleeves",
+      "name": "Dead-Air Sleeves",
+      "collection": "designer-vinyl",
+      "kind": "primary",
+      "slot": "arms",
+      "rarity": "common",
+      "description": "Bone-white resin, oversized hardware and a signal that never quite comes through.",
+      "model": "/assets/degen/v1/01-arms-dead-air-sleeves.glb",
+      "preview": "/assets/degen/v1/01-arms-dead-air-sleeves.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "standard",
+      "assetVersion": 1,
+      "materials": "embedded-pbr",
+      "unlock": "starter",
+      "sockets": [
+        {
+          "id": "wrist",
+          "bone": "hand.R",
+          "position": [
+            0,
+            0.025,
+            0
+          ],
+          "fit": "universal"
+        }
+      ]
+    },
+    {
+      "id": "01-arms-copper-cuff",
+      "name": "Copper Cuff",
+      "collection": "designer-vinyl",
+      "kind": "accessory",
+      "slot": "arms",
+      "rarity": "common",
+      "description": "A wrist collectible from Designer Vinyl.",
+      "model": "/assets/degen/v1/01-arms-copper-cuff.glb",
+      "preview": "/assets/degen/v1/01-arms-copper-cuff.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "standard",
+      "assetVersion": 1,
+      "materials": "embedded-pbr",
+      "unlock": "starter",
+      "category": "arms-wrist",
+      "socket": "wrist",
+      "fit": "universal",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "excludes": []
+    },
+    {
+      "id": "01-torso-signal-bomber",
+      "name": "Signal Bomber",
+      "collection": "designer-vinyl",
+      "kind": "primary",
+      "slot": "torso",
+      "rarity": "common",
+      "description": "Bone-white resin, oversized hardware and a signal that never quite comes through.",
+      "model": "/assets/degen/v1/01-torso-signal-bomber.glb",
+      "preview": "/assets/degen/v1/01-torso-signal-bomber.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "standard",
+      "assetVersion": 1,
+      "materials": "embedded-pbr",
+      "unlock": "starter",
+      "sockets": [
+        {
+          "id": "back",
+          "bone": "torso",
+          "position": [
+            0,
+            0.34,
+            -0.18
+          ],
+          "fit": "universal"
+        }
+      ]
+    },
+    {
+      "id": "01-torso-signal-pack",
+      "name": "Signal Pack",
+      "collection": "designer-vinyl",
+      "kind": "accessory",
+      "slot": "torso",
+      "rarity": "common",
+      "description": "A back collectible from Designer Vinyl.",
+      "model": "/assets/degen/v1/01-torso-signal-pack.glb",
+      "preview": "/assets/degen/v1/01-torso-signal-pack.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "standard",
+      "assetVersion": 1,
+      "materials": "embedded-pbr",
+      "unlock": "starter",
+      "category": "torso-back",
+      "socket": "back",
+      "fit": "universal",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "excludes": []
+    },
+    {
+      "id": "01-legs-concrete-cargos",
+      "name": "Concrete Cargos",
+      "collection": "designer-vinyl",
+      "kind": "primary",
+      "slot": "legs",
+      "rarity": "common",
+      "description": "Bone-white resin, oversized hardware and a signal that never quite comes through.",
+      "model": "/assets/degen/v1/01-legs-concrete-cargos.glb",
+      "preview": "/assets/degen/v1/01-legs-concrete-cargos.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "standard",
+      "assetVersion": 1,
+      "materials": "embedded-pbr",
+      "unlock": "starter",
+      "sockets": [
+        {
+          "id": "thigh",
+          "bone": "thigh.L",
+          "position": [
+            0.115,
+            -0.16,
+            0.03
+          ],
+          "fit": "universal"
+        }
+      ]
+    },
+    {
+      "id": "01-legs-utility-pouch",
+      "name": "Utility Pouch",
+      "collection": "designer-vinyl",
+      "kind": "accessory",
+      "slot": "legs",
+      "rarity": "common",
+      "description": "A thigh collectible from Designer Vinyl.",
+      "model": "/assets/degen/v1/01-legs-utility-pouch.glb",
+      "preview": "/assets/degen/v1/01-legs-utility-pouch.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "standard",
+      "assetVersion": 1,
+      "materials": "embedded-pbr",
+      "unlock": "starter",
+      "category": "legs-thigh",
+      "socket": "thigh",
+      "fit": "universal",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "excludes": []
+    },
+    {
+      "id": "01-feet-grave-runners",
+      "name": "Grave Runners",
+      "collection": "designer-vinyl",
+      "kind": "primary",
+      "slot": "feet",
+      "rarity": "common",
+      "description": "Bone-white resin, oversized hardware and a signal that never quite comes through.",
+      "model": "/assets/degen/v1/01-feet-grave-runners.glb",
+      "preview": "/assets/degen/v1/01-feet-grave-runners.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "standard",
+      "assetVersion": 1,
+      "materials": "embedded-pbr",
+      "unlock": "starter",
+      "sockets": [
+        {
+          "id": "ankle",
+          "bone": "foot.R",
+          "position": [
+            -0.07,
+            -0.015,
+            0.063
+          ],
+          "fit": "universal"
+        }
+      ]
+    },
+    {
+      "id": "01-feet-lucky-bolt",
+      "name": "Lucky Bolt",
+      "collection": "designer-vinyl",
+      "kind": "accessory",
+      "slot": "feet",
+      "rarity": "common",
+      "description": "A ankle collectible from Designer Vinyl.",
+      "model": "/assets/degen/v1/01-feet-lucky-bolt.glb",
+      "preview": "/assets/degen/v1/01-feet-lucky-bolt.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "standard",
+      "assetVersion": 1,
+      "materials": "embedded-pbr",
+      "unlock": "starter",
+      "category": "feet-ankle",
+      "socket": "ankle",
+      "fit": "universal",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "excludes": []
+    },
+    {
+      "id": "02-head-vanta-riot",
+      "name": "Vanta Riot",
+      "collection": "street-icons",
+      "kind": "primary",
+      "slot": "head",
+      "rarity": "rare",
+      "description": "After-dark streetwear with sharp edges and a violet streak.",
+      "model": "/assets/degen/v1/02-head-vanta-riot.glb",
+      "preview": "/assets/degen/v1/02-head-vanta-riot.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "street",
+      "assetVersion": 1,
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "crown",
+          "bone": "head",
+          "position": [
+            0,
+            0.74,
+            0
+          ],
+          "fit": "street-icons"
+        }
+      ]
+    },
+    {
+      "id": "02-head-night-visor",
+      "name": "Night Visor",
+      "collection": "street-icons",
+      "kind": "accessory",
+      "slot": "head",
+      "rarity": "rare",
+      "description": "A crown collectible from Street Icons.",
+      "model": "/assets/degen/v1/02-head-night-visor.glb",
+      "preview": "/assets/degen/v1/02-head-night-visor.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "street",
+      "assetVersion": 1,
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "category": "head-crown",
+      "socket": "crown",
+      "fit": "street-icons",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "excludes": []
+    },
+    {
+      "id": "02-arms-riot-sleeves",
+      "name": "Riot Sleeves",
+      "collection": "street-icons",
+      "kind": "primary",
+      "slot": "arms",
+      "rarity": "rare",
+      "description": "After-dark streetwear with sharp edges and a violet streak.",
+      "model": "/assets/degen/v1/02-arms-riot-sleeves.glb",
+      "preview": "/assets/degen/v1/02-arms-riot-sleeves.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "street",
+      "assetVersion": 1,
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "wrist",
+          "bone": "hand.R",
+          "position": [
+            0,
+            0.025,
+            0
+          ],
+          "fit": "universal"
+        }
+      ]
+    },
+    {
+      "id": "02-arms-voltage-watch",
+      "name": "Voltage Watch",
+      "collection": "street-icons",
+      "kind": "accessory",
+      "slot": "arms",
+      "rarity": "rare",
+      "description": "A wrist collectible from Street Icons.",
+      "model": "/assets/degen/v1/02-arms-voltage-watch.glb",
+      "preview": "/assets/degen/v1/02-arms-voltage-watch.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "street",
+      "assetVersion": 1,
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "category": "arms-wrist",
+      "socket": "wrist",
+      "fit": "universal",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "excludes": []
+    },
+    {
+      "id": "02-torso-midnight-vest",
+      "name": "Midnight Vest",
+      "collection": "street-icons",
+      "kind": "primary",
+      "slot": "torso",
+      "rarity": "rare",
+      "description": "After-dark streetwear with sharp edges and a violet streak.",
+      "model": "/assets/degen/v1/02-torso-midnight-vest.glb",
+      "preview": "/assets/degen/v1/02-torso-midnight-vest.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "street",
+      "assetVersion": 1,
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "back",
+          "bone": "torso",
+          "position": [
+            0,
+            0.34,
+            -0.18
+          ],
+          "fit": "universal"
+        }
+      ]
+    },
+    {
+      "id": "02-torso-crossbody-rig",
+      "name": "Crossbody Rig",
+      "collection": "street-icons",
+      "kind": "accessory",
+      "slot": "torso",
+      "rarity": "rare",
+      "description": "A back collectible from Street Icons.",
+      "model": "/assets/degen/v1/02-torso-crossbody-rig.glb",
+      "preview": "/assets/degen/v1/02-torso-crossbody-rig.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "street",
+      "assetVersion": 1,
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "category": "torso-back",
+      "socket": "back",
+      "fit": "universal",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "excludes": []
+    },
+    {
+      "id": "02-legs-rift-trousers",
+      "name": "Rift Trousers",
+      "collection": "street-icons",
+      "kind": "primary",
+      "slot": "legs",
+      "rarity": "rare",
+      "description": "After-dark streetwear with sharp edges and a violet streak.",
+      "model": "/assets/degen/v1/02-legs-rift-trousers.glb",
+      "preview": "/assets/degen/v1/02-legs-rift-trousers.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "street",
+      "assetVersion": 1,
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "thigh",
+          "bone": "thigh.L",
+          "position": [
+            0.115,
+            -0.16,
+            0.03
+          ],
+          "fit": "universal"
+        }
+      ]
+    },
+    {
+      "id": "02-legs-drop-chain",
+      "name": "Drop Chain",
+      "collection": "street-icons",
+      "kind": "accessory",
+      "slot": "legs",
+      "rarity": "rare",
+      "description": "A thigh collectible from Street Icons.",
+      "model": "/assets/degen/v1/02-legs-drop-chain.glb",
+      "preview": "/assets/degen/v1/02-legs-drop-chain.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "street",
+      "assetVersion": 1,
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "category": "legs-thigh",
+      "socket": "thigh",
+      "fit": "universal",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "excludes": []
+    },
+    {
+      "id": "02-feet-alley-stompers",
+      "name": "Alley Stompers",
+      "collection": "street-icons",
+      "kind": "primary",
+      "slot": "feet",
+      "rarity": "rare",
+      "description": "After-dark streetwear with sharp edges and a violet streak.",
+      "model": "/assets/degen/v1/02-feet-alley-stompers.glb",
+      "preview": "/assets/degen/v1/02-feet-alley-stompers.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "street",
+      "assetVersion": 1,
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "ankle",
+          "bone": "foot.R",
+          "position": [
+            -0.07,
+            -0.015,
+            0.063
+          ],
+          "fit": "universal"
+        }
+      ]
+    },
+    {
+      "id": "02-feet-violet-tag",
+      "name": "Violet Tag",
+      "collection": "street-icons",
+      "kind": "accessory",
+      "slot": "feet",
+      "rarity": "rare",
+      "description": "A ankle collectible from Street Icons.",
+      "model": "/assets/degen/v1/02-feet-violet-tag.glb",
+      "preview": "/assets/degen/v1/02-feet-violet-tag.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "street",
+      "assetVersion": 1,
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "category": "feet-ankle",
+      "socket": "ankle",
+      "fit": "universal",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "excludes": []
+    },
+    {
+      "id": "03-head-muckjaw",
+      "name": "Muckjaw",
+      "collection": "little-menaces",
+      "kind": "primary",
+      "slot": "head",
+      "rarity": "legendary",
+      "description": "Short fuse, reinforced limbs and enough teeth to void the warranty.",
+      "model": "/assets/degen/v1/03-head-muckjaw.glb",
+      "preview": "/assets/degen/v1/03-head-muckjaw.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "compact",
+      "assetVersion": 1,
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "crown",
+          "bone": "head",
+          "position": [
+            0,
+            0.63,
+            0
+          ],
+          "fit": "little-menaces"
+        }
+      ]
+    },
+    {
+      "id": "03-head-scrap-antenna",
+      "name": "Scrap Antenna",
+      "collection": "little-menaces",
+      "kind": "accessory",
+      "slot": "head",
+      "rarity": "legendary",
+      "description": "A crown collectible from Little Menaces.",
+      "model": "/assets/degen/v1/03-head-scrap-antenna.glb",
+      "preview": "/assets/degen/v1/03-head-scrap-antenna.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "compact",
+      "assetVersion": 1,
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "category": "head-crown",
+      "socket": "crown",
+      "fit": "little-menaces",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "excludes": []
+    },
+    {
+      "id": "03-arms-scrap-claws",
+      "name": "Scrap Claws",
+      "collection": "little-menaces",
+      "kind": "primary",
+      "slot": "arms",
+      "rarity": "legendary",
+      "description": "Short fuse, reinforced limbs and enough teeth to void the warranty.",
+      "model": "/assets/degen/v1/03-arms-scrap-claws.glb",
+      "preview": "/assets/degen/v1/03-arms-scrap-claws.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "compact",
+      "assetVersion": 1,
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "wrist",
+          "bone": "hand.R",
+          "position": [
+            0,
+            0.025,
+            0
+          ],
+          "fit": "universal"
+        }
+      ]
+    },
+    {
+      "id": "03-arms-hazard-band",
+      "name": "Hazard Band",
+      "collection": "little-menaces",
+      "kind": "accessory",
+      "slot": "arms",
+      "rarity": "legendary",
+      "description": "A wrist collectible from Little Menaces.",
+      "model": "/assets/degen/v1/03-arms-hazard-band.glb",
+      "preview": "/assets/degen/v1/03-arms-hazard-band.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "compact",
+      "assetVersion": 1,
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "category": "arms-wrist",
+      "socket": "wrist",
+      "fit": "universal",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "excludes": []
+    },
+    {
+      "id": "03-torso-hazard-shell",
+      "name": "Hazard Shell",
+      "collection": "little-menaces",
+      "kind": "primary",
+      "slot": "torso",
+      "rarity": "legendary",
+      "description": "Short fuse, reinforced limbs and enough teeth to void the warranty.",
+      "model": "/assets/degen/v1/03-torso-hazard-shell.glb",
+      "preview": "/assets/degen/v1/03-torso-hazard-shell.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "compact",
+      "assetVersion": 1,
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "back",
+          "bone": "torso",
+          "position": [
+            0,
+            0.34,
+            -0.18
+          ],
+          "fit": "universal"
+        }
+      ]
+    },
+    {
+      "id": "03-torso-sludge-cell",
+      "name": "Sludge Cell",
+      "collection": "little-menaces",
+      "kind": "accessory",
+      "slot": "torso",
+      "rarity": "legendary",
+      "description": "A back collectible from Little Menaces.",
+      "model": "/assets/degen/v1/03-torso-sludge-cell.glb",
+      "preview": "/assets/degen/v1/03-torso-sludge-cell.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "compact",
+      "assetVersion": 1,
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "category": "torso-back",
+      "socket": "back",
+      "fit": "universal",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "excludes": []
+    },
+    {
+      "id": "03-legs-junkyard-shorts",
+      "name": "Junkyard Shorts",
+      "collection": "little-menaces",
+      "kind": "primary",
+      "slot": "legs",
+      "rarity": "legendary",
+      "description": "Short fuse, reinforced limbs and enough teeth to void the warranty.",
+      "model": "/assets/degen/v1/03-legs-junkyard-shorts.glb",
+      "preview": "/assets/degen/v1/03-legs-junkyard-shorts.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "compact",
+      "assetVersion": 1,
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "thigh",
+          "bone": "thigh.L",
+          "position": [
+            0.115,
+            -0.16,
+            0.03
+          ],
+          "fit": "universal"
+        }
+      ]
+    },
+    {
+      "id": "03-legs-scrap-case",
+      "name": "Scrap Case",
+      "collection": "little-menaces",
+      "kind": "accessory",
+      "slot": "legs",
+      "rarity": "legendary",
+      "description": "A thigh collectible from Little Menaces.",
+      "model": "/assets/degen/v1/03-legs-scrap-case.glb",
+      "preview": "/assets/degen/v1/03-legs-scrap-case.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "compact",
+      "assetVersion": 1,
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "category": "legs-thigh",
+      "socket": "thigh",
+      "fit": "universal",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "excludes": []
+    },
+    {
+      "id": "03-feet-swamp-crushers",
+      "name": "Swamp Crushers",
+      "collection": "little-menaces",
+      "kind": "primary",
+      "slot": "feet",
+      "rarity": "legendary",
+      "description": "Short fuse, reinforced limbs and enough teeth to void the warranty.",
+      "model": "/assets/degen/v1/03-feet-swamp-crushers.glb",
+      "preview": "/assets/degen/v1/03-feet-swamp-crushers.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "compact",
+      "assetVersion": 1,
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "ankle",
+          "bone": "foot.R",
+          "position": [
+            -0.07,
+            -0.015,
+            0.063
+          ],
+          "fit": "universal"
+        }
+      ]
+    },
+    {
+      "id": "03-feet-fang-charm",
+      "name": "Fang Charm",
+      "collection": "little-menaces",
+      "kind": "accessory",
+      "slot": "feet",
+      "rarity": "legendary",
+      "description": "A ankle collectible from Little Menaces.",
+      "model": "/assets/degen/v1/03-feet-fang-charm.glb",
+      "preview": "/assets/degen/v1/03-feet-fang-charm.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "compact",
+      "assetVersion": 1,
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "category": "feet-ankle",
+      "socket": "ankle",
+      "fit": "universal",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "excludes": []
+    }
+  ]
+}

@@ -1,0 +1,139 @@
+import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import type { Cosmetic } from '../src/degen/domain';
+
+test.use({
+  reducedMotion: 'reduce',
+  launchOptions: {
+    executablePath: process.env.ASSET08_CHROMIUM,
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  },
+});
+
+test('swaps individual GLBs, resolves accessory fit, and previews coordinated sets', async ({ page }) => {
+  const downloaded: string[] = [];
+  page.on('request', request => {
+    if (request.url().endsWith('.glb')) downloaded.push(request.url().split('/').at(-1)!);
+  });
+  await page.goto('/degen');
+  await expect(page.getByRole('heading', { name: /^DEGEN\s*\.$/ })).toBeVisible({ timeout: 20000 });
+  await expect(page.locator('canvas[data-state=ready]')).toBeVisible({ timeout: 15000 });
+  expect(downloaded).toHaveLength(5);
+  await expect(page.getByRole('button', { name: /Night Visor/ })).toHaveCount(0);
+  await page.getByRole('button', { name: /Street Icons Vanta Riot/ }).click();
+  await expect(page.locator('.degen-stage-id h2')).toHaveText('Vanta Riot');
+  await expect.poll(() => downloaded.slice(5)).toEqual(['02-head-vanta-riot.glb']);
+  await page.getByRole('button', { name: 'Accessories', exact: true }).click();
+  await page.getByRole('button', { name: /Dead Frequency/ }).click();
+  await expect(page.locator('.degen-error')).toContainText('compatible attachment');
+  await page.getByRole('button', { name: /Night Visor/ }).click();
+  await expect(page.getByRole('button', { name: 'Remove Night Visor' })).toBeVisible();
+  await page.getByRole('button', { name: 'Remove Night Visor' }).click();
+  await expect(page.getByRole('button', { name: 'Remove Night Visor' })).toHaveCount(0);
+  await page.getByRole('button', { name: /Night Visor/ }).click();
+  await page.getByRole('button', { name: 'Body parts', exact: true }).click();
+  await page.getByRole('button', { name: /Little Menaces Muckjaw/ }).click();
+  await expect(page.locator('.degen-feedback')).toContainText('Removed Night Visor');
+  await page.locator('.degen-set').filter({ hasText: 'Little Menaces' }).getByRole('button', { name: /Equip set|Preview set/ }).click();
+  await expect(page.getByRole('button', { name: /torso Hazard Shell/ })).toBeVisible();
+  await page.getByLabel('Preview animation').selectOption('wave');
+  await page.getByRole('button', { name: 'Rotate right' }).click();
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+  await page.getByRole('button', { name: 'Reset camera' }).click();
+  await page.getByRole('button', { name: 'Owned', exact: true }).click();
+  await expect(page.getByText('Sign in to browse your owned cosmetics.')).toBeVisible();
+});
+
+test('mobile deep links show an isolated try-on and fall back to a portrait without WebGL', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type: string, ...args: unknown[]) {
+      if (type.startsWith('webgl')) return null;
+      return Reflect.apply(getContext, this, [type, ...args]);
+    } as typeof getContext;
+  });
+  await page.goto('/degen?item=03-head-muckjaw');
+  await expect(page.getByText('ITEM PREVIEW')).toBeVisible();
+  await expect(page.locator('.degen-stage-id h2')).toHaveText('Muckjaw');
+  await expect(page.getByRole('button', { name: 'Retry 3D preview' })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await page.getByRole('button', { name: 'End preview' }).click();
+  await expect(page.locator('.degen-stage-id h2')).toHaveText('Static Wraith');
+});
+
+test('uses the account inventory to save, switch and restore loadouts', async ({ page }) => {
+  const api = process.env.VITE_SUPABASE_URL;
+  test.skip(!api || new URL(api).hostname !== '127.0.0.1', 'Requires the local API fixture URL');
+  const member = '97210000-0000-4000-8000-000000000021';
+  const now = new Date().toISOString();
+  const { items } = JSON.parse(await readFile('src/degen/catalog.json', 'utf8')) as { items: Cosmetic[] };
+  const starter = items.filter(item => item.unlock === 'starter');
+  const sale = items.find(item => item.id === '02-head-vanta-riot')!;
+  const toProduct = (item: typeof sale) => ({
+    id: item.id, name: item.name, category: 'degen-' + item.kind, asset: item.model, preview: item.preview,
+    eligible: true, placeholder: false, price: 1300, games: [], equipped: [],
+  });
+  let claimed = false;
+  let bought = false;
+  const loadouts: { slot: number; name: string; items: Record<string, string>; active: boolean; revision: number }[] = [];
+  await page.addInitScript(({ stamp, url, uuid }) => {
+    localStorage.setItem('sb-' + new URL(url).hostname.split('.')[0] + '-auth-token', JSON.stringify({
+      access_token: 'fixture-token', refresh_token: 'fixture-refresh', token_type: 'bearer',
+      expires_at: Math.floor(Date.now() / 1000) + 3600,
+      user: { id: uuid, aud: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: stamp },
+    }));
+  }, { stamp: now, url: api!, uuid: member });
+  await page.route(api! + '/**', async route => {
+    const req = route.request();
+    const endpoint = new URL(req.url()).pathname.split('/').at(-1);
+    const respond = (json: unknown) => route.fulfill({ json, headers: { 'Access-Control-Allow-Origin': '*' } });
+    if (endpoint === 'network_member_economy_v1') return respond({
+      enabled: true, balance: bought ? 700 : 2000, catalog: [toProduct(sale)],
+      stash: [...(claimed ? starter : []), ...(bought ? [sale] : [])].map(toProduct),
+    });
+    if (endpoint === 'network_degen_loadouts_v1') return respond({ loadouts });
+    if (endpoint === 'network_degen_claim_starter_v1') { claimed = true; return respond(null); }
+    if (endpoint === 'network_purchase_v1') {
+      expect(req.postDataJSON()).toMatchObject({ p_product: sale.id, p_request: expect.any(String), p_quote: 1300 });
+      bought = true;
+      return respond({ id: sale.id, price: 1300 });
+    }
+    if (endpoint === 'network_degen_save_v1') {
+      const body = req.postDataJSON();
+      const previous = loadouts.findIndex(item => item.slot === body.p_slot);
+      expect(body.p_revision).toBe(previous < 0 ? 0 : loadouts[previous].revision);
+      expect([starter[0].id, ...(bought ? [sale.id] : [])]).toContain(body.p_items.head);
+      loadouts.forEach(item => { item.active = false; });
+      const entry = { slot: body.p_slot, name: body.p_name, items: body.p_items, active: true, revision: body.p_revision + 1 };
+      if (previous < 0) loadouts.push(entry);
+      else loadouts[previous] = entry;
+      return respond({ loadouts });
+    }
+    return respond([]);
+  });
+
+  await page.goto('/degen');
+  await page.getByRole('button', { name: 'Claim starter' }).click();
+  await expect(page.getByText('Designer Vinyl starter set added to your Vault.')).toBeVisible();
+  await page.getByRole('textbox', { name: 'Loadout name' }).fill('Original');
+  await page.getByRole('button', { name: 'Save loadout' }).click();
+  await expect(page.getByText('Active DEGEN saved to your account.')).toBeVisible();
+  await page.getByRole('button', { name: /Street Icons Vanta Riot/ }).click();
+  await expect(page.getByText('ITEM PREVIEW')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save loadout' })).toBeDisabled();
+  await page.getByRole('button', { name: /Acquire/ }).click();
+  await page.getByRole('button', { name: 'Confirm purchase' }).click();
+  await expect(page.getByText('Vanta Riot added to your Vault.')).toBeVisible();
+  await page.getByLabel('Saved loadout').selectOption('2');
+  await page.getByRole('button', { name: /Street Icons Vanta Riot/ }).click();
+  await expect(page.getByRole('button', { name: 'End preview' })).toHaveCount(0);
+  await page.getByRole('textbox', { name: 'Loadout name' }).fill('Riot Mix');
+  await page.getByRole('button', { name: 'Save loadout' }).click();
+  await expect(page.getByText('Active DEGEN saved to your account.')).toBeVisible();
+  await page.reload();
+  await expect(page.locator('.degen-stage-id h2')).toHaveText('Vanta Riot');
+  await expect(page.getByLabel('Saved loadout')).toHaveValue('2');
+  await page.getByLabel('Saved loadout').selectOption('1');
+  await expect(page.locator('.degen-stage-id h2')).toHaveText('Static Wraith');
+});

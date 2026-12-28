@@ -15,13 +15,14 @@ import ProfilePresentation, { ProfileLayoutPreview, type ProfileSlots } from './
 import './experience.css';
 
 const exchangeViews = [
-  ['featured', 'Featured'], ['new', 'New releases'], ['network', 'NetwØrk'], ['games', 'Games'], ['all', 'All items'], ['profile-layouts', 'Profile Layouts'],
+  ['featured', 'Featured'], ['new', 'New releases'], ['network', 'NetwØrk'], ['games', 'Games'], ['degen', 'DEGEN'], ['all', 'All items'], ['profile-layouts', 'Profile Layouts'],
 ];
-const vaultViews = [['all', 'Collection'], ['network', 'NetwØrk'], ['games', 'Games'], ['equipped', 'Equipped'], ['recent', 'Recent'], ['profile-layouts', 'Profile Layouts']];
+const vaultViews = [['all', 'Collection'], ['network', 'NetwØrk'], ['games', 'Games'], ['equipped', 'Equipped'], ['recent', 'Recent'], ['degen', 'DEGEN'], ['profile-layouts', 'Profile Layouts']];
 const recentlyReleased = (item: Item) => Date.now() - Date.parse(item.created_at) < 30 * 86_400_000;
 const gameRoute = (base: string, slug: string) => base + '/' + encodeURIComponent(slug);
 const profileCompatible = (item: Item) => isProfileSlot(item.category) && (!item.games.length || item.games.includes('network'));
 const compatibleWith = (item: Item, game: string) => item.games.includes(game);
+const degenItem = (item: Item) => item.collection_id?.startsWith('degen-') ?? false;
 const netItem = (item: Item) => !item.games.length || item.games.includes('network');
 
 export function CosmeticArt({ item, alternate = false }: { item: Item; alternate?: boolean }) {
@@ -79,7 +80,7 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
   const gameName = (slug: string) => games.find(game => game.slug === slug)?.name ?? gameNames[slug] ?? title(slug);
   const activeView = view ?? (storefront ? 'featured' : 'all');
   const group = destination ? inventory.filter(item => compatibleWith(item, destination.slug))
-    : inventory.filter(item => activeView === 'profile-layouts' ? item.category === 'profile-layout' : activeView === 'network' ? netItem(item)
+    : inventory.filter(item => activeView === 'degen' ? degenItem(item) : activeView === 'profile-layouts' ? item.category === 'profile-layout' : activeView === 'network' ? netItem(item)
       : activeView === 'equipped' ? item.equipped.length > 0
         : activeView === 'new' ? recentlyReleased(item) : true);
   const uniqueCollections = [...new Set(group.map(item => item.collection_name).filter((name): name is string => !!name))];
@@ -318,6 +319,7 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
           </section>}
         </>}
       </>}
+    {activeView === 'degen' && <a className="experience-button" href={routes.degen}>Open DEGEN Workshop <ArrowUpRight size={16} /></a>}
     {children}
 
     <dialog className="experience-dialog cosmetic-dialog" ref={dialog} aria-labelledby="cosmetic-title"
@@ -327,11 +329,11 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
         <button className="experience-close" type="button" aria-label="Close item preview" disabled={busy} onClick={() => dialog.current?.close()}><X size={22} /></button>
         <div className="cosmetic-dialog-media" style={styleColor(item.color)}>
           {step === 'profile' ? <ProfilePresentation profile={profile} slots={profilePreview} rep={data?.rep} /> : <CosmeticArt item={item} alternate={step === 'asset'} />}
-          {step !== 'confirm' && !item.placeholder && (profileCompatible(item) || item.asset && item.preview && item.asset !== item.preview) &&
+          {step !== 'confirm' && !item.placeholder && (profileCompatible(item) || !degenItem(item) && item.asset && item.preview && item.asset !== item.preview) &&
             <div className="preview-switch">
               <button type="button" aria-pressed={step === 'item'} onClick={() => setStep('item')}>Item</button>
               {profileCompatible(item) && <button type="button" aria-pressed={step === 'profile'} onClick={() => setStep('profile')}>On profile</button>}
-              {item.asset && item.preview && item.asset !== item.preview &&
+              {!degenItem(item) && item.asset && item.preview && item.asset !== item.preview &&
                 <button type="button" aria-pressed={step === 'asset'} onClick={() => setStep('asset')}>Alternate view</button>}
             </div>}
         </div>
@@ -355,6 +357,9 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
                 {item.collection_name ? 'View collection' : 'Related in ' + names.market.toLowerCase()} <ArrowUpRight size={14} /></a>}
           </>}
           {itemLayout && <p>Artwork role: {itemLayout.artwork}. Equipping this layout keeps your other cosmetic selections.</p>}
+          {step !== 'confirm' && degenItem(item) && <a href={routes.degen + '?' + new URLSearchParams(item.category === 'bundle'
+            ? { set: item.collection_id!.slice(6) }
+            : { item: item.asset?.split('/').at(-1)?.replace(/\.glb$/, '') ?? '' })}>View in 3D <ArrowUpRight size={14} /></a>}
           {error && <p className="experience-error" role="alert">{error}</p>}
           {market ? <div className="cosmetic-dialog-actions">
             {owned.has(item.id) ? <a className="experience-button" href={routes.stash}>Owned · View in Vault</a>
