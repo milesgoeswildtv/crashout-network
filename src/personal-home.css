@@ -123,15 +123,6 @@
 .home-load-error { z-index:2; justify-self:start; background:#171715; padding:4px 12px; }
 .scene-motion { position:absolute; right:12px; top:12px; z-index:2; width:40px; height:40px; display:grid; place-items:center;
   border-radius:50%; border:1px solid #f4efce55; color:#fffdeb; background:#161516bd; }
-.resident-range { position:absolute; pointer-events:none; inset:14% 2% 3% 39%; overflow:visible; }
-.resident { position:absolute; bottom:3%; left:var(--x); width:clamp(160px,70%,420px); height:85%; transform-origin:50% 94%;
-  transform:translateX(-50%) scale(var(--depth)); }
-.member-home-hero[data-moving=true] .resident { transition:left 2.35s linear,transform 2.35s ease-in-out; }
-.resident > canvas, .resident > .degen-fallback, .resident > .figure-fallback-art { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; transform:scaleX(var(--facing)); }
-.resident > canvas { transform:none; }
-.resident canvas:not([data-state=ready]) { visibility:hidden; }
-.resident[data-pose=walk] .figure-fallback-art { animation:resident-stride .48s ease-in-out infinite alternate; }
-@keyframes resident-stride { from {translate:0 0;rotate:-2deg;} to {translate:0 -3%;rotate:2deg;} }
 .launch-poster { background:#c6ff34; color:#13170d; padding:clamp(22px,4vw,54px); }
 .launch-poster::before { content:''; position:absolute; z-index:-1; inset:-35% -4% -20% 48%;
   transform:rotate(12deg); opacity:.58; background:url('./asset08/art/primary-o.webp') 73.735% 12.31% / 414.4% 169.44% no-repeat; mix-blend-mode:multiply; }
@@ -159,11 +150,9 @@
     linear-gradient(0deg,#151415 5%,#141214e8 27%,transparent 65%),
     url('/art/network/headquarters.webp') 58% top / auto 85% no-repeat; }
   .home-sign { left:51%; top:5%; width:clamp(67px,17vw,95px); }
-  .resident-range { inset:0 3% auto; height:clamp(205px,58vw,325px); }
-  .resident { height:88%; width:54%; bottom:-3%; }
 }
 @media(prefers-reduced-motion:reduce) {
-  .member-home-hero .resident, .member-home-hero .home-sign, .resident .figure-fallback-art { animation:none!important; transition:none!important; }
+  .member-home-hero .home-sign { animation:none!important; transition:none!important; }
 }
 
 .home-room::after { content:''; position:absolute; inset:0; pointer-events:none; opacity:.3;

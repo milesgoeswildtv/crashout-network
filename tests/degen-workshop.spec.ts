@@ -129,6 +129,7 @@ test('takes a new member from empty Home through Equip and restores the active m
   await page.getByRole('button', { name: 'Equip', exact: true }).click();
   await expect(page.locator('.degen-feedback').getByRole('link', { name: 'Return Home' })).toBeVisible();
   expect(claimed).toBe(true);
+  await expect(page.locator('.resident img')).toHaveAttribute('src', '/assets/degen/v2/designer-vinyl-base.webp');
   await expect(page).toHaveURL(/\/degen$/);
   await page.locator('.degen-stage').scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath('workshop-equipped.png') });
@@ -139,6 +140,7 @@ test('takes a new member from empty Home through Equip and restores the active m
   await page.getByRole('link', { name: 'Customize DeØen' }).click();
   await page.getByRole('button', { name: /Street Icons Vanta Riot/ }).click();
   await expect(page.getByText('ITEM PREVIEW')).toBeVisible();
+  await expect(page.locator('.resident img')).toHaveAttribute('src', '/assets/degen/v2/designer-vinyl-base.webp');
   await expect(page.getByRole('button', { name: 'Equip', exact: true })).toBeDisabled();
   await page.getByRole('button', { name: /Acquire/ }).click();
   await page.getByRole('button', { name: 'Confirm purchase' }).click();
@@ -149,6 +151,7 @@ test('takes a new member from empty Home through Equip and restores the active m
   await page.getByRole('textbox', { name: 'Loadout name' }).fill('Riot Mix');
   await page.getByRole('button', { name: 'Equip', exact: true }).click();
   await expect(page.locator('.degen-feedback').getByRole('link', { name: 'Return Home' })).toBeVisible();
+  await expect(page.locator('.resident [data-item="02-head-vanta-riot"]')).toBeVisible();
   await page.getByRole('link', { name: 'Return Home' }).click();
   await expect(page).toHaveURL(/\/home$/);
   await page.reload();
@@ -160,6 +163,12 @@ test('takes a new member from empty Home through Equip and restores the active m
   await expect(page.locator('.resident')).toHaveAttribute('data-pose', 'walk', { timeout: 15000 });
   await page.getByRole('button', { name: 'Pause scene motion' }).click();
   await expect(page.locator('.resident')).toHaveAttribute('data-pose', 'still');
+  const activeCanvas = await page.locator('.resident canvas[data-state=ready]').elementHandle();
+  await page.getByRole('link', { name: 'Find players' }).click();
+  await expect(page).toHaveURL(/\/people$/);
+  expect(await page.locator('.resident canvas[data-state=ready]').evaluate((node, before) => node === before, activeCanvas)).toBe(true);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/home$/);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.reload();
   await expect(page.locator('.resident .figure-paperdoll [data-item="02-head-vanta-riot"]')).toBeVisible();
