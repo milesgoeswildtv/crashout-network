@@ -1,22 +1,18 @@
 import {
-  ACESFilmicToneMapping, CanvasTexture, Color, CylinderGeometry, DirectionalLight, Group, HemisphereLight,
-  Mesh, MeshBasicMaterial, MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator,
-  RingGeometry, Scene, Vector3, WebGLRenderer,
+  ACESFilmicToneMapping, DirectionalLight, Group, HemisphereLight,
+  PerspectiveCamera, PMREMGenerator, Scene, Vector3, WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { Pose } from './domain';
+import { residentProps } from './residentProps';
 import { createRig, rigPlayer } from './rig';
 
-export function createStage(canvas: HTMLCanvasElement, live = true, platform = true) {
+export function createStage(canvas: HTMLCanvasElement, live = true, ambient = false) {
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: !live });
   renderer.setClearColor(0, 0);
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.06;
-  renderer.shadowMap.enabled = platform;
-  renderer.shadowMap.type = PCFShadowMap;
-  renderer.shadowMap.autoUpdate = false;
-
   const scene = new Scene();
   const camera = new PerspectiveCamera(31, 1, .05, 30);
   const pivot = new Group();
@@ -40,57 +36,12 @@ export function createStage(canvas: HTMLCanvasElement, live = true, platform = t
     scene.add(source, source.target);
     return source;
   };
-  const key = light('#ffe7ce', 2.52, [2.9, 5.2, 3.8]);
-  key.castShadow = platform;
-  const shadowSize = live && matchMedia('(pointer: coarse)').matches ? 512 : 1024;
-  key.shadow.mapSize.set(shadowSize, shadowSize);
-  key.shadow.camera.left = -1.5;
-  key.shadow.camera.right = 1.5;
-  key.shadow.camera.top = 1.5;
-  key.shadow.camera.bottom = -1.5;
-  key.shadow.camera.near = .5;
-  key.shadow.camera.far = 12;
-  key.shadow.bias = -.00014;
-  key.shadow.normalBias = .003;
-  key.shadow.radius = 2;
+  light('#ffe7ce', 2.52, [2.9, 5.2, 3.8]);
   light('#d4c2ff', .94, [-4, 2.3, 2.8]);
   light('#dbf4ad', 2.75, [-1.75, 3, -3.7]);
 
-  const floor = new Group();
-  if (platform) {
-    const image = document.createElement('canvas');
-    image.width = image.height = 128;
-    const ctx = image.getContext('2d')!;
-    const gradient = ctx.createRadialGradient(64, 64, 9, 64, 64, 62);
-    gradient.addColorStop(0, 'rgba(0,0,0,.88)');
-    gradient.addColorStop(.47, 'rgba(0,0,0,.58)');
-    gradient.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, 128, 128);
-    const shadow = new Mesh(new PlaneGeometry(3, 2.2), new MeshBasicMaterial({
-      map: new CanvasTexture(image), transparent: true, depthWrite: false,
-    }));
-    shadow.rotation.x = -Math.PI / 2;
-    shadow.position.y = -.073;
-    const base = new Mesh(new CylinderGeometry(.797, .779, .05, 80), new MeshStandardMaterial({
-      color: '#1d1d22', roughness: .55, metalness: .44,
-    }));
-    base.position.y = -.043;
-    const top = new Mesh(new CylinderGeometry(.773, .797, .018, 80), new MeshStandardMaterial({
-      color: '#111115', roughness: .78, metalness: .08,
-    }));
-    top.position.y = -.009;
-    top.receiveShadow = true;
-    const edge = new Mesh(new RingGeometry(.744, .749, 80), new MeshBasicMaterial({
-      color: new Color('#c3b99a'), opacity: .27, transparent: true, depthWrite: false,
-    }));
-    edge.position.y = .001;
-    edge.rotation.x = -Math.PI / 2;
-    floor.add(shadow, base, top, edge);
-    scene.add(floor);
-  }
-
   const controls = new OrbitControls(camera, canvas);
+  controls.enabled = !ambient;
   controls.enablePan = false;
   controls.enableDamping = live;
   controls.rotateSpeed = .65;
@@ -99,6 +50,7 @@ export function createStage(canvas: HTMLCanvasElement, live = true, platform = t
   controls.minPolarAngle = .38;
   controls.maxPolarAngle = 1.62;
   const player = rigPlayer(rig.root);
+  const props = ambient ? residentProps(rig, pivot) : undefined;
   let pose: Pose = 'still';
   let dirty = true;
   const invalidate = () => { dirty = true; };
@@ -119,10 +71,15 @@ export function createStage(canvas: HTMLCanvasElement, live = true, platform = t
     camera.updateProjectionMatrix();
     invalidate();
   }
-  function setPose(next: Pose) {
+  function setPose(next: Pose, facing = 1) {
     pose = next;
     player.set(next);
-    renderer.shadowMap.needsUpdate = true;
+    if (ambient) {
+      pivot.rotation.y = next === 'walk' ? facing * .98 : facing * .16;
+      pivot.position.y = next === 'sleep' ? -.62 : next === 'dice' || next === 'sit' ? -.31 : 0;
+      pivot.position.x = next === 'sleep' ? .23 : 0;
+    }
+    props?.set(next);
     invalidate();
   }
   function draw(elapsed = 0) {
@@ -130,7 +87,7 @@ export function createStage(canvas: HTMLCanvasElement, live = true, platform = t
     const moving = pose !== 'still';
     if (live && !dirty && !moving) return;
     player.tick(elapsed);
-    if (moving) renderer.shadowMap.needsUpdate = true;
+    props?.tick(elapsed);
     renderer.render(scene, camera);
     dirty = false;
   }
@@ -145,19 +102,12 @@ export function createStage(canvas: HTMLCanvasElement, live = true, platform = t
     camera.position.copy(controls.target).add(offset.setLength(distance));
     controls.update();
   };
-  return { rig, player, setPose, draw, frame, resize, orbit, zoom, camera, floor, modelsChanged() {
-    renderer.shadowMap.needsUpdate = true;
+  return { rig, player, setPose, draw, frame, resize, orbit, zoom, camera, modelsChanged() {
     invalidate();
   }, dispose() {
     player.dispose();
     controls.dispose();
-    floor.traverse(node => {
-      if (!(node instanceof Mesh)) return;
-      node.geometry.dispose();
-      node.material.map?.dispose();
-      node.material.dispose();
-    });
-    key.shadow.dispose();
+    props?.dispose();
     reflection.dispose();
     renderer.dispose();
   } };

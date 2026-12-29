@@ -38,7 +38,7 @@ test('swaps individual GLBs, resolves accessory fit, and previews coordinated se
   await page.getByRole('button', { name: 'Body parts', exact: true }).click();
   await page.getByRole('button', { name: /Little Menaces Muckjaw/ }).click();
   await expect(page.locator('.degen-feedback')).toContainText('Removed Night Visor');
-  await page.locator('.degen-set').filter({ hasText: 'Little Menaces' }).getByRole('button', { name: /Equip set|Preview set/ }).click();
+  await page.locator('.degen-set').filter({ hasText: 'Little Menaces' }).getByRole('button', { name: /Try on set|Preview set/ }).click();
   await expect(page.getByRole('button', { name: /torso Hazard Shell/ })).toBeVisible();
   await page.getByLabel('Preview animation').selectOption('wave');
   await page.getByRole('button', { name: 'Rotate right' }).click();
@@ -67,7 +67,8 @@ test('mobile deep links show an isolated try-on and fall back to a portrait with
   await expect(page.locator('.degen-stage-id h2')).toHaveText('Static Wraith');
 });
 
-test('uses the account inventory to save, switch and restore loadouts', async ({ page }) => {
+test('takes a new member from empty Home through Equip and restores the active mixed loadout', async ({ page }, info) => {
+  test.setTimeout(90_000);
   const api = process.env.VITE_SUPABASE_URL;
   test.skip(!api || new URL(api).hostname !== '127.0.0.1', 'Requires the local API fixture URL');
   const member = '97210000-0000-4000-8000-000000000021';
@@ -94,6 +95,7 @@ test('uses the account inventory to save, switch and restore loadouts', async ({
     const req = route.request();
     const endpoint = new URL(req.url()).pathname.split('/').at(-1);
     const respond = (json: unknown) => route.fulfill({ json, headers: { 'Access-Control-Allow-Origin': '*' } });
+    if (endpoint === 'profiles') return respond({ id: member, username: 'workshop_member', player_id: 'DQ0001' });
     if (endpoint === 'network_member_economy_v1') return respond({
       enabled: true, balance: bought ? 700 : 2000, catalog: [toProduct(sale)],
       stash: [...(claimed ? starter : []), ...(bought ? [sale] : [])].map(toProduct),
@@ -119,15 +121,25 @@ test('uses the account inventory to save, switch and restore loadouts', async ({
     return respond([]);
   });
 
-  await page.goto('/degen');
-  await page.getByRole('button', { name: 'Claim starter' }).click();
-  await expect(page.getByText('Designer Vinyl starter set added to your Vault.')).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/home');
+  await expect(page.getByLabel('Your Workshop figure')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Add your DeØen' }).click();
   await page.getByRole('textbox', { name: 'Loadout name' }).fill('Original');
-  await page.getByRole('button', { name: 'Save loadout' }).click();
-  await expect(page.getByText('Active DeØen saved to your account.')).toBeVisible();
+  await page.getByRole('button', { name: 'Equip', exact: true }).click();
+  await expect(page.locator('.degen-feedback').getByRole('link', { name: 'Return Home' })).toBeVisible();
+  expect(claimed).toBe(true);
+  await expect(page).toHaveURL(/\/degen$/);
+  await page.locator('.degen-stage').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: info.outputPath('workshop-equipped.png') });
+  await page.getByRole('link', { name: 'Return Home' }).click();
+  await expect(page.getByLabel('Your Workshop figure')).toBeVisible();
+  await expect(page.locator('.resident canvas[data-state=ready]')).toBeVisible({ timeout: 15000 });
+  await page.screenshot({ path: info.outputPath('equipped-mobile.png') });
+  await page.getByRole('link', { name: 'Customize DeØen' }).click();
   await page.getByRole('button', { name: /Street Icons Vanta Riot/ }).click();
   await expect(page.getByText('ITEM PREVIEW')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Save loadout' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Equip', exact: true })).toBeDisabled();
   await page.getByRole('button', { name: /Acquire/ }).click();
   await page.getByRole('button', { name: 'Confirm purchase' }).click();
   await expect(page.getByText('Vanta Riot added to your Vault.')).toBeVisible();
@@ -135,11 +147,26 @@ test('uses the account inventory to save, switch and restore loadouts', async ({
   await page.getByRole('button', { name: /Street Icons Vanta Riot/ }).click();
   await expect(page.getByRole('button', { name: 'End preview' })).toHaveCount(0);
   await page.getByRole('textbox', { name: 'Loadout name' }).fill('Riot Mix');
-  await page.getByRole('button', { name: 'Save loadout' }).click();
-  await expect(page.getByText('Active DeØen saved to your account.')).toBeVisible();
-  await page.goto('/home');
+  await page.getByRole('button', { name: 'Equip', exact: true }).click();
+  await expect(page.locator('.degen-feedback').getByRole('link', { name: 'Return Home' })).toBeVisible();
+  await page.getByRole('link', { name: 'Return Home' }).click();
+  await page.reload();
   await expect(page.getByLabel('Your Workshop figure')).toBeVisible();
   await expect(page.locator('.app-header img[src$="02-head-vanta-riot.webp"]')).toHaveCount(1);
+  await expect(page.locator('.resident')).toHaveAttribute('data-pose', 'still');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(page.locator('.resident')).toHaveAttribute('data-pose', 'walk', { timeout: 7000 });
+  await page.getByRole('button', { name: 'Pause scene motion' }).click();
+  await expect(page.locator('.resident')).toHaveAttribute('data-pose', 'still');
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type: string, ...args: unknown[]) {
+      return type.startsWith('webgl') ? null : Reflect.apply(get, this, [type, ...args]);
+    } as typeof get;
+  });
+  await page.reload();
+  await expect(page.locator('.resident .figure-paperdoll [data-item="02-head-vanta-riot"]')).toBeVisible();
+  await expect(page.locator('.resident .figure-paperdoll i')).toHaveCount(5);
   await page.getByRole('link', { name: 'Customize DeØen' }).click();
   await expect(page.locator('.degen-stage-id h2')).toHaveText('Vanta Riot', { timeout: 15000 });
   await expect(page.getByLabel('Saved loadout')).toHaveValue('2');

@@ -118,7 +118,32 @@ export async function assemble(rig: Rig, parts: Loadout, mounted: Map<string, { 
 const track = (bone: string, axis: string, times: number[], values: number[]) =>
   new NumberKeyframeTrack(bone + '.rotation[' + axis + ']', times, values);
 
+const seatedLegs = ['L', 'R'].flatMap(side => [
+  track('thigh_' + side, 'x', [0], [-1.36]), track('shin_' + side, 'x', [0], [1.44]),
+]);
+const puff = new AnimationClip('Smoke break', 5, [
+  track('upper_arm_R', 'x', [0, 1.2, 2.7, 4, 5], [-.13, -.85, -.85, -.13, -.13]),
+  track('forearm_R', 'x', [0, 1.2, 2.7, 4, 5], [-.65, -1.63, -1.63, -.65, -.65]),
+  track('forearm_R', 'z', [0, 1.2, 2.7, 4, 5], [.18, .92, .92, .18, .18]),
+  track('head', 'x', [0, 1.4, 2.8, 4, 5], [0, .12, .12, -.12, 0]),
+]);
 const poses: Record<Pose, AnimationClip> = {
+  smoke: puff, blunt: puff,
+  sit: new AnimationClip('On the ledge', 4, [...seatedLegs,
+    track('torso', 'x', [0, 2, 4], [.14, .18, .14]),
+    track('forearm_L', 'x', [0], [-.8]), track('forearm_R', 'x', [0], [-.88]),
+    track('head', 'y', [0, 2, 4], [-.22, .16, -.22]),
+  ]),
+  sleep: new AnimationClip('Dozing', 4.4, [...seatedLegs,
+    track('hips', 'z', [0], [1.03]), track('head', 'z', [0, 2.2, 4.4], [.2, .26, .2]),
+    track('forearm_L', 'x', [0], [-1.6]), track('torso', 'x', [0, 2.2, 4.4], [.27, .32, .27]),
+  ]),
+  dice: new AnimationClip('Shoot dice', 3.2, [...seatedLegs,
+    track('torso', 'x', [0, .9, 1.45, 3.2], [.17, .1, .37, .17]),
+    track('upper_arm_R', 'x', [0, .8, 1.35, 2.3, 3.2], [-.28, -.18, -1.02, -.62, -.28]),
+    track('forearm_R', 'x', [0, .35, .65, .9, 1.35, 3.2], [-1, -1.6, -1, -1.65, -.17, -1]),
+    track('head', 'x', [0, 1, 1.8, 3.2], [.08, .1, .31, .08]),
+  ]),
   still: new AnimationClip('Still', 1, []),
   idle: new AnimationClip('Idle', 4, [
     track('torso', 'z', [0, 1, 3, 4], [0, .014, -.014, 0]),

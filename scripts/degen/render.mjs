@@ -12,6 +12,12 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 1020 } });
 try {
   await page.goto(uri + '/scripts/degen/render.html');
   await page.waitForFunction(() => window.degenRender);
+  const sheet = await page.evaluate(() => window.degenFallbackSheet());
+  await writeFile('public/assets/degen/v2/resident-parts.webp', Buffer.from(sheet.split(',')[1], 'base64'));
+  if (!process.argv.includes('--fallback-only')) await renderCatalog();
+} finally { await browser.close(); }
+
+async function renderCatalog() {
   console.log(await page.evaluate(() => window.degenMatrix()));
   await writeFile('public/assets/degen/v2/authoring-template.glb', Buffer.from(await page.evaluate(() => window.degenTemplate())));
   const render = async parameters => Buffer.from((await page.evaluate(args => window.degenRender(args), parameters)).split(',')[1], 'base64');
@@ -49,4 +55,4 @@ try {
       await writeFile(evidence + '/' + name + '-back.png', await render({ parts, pose, time, size: 450, angle: 2.62 }));
     }
   }
-} finally { await browser.close(); }
+}

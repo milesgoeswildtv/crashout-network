@@ -1,10 +1,9 @@
-import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { economyRequest } from '../NetworkEconomy';
-import { loadoutPresentation, starter, type Loadout } from './domain';
+import { starter, type Loadout } from './domain';
 import DegenPortrait from './Portrait';
 import './workshop.css';
 
-const Viewport = lazy(() => import('./Viewport'));
 export type SavedLoadout = { slot: number; name: string; items: Loadout; active: boolean; revision: number };
 export type WorkshopAccount = { loadouts: SavedLoadout[] };
 type FigureState = {
@@ -44,22 +43,4 @@ export const useActiveFigure = () => useContext(ActiveFigure);
 export function FigureBadge() {
   const { parts } = useActiveFigure();
   return parts ? <DegenPortrait head={parts.head} decorative /> : null;
-}
-
-export function HomeFigure() {
-  const { parts, error, refresh } = useActiveFigure();
-  const [interactive, setInteractive] = useState(false);
-  const { poster, matchedSet } = parts ? loadoutPresentation(parts) : {};
-  const fallback = poster ? <img src={poster} alt={matchedSet?.character + ' Workshop figure'} /> :
-    parts ? <DegenPortrait head={parts.head} decorative /> : null;
-  return <div className="member-figure degen-stage" role="group" aria-label="Your Workshop figure">
-    {error && <p role="status">Your saved DeØen could not be loaded. <button onClick={refresh}>Retry</button></p>}
-    {!parts && !error && <p role="status">Loading your DeØen…</p>}
-    {parts && (poster && !interactive ? <>
-      {fallback}
-      <button className="member-figure-control" onClick={() => setInteractive(true)}>View in 3D</button>
-    </> : <Suspense fallback={fallback}>
-      <Viewport parts={parts} pose="still" poster={poster} />
-    </Suspense>)}
-  </div>;
 }

@@ -6,12 +6,34 @@ import { createStage } from '../../src/degen/stage';
 import standard from '../../src/degen/standard.json';
 
 const canvas = document.querySelector('canvas')!;
-const stage = createStage(canvas, false, false);
+const stage = createStage(canvas, false);
 
 const dimensions = (node: ReturnType<typeof createRig>['root']) => new Box3().setFromObject(node);
 const position = (rig: ReturnType<typeof createRig>, bone: string) => rig.bones.get(bone)!.getWorldPosition(new Vector3());
 
 Object.assign(window, {
+  async degenFallbackSheet() {
+    // All tiles share one camera. A mixed loadout can overlay its actual parts without WebGL.
+    const w = 180, h = 256, columns = 6;
+    const sheet = document.createElement('canvas');
+    sheet.width = w * columns;
+    sheet.height = h * Math.ceil(items.length / columns);
+    const painter = sheet.getContext('2d')!;
+    stage.resize(w, h);
+    stage.frame(new Vector3(.16, 1.13, 4.74), new Vector3(0, 1.13, 0));
+    stage.player.set('still');
+    for (const [index, item] of items.entries()) {
+      const full = { ...starter, ...collectionLoadout(item.collection, allItems) };
+      // Heads and torsos are baked at the standard hip height. The compositor
+      // offsets them by the equipped legs' actual bone lengths.
+      stage.rig.fit({ ...starter, ...(item.slot === 'legs' ? { legs: full.legs } : {}) });
+      const nodes = mountModel(stage.rig, await loadModel(item.model), item, full);
+      stage.draw();
+      painter.drawImage(canvas, index % columns * w, Math.floor(index / columns) * h);
+      nodes.forEach(node => node.removeFromParent());
+    }
+    return sheet.toDataURL('image/webp', .94);
+  },
   async degenRender({ id, collection, parts, pose = 'still', time = 0, size = 512, angle = 0.32 }: {
     id?: string; collection?: string; parts?: Loadout; pose?: Pose; time?: number; size?: number; angle?: number;
   }) {
