@@ -1,11 +1,13 @@
 import { avatarName } from './degen/brand';
+import { DestinationCatalogProvider } from './useListedGames';
+import { FigureProvider } from './degen/ActiveFigure';
 import ProfileStudio from './profile/ProfileStudio';
 import CreatorStudio from './profile/CreatorStudio';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Radio, X } from 'lucide-react';
 import ApplicationShell from './ApplicationShell';
-import { navigate, routes, socialLinks, useAppRoute, validatedReturnPath, type Route } from './navigation';
-import { supabase, telegramAuthEnabled } from './lib';
+import { navigate, routes, useAppRoute, validatedReturnPath, type Route } from './navigation';
+import { supabase, telegramAuthEnabled, isAuthCallback } from './lib';
 import SocialPanel from './SocialPanel';
 import FeedPanel from './FeedPanel';
 import AccountPanel from './AccountPanel';
@@ -18,67 +20,36 @@ import RepExperience, { RepFeedback } from './RepExperience';
 import LegacyExperience from './LegacyExperience';
 import NetworkHub, { type Profile } from './NetworkHub';
 import HangoutProvider from './HangoutProvider';
-import HangoutSide from './HangoutSide';
+import CrashoutFM from './CrashoutFM';
 import NetworkEvents from './NetworkEvents';
-import NetworkChallenges, { ChallengeCard, useChallenges } from './NetworkChallenges';
+import NetworkChallenges, { useChallenges } from './NetworkChallenges';
 import type { Session } from '@supabase/supabase-js';
 import type { AppAppearance } from './AppPreview';
 import { MotionControls, useMotion } from './motion/Motion';
 import { BrandLanguagePreference, brand, useBrandCopy } from './brandLanguage';
 import { FirstArrival, SignInStage, WebsiteArrival } from './BrandSurfaces';
-import PersonalHome from './PersonalHome';
+import PersonalHome, { StudioNews } from './PersonalHome';
 import { LifeAtmosphere } from './motion/Life';
-import { useNetworkEconomy, type EconomyState } from './NetworkEconomy';
+import { useNetworkEconomy } from './NetworkEconomy';
 
 const DegenWorkshop = lazy(() => import('./degen/Workshop'));
 
 const signupIntent = 'crashout.brand.signup.v1';
-const arrivalSeen = 'crashout_arrival_v2';
 const authReturn = 'crashout.brand.auth-return.v2';
-
-function arrivalAlreadySeen() {
-  const query = new URLSearchParams(location.search);
-  if (query.has('code') || query.has('error') || query.get('oauth') === 'signin') return true;
-  if (/(?:^#|&)(?:access_token|type|error_description)=/.test(location.hash)) return true;
-  try {
-    return document.cookie.split(';').some(value => value.trim() === arrivalSeen + '=1')
-      || sessionStorage.getItem(arrivalSeen) === '1';
-  } catch { return false; }
-}
-function rememberArrival() {
-  try {
-    document.cookie = arrivalSeen + '=1; Path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
-  } catch { /* The session storage fallback is tab-local. */ }
-  try { sessionStorage.setItem(arrivalSeen, '1'); } catch { /* The current page still continues. */ }
-}
 
 const signupWindow = 15 * 60_000;
 
 type AuthMode = 'signin' | 'signup';
 type AppRole = 'player' | 'moderator' | 'admin' | 'superadmin';
 
-function usePanelPreference(name: string) {
-  const key = 'crashout.panel.' + name;
-  const [collapsed, setCollapsed] = useState(() => {
-    try { return localStorage.getItem(key) === 'collapsed'; } catch { return false; }
-  });
-  function toggle() {
-    setCollapsed(!collapsed);
-    try { localStorage.setItem(key, collapsed ? 'open' : 'collapsed'); } catch { /* private browsing */ }
-  }
-  return [collapsed, toggle] as const;
-}
-
 export default function App({ appearance }: { appearance: AppAppearance }) {
   const motion = useMotion()?.engine;
   const route = useAppRoute();
   const [notice, setNotice] = useState('');
   const [session, setSession] = useState<Session | null | undefined>(() => supabase ? undefined : null);
-  const [arrived, setArrived] = useState(arrivalAlreadySeen);
-  const completeArrival = useCallback(() => {
-    rememberArrival();
-    setArrived(true);
-  }, []);
+  // Capture callback markers before the auth client consumes the URL.
+  const [providerReturn, setProviderReturn] = useState(isAuthCallback);
+  const completeArrival = () => navigate(routes.login);
   const [identity, setIdentity] = useState<{ userId: string; profile: Profile | null; role: AppRole }>();
   const [unreadCount, setUnreadCount] = useState<number | null>(null);
   const unreadSnapshot = useRef<{ userId: string; since: string | null; ids: Set<string> }>();
@@ -92,7 +63,6 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
   const [authError, setAuthError] = useState('');
   const dialogRef = useRef<HTMLDialogElement>(null);
   const userId = session?.user.id;
-  const economy = useNetworkEconomy(userId);
   const ownIdentity = identity?.userId === userId ? identity : undefined;
   const profile = ownIdentity?.profile ?? null;
   const role = ownIdentity?.role ?? 'player';
@@ -131,16 +101,21 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
 
   useEffect(() => {
     const arrival = route.page === 'entry';
-    if (session === undefined || (arrival && !arrived)) return;
+    if (session === undefined || (arrival && !providerReturn)) return;
     const consent = (arrival || route.page === 'login') && getOAuthReturnPath();
     if (consent && session) {
       window.location.replace(consent);
       return;
     }
-    if (!arrival && route.page !== 'login' && (route.page !== 'home' || session)) return;
-    if (arrival) rememberArrival();
     if (!session) {
-      if (route.page !== 'login') navigate(routes.login + (arrival ? route.search ?? '' : ''), true);
+      if (route.page !== 'login') {
+        const next = arrival ? '' : validatedReturnPath(route.path + (route.search ?? ''));
+        navigate(routes.login + (next ? '?next=' + encodeURIComponent(next) : route.search ?? ''), true);
+      }
+      return;
+    }
+    if (!arrival && route.page !== 'login') {
+      if (providerReturn) setProviderReturn(false);
       return;
     }
     let next: string | undefined;
@@ -148,8 +123,9 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
       next = validatedReturnPath(sessionStorage.getItem(authReturn));
       sessionStorage.removeItem(authReturn);
     } catch { /* HOME is the default after sign-in. */ }
-    navigate(next ?? routes.home, true);
-  }, [arrived, route.page, route.search, session]);
+    setProviderReturn(false);
+    navigate(validatedReturnPath(new URLSearchParams(route.search).get('next')) ?? next ?? routes.home, true);
+  }, [providerReturn, route.path, route.page, route.search, session]);
 
   useEffect(() => {
     const client = supabase;
@@ -243,13 +219,11 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
     setAuthError('');
     try {
       const returnPath = getOAuthReturnPath();
-      rememberArrival();
       try {
         if (!returnPath) {
           sessionStorage.setItem(signupIntent, String(Date.now()));
-          // Keep explicit content deep links after provider authentication.
-          const keep = route.detail || ['shop', 'events', 'account', 'missions', 'stash', 'degen'].includes(route.page);
-          if (keep) sessionStorage.setItem(authReturn, route.path + (route.search ?? ''));
+          const next = validatedReturnPath(new URLSearchParams(route.search).get('next'));
+          if (next) sessionStorage.setItem(authReturn, next);
           else sessionStorage.removeItem(authReturn);
         } else {
           sessionStorage.removeItem(signupIntent);
@@ -277,6 +251,7 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
     const { error } = await supabase.auth.signOut();
     if (error) setNotice(error.message);
     else {
+      navigate(routes.entry, true);
       setIdentity(undefined);
       setInitiated(undefined);
       setNotice('Signed out. See you after dark.');
@@ -304,12 +279,12 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
         {authError && <div className="auth-error" role="alert">{authError}</div>}
   </>;
 
-  if (route.page === 'entry' && !arrived) return <WebsiteArrival Mark={appearance.ArrivalBrand}
+  if (route.page === 'entry' && !providerReturn) return <WebsiteArrival Mark={appearance.ArrivalBrand}
     Backdrop={appearance.Backdrop} onContinue={completeArrival} />;
   if (userId && initiated === userId && (fullSignIn || route.page === 'home')) {
     return <FirstArrival onContinue={finishInitiation} />;
   }
-  if (fullSignIn || (route.page === 'home' && !userId)) {
+  if (fullSignIn || !userId) {
     return <SignInStage Brand={appearance.Brand}>
       {session === undefined || session ? <p role="status">Opening your account…</p> : <>
         {authControls}
@@ -317,17 +292,16 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
           <button type="button" className="social-muted" onClick={authMode === 'signup' ? signIn : register}>
             {authMode === 'signup' ? 'Already a member? Sign in' : 'Create an account'}
           </button>
-          <a href={routes.hangout}>Browse The Hangout</a>
         </div>
         {notice && <p role="status">{notice}</p>}
       </>}
     </SignInStage>;
   }
   return (
-    <HangoutProvider userId={userId} onSignIn={signIn}>
+    <DestinationCatalogProvider><FigureProvider key={userId}><HangoutProvider userId={userId} onSignIn={signIn}>
     <div className="asset08-root">
       <AppContent route={route} appearance={appearance} session={session ?? null} profile={profile} role={role}
-        unreadCount={unreadCount} economy={economy} signIn={signIn} register={register}
+        unreadCount={unreadCount} signIn={signIn} register={register}
         onSignOut={() => void signOut()} onProfileUpdated={next =>
           setIdentity(previous => previous && { ...previous, profile: { ...next, created_at: previous.profile?.created_at } })} />
       {notice && (
@@ -355,49 +329,32 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
         {authControls}
       </dialog>
     </div>
-    </HangoutProvider>
+    </HangoutProvider></FigureProvider></DestinationCatalogProvider>
   );
 }
 
 function AppContent({
-  route, appearance, session, profile, role, unreadCount, economy, signIn, register, onSignOut, onProfileUpdated,
+  route, appearance, session, profile, role, unreadCount, signIn, register, onSignOut, onProfileUpdated,
 }: {
   route: Route; appearance: AppAppearance; session: Session | null; profile: Profile | null; role: AppRole;
-  unreadCount: number | null; economy: EconomyState; signIn: () => void; register: () => void;
+  unreadCount: number | null; signIn: () => void; register: () => void;
   onSignOut: () => void; onProfileUpdated: (profile: Profile) => void;
 }) {
   const active = route.page;
   const userId = session?.user.id;
+  const economy = useNetworkEconomy(userId);
   const memberKey = userId ?? 'guest';
   const staff = role !== 'player';
-  const [rightCollapsed, toggleRight] = usePanelPreference('asset08.right');
-  const challenges = useChallenges(userId, unreadCount);
-  const pending = challenges.items?.filter(item => item.incoming && item.status === 'pending') ?? [];
-  const { HangoutFixture, HangoutRail, ArenaIntro } = appearance;
-  const rail = <HangoutRail userId={userId} onSignIn={signIn}>
-    <HangoutSide collapsed={rightCollapsed} onToggle={toggleRight} pending={pending.length} />
-  </HangoutRail>;
+  const { ArenaIntro } = appearance;
+  const challenges = useChallenges(active === 'challenges' ? userId : undefined, unreadCount);
 
   let page;
   switch (active) {
     case 'home':
-      page = session && <PersonalHome key={memberKey} userId={session.user.id} profile={profile} economy={economy}
-        pending={pending} />;
+      page = session && <PersonalHome key={memberKey} profile={profile} />;
       break;
-    case 'hangout':
-      page = <>
-        <header className="app-page-title"><h1>The Hangout</h1><HangoutFixture /></header>
-        <div className="app-home-links">
-          <a href={routes.dashboard}>Community bulletin</a>
-          {socialLinks.filter(link => link.page !== 'challenges' || session).map(link =>
-            <a key={link.page} href={routes[link.page]}><link.icon size={15} aria-hidden="true" /> {link.label}</a>)}
-        </div>
-        {pending[0] && <div className="challenge-alert" aria-live="polite">
-          <ChallengeCard key={pending[0].id} item={pending[0]} reload={challenges.reload} />
-        </div>}
-        <FeedPanel key={memberKey} signedIn={!!session} profile={profile} postId={null} conversation="network"
-          onSignIn={signIn} onRegister={register} />
-      </>;
+    case 'news':
+      page = <StudioNews key={route.path} id={route.detail} />;
       break;
     case 'dashboard':
     case 'destinations':
@@ -409,9 +366,11 @@ function AppContent({
         session={session}
         profile={profile}
         unreadCount={unreadCount}
-        announcementId={active === 'dashboard' ? route.detail ?? null : null}
         onRegister={register}
       />;
+      break;
+    case 'radio':
+      page = <CrashoutFM />;
       break;
     case 'events':
       page = <NetworkEvents key={(route.detail ?? 'calendar') + memberKey} id={route.detail ?? null} />;
@@ -437,6 +396,7 @@ function AppContent({
           onSignIn={signIn} onRegister={register} />
       </>;
       break;
+    case 'hangout':
     case 'feed':
       page = <FeedPanel key={memberKey} signedIn={!!session} profile={profile}
         postId={route.detail ?? null} onSignIn={signIn} />;
@@ -484,7 +444,7 @@ function AppContent({
   }
 
   return <ApplicationShell route={route} appearance={appearance} profile={profile} signedIn={!!session} staff={staff}
-        unreadCount={unreadCount} economy={economy} onSignIn={signIn} onSignOut={onSignOut} rail={rail} showRail={active === 'hangout'}>
+        unreadCount={unreadCount} economy={economy} onSignIn={signIn} onSignOut={onSignOut}>
         {page}
         <RepFeedback key={'feedback:' + memberKey} state={economy} member={userId} />
       </ApplicationShell>;

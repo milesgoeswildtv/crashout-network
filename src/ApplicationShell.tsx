@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { Bell, ChevronDown, CircleUserRound, Gamepad2, LogIn, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, X } from 'lucide-react';
 import type { AppAppearance } from './AppPreview';
 import { type Profile } from './NetworkHub';
-import { EconomyBalance, equippedAvatar, type EconomyState } from './NetworkEconomy';
+import { FigureBadge } from './degen/ActiveFigure';
+import { EconomyBalance, type EconomyState } from './NetworkEconomy';
 import { navigation, routes, type Page, type Route } from './navigation';
 import { useMotion, useVfxTarget } from './motion/Motion';
 import type { MotionTier } from './motion/config';
@@ -43,27 +44,17 @@ type ShellProps = {
   onSignIn: () => void;
   onSignOut: () => void;
   children: ReactNode;
-  rail: ReactNode;
-  showRail: boolean;
 };
 
 const shortened = (value: number) => value > 99 ? '99+' : String(value);
 
-function PlayerAvatar({ avatar, name }: { avatar?: string | null; name?: string }) {
-  return <span className="app-avatar" aria-hidden="true">{avatar
-    ? <img src={avatar} alt="" referrerPolicy="no-referrer" />
-    : name?.trim().slice(0, 1).toUpperCase() || <CircleUserRound size={21} />}
-  </span>;
-}
-
 export default function ApplicationShell({
-  route, appearance, profile, signedIn, staff, unreadCount, economy, onSignIn, onSignOut, children, rail, showRail,
+  route, appearance, profile, signedIn, staff, unreadCount, economy, onSignIn, onSignOut, children,
 }: ShellProps) {
   const { games } = useDestinationCatalog();
   const { names, data } = economy;
   const motion = useMotion();
   const inbox = useVfxTarget<HTMLAnchorElement>('inbox');
-  const avatar = equippedAvatar(economy) ?? profile?.avatar_url;
   const rep = data?.enabled ? data.rep : undefined;
   const unclaimedObjectives = data?.missions?.filter(mission => mission.category !== 'street' && mission.status === 'completed').length
     ?? data?.unclaimed;
@@ -154,7 +145,7 @@ export default function ApplicationShell({
           <Bell size={18} />{!!unreadCount && <span aria-label="Unread notifications">{shortened(unreadCount)}</span>}
         </a>
         {signedIn ? <a className="app-icon" href={routes.account} aria-label="Your account" title="Your account">
-          <PlayerAvatar avatar={avatar} name={profile?.display_name} />
+          <span className="app-avatar"><FigureBadge /></span>
         </a> : <button className="app-icon" type="button" onClick={onSignIn} aria-label="Sign in" title="Sign in"><LogIn size={19} /></button>}
       </div>
     </header>
@@ -187,7 +178,7 @@ export default function ApplicationShell({
         <div className="app-sidebar-scroll">
           {signedIn ? <div className="app-member">
             <a href={routes.account} className="app-member-link" title={iconOnly ? 'Account settings' : undefined} aria-label="Member account">
-              <PlayerAvatar avatar={avatar} name={profile?.display_name} />
+              <span className="app-avatar"><FigureBadge /></span>
               <span className="app-member-copy"><strong>{profile?.display_name || 'Member account'}</strong>
                 {profile?.username && <small>@{profile.username}</small>}</span>
             </a>
@@ -215,7 +206,7 @@ export default function ApplicationShell({
                   {group.links.filter(item => (item.page !== 'admin' || staff) && (data?.enabled || !['missions','stash'].includes(item.page))).map(item => {
                     const label = labels[item.page] ?? item.label;
                     const count = item.page === 'missions' ? unclaimedObjectives : item.page === 'notifications' ? unreadCount : null;
-                    const selected = (route.page === item.page || route.page === 'dashboard' && item.page === 'hangout')
+                    const selected = (route.page === item.page || route.page === 'dashboard' && item.page === 'home')
                       && (item.page !== 'destinations' || !route.detail);
                     return <a key={item.page} className="app-nav-link" href={routes[item.page]} aria-current={selected ? 'page' : undefined}
                       aria-label={label} title={iconOnly ? label : undefined} data-arena-link={item.page === 'destinations' ? true : undefined}>
@@ -240,9 +231,8 @@ export default function ApplicationShell({
         </div>
       </aside>
       <div className="app-content" ref={content}>
-        <div className="app-content-layout" data-social={showRail}>
+        <div className="app-content-layout" data-social="false">
           <main ref={main} className="app-main life-route" id="main-content" tabIndex={-1}>{children}</main>
-          <div className="app-context" hidden={!showRail}>{rail}</div>
         </div>
       </div>
     </div>

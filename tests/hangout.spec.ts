@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { localSql, seedNetworkSession } from './helpers/networkSession';
 
-test('opens both panels, locks in an event, and replies from the condensed feed', async ({ page }) => {
+test('locks in an event on Events and replies to a post in AFTERHØURS', async ({ page }) => {
   const member = await seedNetworkSession(page, 'Hangout QA');
   const id = randomUUID();
   const giveaway = 'Hangout giveaway ' + id.slice(0, 8);
@@ -12,51 +12,26 @@ test('opens both panels, locks in an event, and replies from the condensed feed'
     insert into network_feed.entries(author_id,audience,body) values ('${member}','network','${thread}');`);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/hangout');
-  const rail = page.getByRole('complementary', { name: 'What’s happening at CrashØut' });
-  const home = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'The Hangout' });
-  const eventWindow = rail.locator('.side-event-window');
-  await expect(rail.getByRole('link', { name: new RegExp(giveaway) })).toBeVisible();
-  const before = await eventWindow.boundingBox();
-  await rail.getByRole('button', { name: 'My Lock-In’s', exact: true }).click();
-  await expect(rail.getByText('Events you lock in will show up here.')).toBeVisible();
-  expect(await eventWindow.boundingBox()).toEqual(before);
-  await rail.getByRole('button', { name: 'Minimize My Lock-In’s' }).click();
-  await rail.getByRole('link', { name: new RegExp(giveaway) }).click();
-  await page.getByRole('main').getByRole('button', { name: 'Lock in', exact: true }).click();
-  await expect(page.getByText('Added to My Lock-In’s.')).toBeVisible();
-  await home.click();
-  await rail.getByRole('button', { name: 'My Lock-In’s', exact: true }).click();
-  await rail.locator('.itinerary-layer').getByRole('link', { name: new RegExp(giveaway) }).click();
-  await page.getByRole('main').getByRole('button', { name: 'Remove Lock-In' }).click();
-  await expect(page.getByText('Removed from My Lock-In’s.')).toBeVisible();
-  await home.click();
-  await expect(rail.getByText('Events you lock in will show up here.')).toBeVisible();
-
-  await rail.getByText('Recent posts', { exact: true }).click();
-  const post = rail.locator('.side-feed-post').filter({ hasText: thread });
-  await post.getByRole('button', { name: 'Like post' }).click();
-  await expect(post.getByRole('button', { name: 'Remove reaction' })).toBeVisible();
-  await post.getByRole('button', { name: 'Quick reply' }).click();
-  await post.getByRole('textbox', { name: 'Quick reply text' }).fill('Already locked in.');
-  await post.getByRole('button', { name: 'Reply', exact: true }).click();
-  await post.getByRole('link', { name: 'View comments (1)' }).click();
-  await expect(page.getByRole('main').getByText('Already locked in.', { exact: true })).toBeVisible();
-
-  await home.click();
-  await page.getByRole('button', { name: 'Collapse sidebar' }).click();
-  await rail.getByRole('button', { name: 'Minimize right panel' }).click();
-  await page.reload();
-  await expect(page.getByRole('button', { name: 'Expand sidebar' })).toBeVisible();
-  await expect(rail.getByRole('button', { name: 'Expand right panel' })).toBeVisible();
-  await page.setViewportSize({ width: 390, height: 844 });
-  await rail.getByRole('button', { name: 'Expand right panel' }).click();
-  await expect(rail.getByRole('heading', { name: 'CrashØut FM' })).toBeVisible();
-  await page.getByRole('button', { name: 'Open navigation' }).click();
-  await expect(page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Messages' })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  const main = page.getByRole('main');
+  await expect(main.getByText(thread)).toBeVisible();
+  await expect(main.getByRole('link', {name:'Browse Games'})).toHaveCount(0);
+  await page.goto('/events/' + id);
+  await main.getByRole('button', { name: 'Lock in', exact: true }).click();
+  await page.goto('/events');
+  await main.getByRole('region', {name:'Your saved events'}).getByText(giveaway).click();
+  await main.getByRole('button', { name: 'Remove Lock-In' }).click();
+  await page.goto('/afterhours');
+  const post = main.locator('.feed-post').filter({hasText:thread});
+  await post.getByRole('button',{name:'React',exact:true}).click();
+  await expect(post.getByRole('button',{name:'Remove reaction'})).toBeVisible();
+  await post.getByRole('link',{name:'0 replies'}).click();
+  await main.getByLabel('Write a reply').fill('Already locked in.');
+  await main.getByRole('button',{name:'Reply',exact:true}).click();
+  await expect(main.getByText('Already locked in.')).toBeVisible();
 });
 
 test('CrashØut FM plays audio and changes tracks', async ({ page }) => {
+  await seedNetworkSession(page, 'Radio QA');
   const dataLength = 48_000 * 8;
   const wav = Buffer.alloc(44 + dataLength);
   wav.write('RIFF', 0);
@@ -77,7 +52,7 @@ test('CrashØut FM plays audio and changes tracks', async ({ page }) => {
   ] }));
   await page.route('**/audio/*.wav', route => route.fulfill({ body: wav, contentType: 'audio/wav' }));
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/hangout');
+  await page.goto('/radio');
   const media = page.locator('.fm-panel audio');
   await expect(media).toHaveAttribute('src', '/audio/one.wav');
   await page.locator('.fm-track').click();
@@ -124,6 +99,9 @@ test('publishes and plays a video in Clips and the Royalty showcase', async ({ p
   expect(auth.ok(), 'Clip publication must pass the local Auth user check').toBe(true);
   const clip = page.getByRole('main').locator('.feed-card').filter({ hasText: 'Royalty video fixture' });
   await expect(clip.locator('video')).toHaveAttribute('src', /network-clips/);
+  await clip.getByRole('link', { name: 'Open highlight' }).click();
+  await expect(page.getByRole('heading', { name: 'Conversation' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Join this clip’s table/ })).toHaveCount(0);
   await page.goto('/#dashboard');
   const royalty = page.getByRole('region', { name: 'CrashØut Royalty' });
   await expect(royalty.getByText('Today’s top clip')).toBeVisible();

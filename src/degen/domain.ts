@@ -71,3 +71,15 @@ export function randomize(owned: ReadonlySet<string>, current: Loadout): Loadout
   }
   return next;
 }
+
+export function loadoutPresentation(parts: Loadout) {
+  const matchedSet = collections.find(collection => {
+    const base = collectionLoadout(collection.id, allItems, false);
+    return slots.every(slot => base[slot] && base[slot] === parts[slot]);
+  });
+  const displayedIds = Object.values(parts);
+  const poster = matchedSet && (displayedIds.length === slots.length ? matchedSet.basePoster :
+    displayedIds.length === matchedSet.setItems.length && displayedIds.every(id => matchedSet.setItems.includes(id))
+      ? matchedSet.poster : undefined);
+  return { matchedSet, poster };
+}

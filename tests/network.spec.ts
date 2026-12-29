@@ -17,7 +17,7 @@ test('uses a test-only Network session, records a launch, and enforces administr
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/hangout');
-  await expect(page.getByRole('heading', { name: 'Afterhours' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'AFTERHØURS' })).toBeVisible();
   const menu = page.getByRole('button', { name: 'Open navigation' });
   await menu.click();
   const close = page.getByRole('button', { name: 'Close navigation' });
@@ -25,7 +25,7 @@ test('uses a test-only Network session, records a launch, and enforces administr
   await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();
   await close.press('Escape');
   await expect(menu).toBeFocused();
-  await page.getByRole('link', { name: 'Community bulletin' }).click();
+  await page.goto('/hangout/community');
   await expect(page.getByRole('heading', { name: 'Network QA' })).toBeVisible();
   await expect(page.locator('.hub-player-id')).toHaveText(/PLAYER ID\s+[A-Z0-9]{6}/);
   await expect(page.locator('.compact-cards h3')).toHaveText(['DEGEN KILLERS CLUB','FØLDED','SabØtage']);
@@ -84,8 +84,8 @@ test('signup offers Discord and starts the provider PKCE flow', async ({ page })
     return route.fulfill({ body: 'Provider redirect fixture' });
   });
   await page.goto('/hangout');
-  await page.getByRole('main').getByRole('button', { name: 'Sign up', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Join the network' });
+  await page.getByRole('main').getByRole('button', { name: 'Create an account', exact: true }).click();
+  const dialog = page.getByRole('main');
   await expect(dialog.getByText('Telegram sign-in is pending setup.')).toBeVisible();
   await expect(dialog.locator('input')).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Continue with Discord' }).click();

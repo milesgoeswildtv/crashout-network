@@ -239,11 +239,10 @@ for (const width of [390, 1440]) {
     await expect(page.getByRole('heading', { name: 'In Good Company' })).toBeVisible();
     await page.goto('/home');
     await expect(page.getByRole('heading', { name: 'riley', exact: true })).toBeVisible();
-    const shortcut = page.getByRole('complementary', { name: 'Current objectives' });
-    await expect(shortcut.getByRole('link', { name: 'Objectives' })).toHaveAttribute('href', '/objectives');
-    await expect(page.getByRole('region', { name: 'Shit talk' }).getByText('Anyone around for a late game?')).toBeVisible();
+    await expect(page.getByRole('link', {name:'Customize DeØen'})).toHaveAttribute('href','/degen');
+    await expect(page.getByRole('heading', {name:'Shit talk'})).toHaveCount(0);
     await page.goto('/hangout');
-    await expect(page.getByRole('heading', { name: 'The Hangout', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'AFTERHØURS', exact: true })).toBeVisible();
     await expect(page.getByRole('main').getByText('Anyone around for a late game?')).toBeVisible();
     await capture(page, info, '14-hangout', width, true);
     await expect(page.getByRole('main')).toHaveCount(1);
@@ -254,7 +253,8 @@ for (const width of [390, 1440]) {
 test('keeps destination commerce available when the central catalog is unavailable', async ({ page }) => {
   const api = process.env.VITE_SUPABASE_URL;
   if (!api || new URL(api).hostname !== '127.0.0.1') throw new Error('The economy fixture requires a local API URL.');
-  await page.route(api + '/rest/v1/rpc/network_economy_config_v1', route =>
+  await fixture(page, { emptyCatalog: true });
+  await page.route(api + '/rest/v1/rpc/network_member_economy_v1', route =>
     route.fulfill({ status: 404, json: { code: 'PGRST202', message: 'Function is not in the schema cache' } }));
   await page.goto('/#shop/poker');
   await expect(page).toHaveURL(/\/exchange\/poker$/);

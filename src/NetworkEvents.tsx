@@ -62,7 +62,7 @@ export function EventSections() {
 
 export default function NetworkEvents({ id }: { id: string | null }) {
   const { games } = useDestinationCatalog();
-  const { accepted, now, setRsvp, signedIn, onSignIn } = useHangout();
+  const { accepted, now, setRsvp, signedIn, onSignIn, itinerary } = useHangout();
   const [event, setEvent] = useState<NetworkEvent | null>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -106,7 +106,7 @@ export default function NetworkEvents({ id }: { id: string | null }) {
   const open = event && !event.cancelled_at && Date.parse(event.ends_at) > now;
   return <section className="feed-page hangout-detail">
     <header className="feed-header"><h1>{event ? gameCopy(event.title, games) : 'Events'}<span>.</span></h1></header>
-    {!id ? <EventSections /> : <>
+    {!id ? <><EventSections /><section aria-label="Your saved events"><h2>My Lock-In’s</h2><EventRows events={itinerary} empty="Events you lock in will show up here." /></section></> : <>
       <a className="hub-link" href="/events">Back to calendar</a>
       {event === undefined && !error && <p role="status">Loading event…</p>}
       {event === null && !error && <p>Event unavailable.</p>}

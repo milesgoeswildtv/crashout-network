@@ -11,10 +11,6 @@ export function WebsiteArrival({ Mark, Backdrop, onContinue }: {
   const community = useBrandCopy('community');
   const engine = useMotion()?.engine;
   useEffect(() => engine?.beginWebsiteArrival(), [engine]);
-  useEffect(() => {
-    const next = window.setTimeout(onContinue, 3_000);
-    return () => window.clearTimeout(next);
-  }, [onContinue]);
   return <main className="arrival-scene" aria-label="CRASHØUT NETWØRK entrance">
     <Backdrop />
     <div className="arrival-copy">

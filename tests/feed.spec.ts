@@ -14,7 +14,7 @@ test('players publish, reply, react and report while moderators can remove conte
   const privatePost = `Friends update ${authorId.slice(0, 8)}`;
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/#feed');
-  await expect(page.getByRole('heading', { name: 'Feed.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'AFTERHØURS' })).toBeVisible();
   await page.getByLabel('Write a post').fill(post);
   await page.getByRole('button', { name: 'Publish' }).click();
   const publicCard = page.getByRole('main').locator('article').filter({ hasText: post });
@@ -24,7 +24,7 @@ test('players publish, reply, react and report while moderators can remove conte
   await page.screenshot({ path: testInfo.outputPath('feed-desktop.png'), fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   const publicLink = await publicCard.getByRole('link', { name: '0 replies' }).getAttribute('href');
-  expect(publicLink).toMatch(/^\/feed\/post\//);
+  expect(publicLink).toMatch(/^\/afterhours\/post\//);
 
   await page.getByLabel('Write a post').fill(privatePost);
   await page.getByRole('combobox', { name: 'Audience' }).selectOption('friends');
@@ -33,7 +33,7 @@ test('players publish, reply, react and report while moderators can remove conte
   const privateCard = page.getByRole('main').locator('article').filter({ hasText: privatePost });
   await expect(privateCard).toBeVisible();
   const privateLink = await privateCard.getByRole('link', { name: '0 replies' }).getAttribute('href');
-  expect(privateLink).toMatch(/^\/feed\/post\//);
+  expect(privateLink).toMatch(/^\/afterhours\/post\//);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
   await visitor.goto(privateLink!);

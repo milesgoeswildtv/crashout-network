@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import { localSql, seedNetworkSession } from './helpers/networkSession';
 import type { Cosmetic } from '../src/degen/domain';
 
 test.use({
@@ -11,6 +12,8 @@ test.use({
 });
 
 test('swaps individual GLBs, resolves accessory fit, and previews coordinated sets', async ({ page }) => {
+  const member = await seedNetworkSession(page, 'Workshop collection QA');
+  localSql(`select network_economy.grant_item('${member}', product_id, 'test', null) from network_economy.degen_parts`);
   const downloaded: string[] = [];
   page.on('request', request => {
     if (request.url().endsWith('.glb')) downloaded.push(request.url().split('/').at(-1)!);
@@ -22,7 +25,7 @@ test('swaps individual GLBs, resolves accessory fit, and previews coordinated se
   await expect(page.locator('.degen-card-art img').first()).toHaveAttribute('src', /\/assets\/degen\/v2\//);
   await expect(page.getByRole('button', { name: /Night Visor/ })).toHaveCount(0);
   await page.getByRole('button', { name: /Street Icons Vanta Riot/ }).click();
-  await expect(page.locator('.degen-stage-id h2')).toHaveText('Vanta Riot');
+  await expect(page.locator('.degen-stage-id h2')).toHaveText('Vanta Riot', { timeout: 15000 });
   await expect.poll(() => downloaded.slice(5)).toEqual(['02-head-vanta-riot.glb']);
   await page.getByRole('button', { name: 'Accessories', exact: true }).click();
   await page.getByRole('button', { name: /Dead Frequency/ }).click();
@@ -42,10 +45,11 @@ test('swaps individual GLBs, resolves accessory fit, and previews coordinated se
   await page.getByRole('button', { name: 'Zoom in' }).click();
   await page.getByRole('button', { name: 'Reset camera' }).click();
   await page.getByRole('button', { name: 'Owned', exact: true }).click();
-  await expect(page.getByText('Sign in to browse your owned cosmetics.')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Little Menaces Muckjaw/ })).toBeVisible();
 });
 
 test('mobile deep links show an isolated try-on and fall back to a portrait without WebGL', async ({ page }) => {
+  await seedNetworkSession(page, 'Workshop mobile QA');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
     const getContext = HTMLCanvasElement.prototype.getContext;
@@ -133,8 +137,11 @@ test('uses the account inventory to save, switch and restore loadouts', async ({
   await page.getByRole('textbox', { name: 'Loadout name' }).fill('Riot Mix');
   await page.getByRole('button', { name: 'Save loadout' }).click();
   await expect(page.getByText('Active DeØen saved to your account.')).toBeVisible();
-  await page.reload();
-  await expect(page.locator('.degen-stage-id h2')).toHaveText('Vanta Riot');
+  await page.goto('/home');
+  await expect(page.getByLabel('Your Workshop figure')).toBeVisible();
+  await expect(page.locator('.app-header img[src$="02-head-vanta-riot.webp"]')).toHaveCount(1);
+  await page.getByRole('link', { name: 'Customize DeØen' }).click();
+  await expect(page.locator('.degen-stage-id h2')).toHaveText('Vanta Riot', { timeout: 15000 });
   await expect(page.getByLabel('Saved loadout')).toHaveValue('2');
   await page.getByLabel('Saved loadout').selectOption('1');
   await expect(page.locator('.degen-stage-id h2')).toHaveText('Static Wraith');
