@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { catalogFixture } from './helpers/gameCatalog';
+import type { Cosmetic } from '../src/degen/domain';
 
 test.use({ launchOptions: { executablePath: process.env.ASSET08_CHROMIUM } });
 
@@ -194,6 +195,62 @@ async function openNavigation(page: Page) {
   if (await menu.isVisible() && await menu.getAttribute('aria-expanded') !== 'true') await menu.click();
   return page.getByRole('navigation', { name: 'Main navigation' });
 }
+
+test('keeps one canvas through sidebar visits, scroll, history and sign-out', async ({ page }) => {
+  test.setTimeout(90_000);
+  await mockNetwork(page, true);
+  const catalog: { items: Cosmetic[] } = JSON.parse(await readFile('src/degen/catalog.json', 'utf8'));
+  const starter = Object.fromEntries(catalog.items.filter(item => item.kind === 'primary' && item.unlock === 'starter')
+    .map(item => [item.slot, item.id]));
+  let reads = 0;
+  await page.route('**/rpc/network_degen_loadouts_v1', route => {
+    reads++;
+    return route.fulfill({ json: { loadouts: [{ slot: 1, active: true, name: 'Original', items: starter, revision: 1 }] } });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/home');
+  const canvas = page.locator('.resident canvas');
+  await expect(canvas).toHaveAttribute('data-state', /^(ready|unavailable)$/, { timeout: 20000 });
+  await expect(page.locator('.resident')).toBeVisible();
+  const original = await canvas.elementHandle();
+  const initialReads = reads;
+  const figure = page.locator('.resident');
+  await page.getByRole('button', { name: 'Pause scene motion' }).click();
+  await expect(figure).toHaveAttribute('data-pose', 'still');
+  const pausedSpot = await figure.getAttribute('style');
+  const nav = await openNavigation(page);
+  // Chromium rounds the intersection of a CSS-scaled figure to fractional pixels.
+  await expect(figure).toBeInViewport({ ratio: .99999 });
+  await nav.getByRole('link', { name: 'AFTERHØURS' }).click();
+  await expect(page).toHaveURL(/\/afterhours$/);
+  await expect(figure).toHaveAttribute('data-pose', 'still');
+  expect(await figure.getAttribute('style')).toBe(pausedSpot);
+  const position = await figure.boundingBox();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  expect(await figure.boundingBox()).toEqual(position);
+  expect(await canvas.evaluate((node, initial) => node === initial, original)).toBe(true);
+  expect(await figure.evaluate(node => {
+    const rect = node.getBoundingClientRect();
+    const target = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    return !!target && !target.closest('.resident-range');
+  })).toBe(true);
+  await (await openNavigation(page)).getByRole('link', { name: 'Game Library' }).click();
+  await expect(page).toHaveURL(/\/games$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/afterhours$/);
+  await page.goForward();
+  await expect(page).toHaveURL(/\/games$/);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(figure).toBeInViewport({ ratio: .99999 });
+  expect(await canvas.evaluate((node, initial) => node === initial, original)).toBe(true);
+  expect(reads).toBe(initialReads);
+  await openNavigation(page);
+  await page.getByRole('button', { name: 'Resume DeØen motion' }).click();
+  await expect(figure).toHaveAttribute('data-pose', 'walk', { timeout: 15000 });
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator('.resident-range')).toHaveCount(0);
+});
 
 test('opens the AFTERHØURS feed and Game Library across viewports', async ({ page }, info) => {
   await mockNetwork(page, true);

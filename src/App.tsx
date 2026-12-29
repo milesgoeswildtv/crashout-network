@@ -1,6 +1,7 @@
 import { avatarName } from './degen/brand';
 import { DestinationCatalogProvider } from './useListedGames';
 import { FigureProvider } from './degen/ActiveFigure';
+import { ResidentLayer } from './degen/ResidentLayer';
 import ProfileStudio from './profile/ProfileStudio';
 import CreatorStudio from './profile/CreatorStudio';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
@@ -298,7 +299,7 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
     </SignInStage>;
   }
   return (
-    <DestinationCatalogProvider><FigureProvider key={userId}><HangoutProvider userId={userId} onSignIn={signIn}>
+    <DestinationCatalogProvider><FigureProvider key={userId}><ResidentLayer><HangoutProvider userId={userId} onSignIn={signIn}>
     <div className="asset08-root">
       <AppContent route={route} appearance={appearance} session={session ?? null} profile={profile} role={role}
         unreadCount={unreadCount} signIn={signIn} register={register}
@@ -329,7 +330,7 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
         {authControls}
       </dialog>
     </div>
-    </HangoutProvider></FigureProvider></DestinationCatalogProvider>
+    </HangoutProvider></ResidentLayer></FigureProvider></DestinationCatalogProvider>
   );
 }
 

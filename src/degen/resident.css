@@ -1,0 +1,33 @@
+/* Inset the travel area by half the figure's largest close-up, so its whole
+   canvas fits even on short landscape screens or beside a phone notch. */
+.resident-range {
+  --figure-height: min(clamp(160px, 32vmin, 280px), 42dvh, 48vw);
+  --inset-x: calc(var(--figure-height) * .64);
+  --inset-y: calc(var(--figure-height) * .78);
+  position: fixed;
+  z-index: 100;
+  inset: calc(env(safe-area-inset-top, 0px) + var(--inset-y))
+         calc(env(safe-area-inset-right, 0px) + var(--inset-x))
+         calc(env(safe-area-inset-bottom, 0px) + var(--inset-y))
+         calc(env(safe-area-inset-left, 0px) + var(--inset-x));
+}
+.resident-range, .resident-range * { pointer-events: none; user-select: none; }
+.resident {
+  position: absolute; left: var(--x); top: var(--y);
+  height: var(--figure-height); width: calc(var(--figure-height) * .82);
+  transform: translate(-50%, -50%) scale(var(--depth));
+  transition: none;
+}
+.resident-range[data-moving=true] .resident {
+  transition: left 2.35s linear, top 2.35s linear, transform 2.35s ease-in-out;
+}
+.resident > canvas, .resident > .degen-fallback, .resident > .figure-fallback-art {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+}
+.resident > .degen-fallback, .resident > .figure-fallback-art { transform: scaleX(var(--facing)); }
+.resident canvas:not([data-state=ready]) { visibility: hidden; }
+.resident[data-pose=walk] .figure-fallback-art { animation: resident-stride .48s ease-in-out infinite alternate; }
+@keyframes resident-stride { from { translate: 0 0; rotate: -2deg; } to { translate: 0 -3%; rotate: 2deg; } }
+@media (prefers-reduced-motion: reduce) {
+  .resident-range .resident, .resident .figure-fallback-art { animation: none; transition: none; }
+}

@@ -3,6 +3,7 @@ import { Bell, ChevronDown, CircleUserRound, Gamepad2, LogIn, LogOut, Menu, Pane
 import type { AppAppearance } from './AppPreview';
 import { type Profile } from './NetworkHub';
 import { FigureBadge } from './degen/ActiveFigure';
+import { ResidentPlaybackControl } from './degen/ResidentLayer';
 import { EconomyBalance, type EconomyState } from './NetworkEconomy';
 import { navigation, routes, type Page, type Route } from './navigation';
 import { useMotion, useVfxTarget } from './motion/Motion';
@@ -226,6 +227,7 @@ export default function ApplicationShell({
               </div>;
             })}
           </nav>
+          {signedIn && <ResidentPlaybackControl />}
           {signedIn && <button className="app-nav-link app-sign-out" title={iconOnly ? 'Sign out' : undefined}
             aria-label="Sign out" onClick={() => { if (drawer) dismiss(); onSignOut(); }}><LogOut size={19} /><span className="app-nav-label">Sign out</span></button>}
         </div>
