@@ -2,7 +2,7 @@ import standard from './standard.json';
 import catalog from './catalog.json';
 
 export type Slot = 'head' | 'arms' | 'torso' | 'legs' | 'feet';
-export type Pose = 'idle' | 'walk' | 'wave' | 'still';
+export type Pose = 'idle' | 'walk' | 'wave' | 'still' | 'sit' | 'sleep' | 'dice' | 'smoke' | 'blunt';
 export type Vector = readonly [number, number, number];
 export type Loadout = Record<string, string>;
 export type Socket = { id: string; bone: string; position: Vector; rotation?: Vector; fit: string };

@@ -82,6 +82,7 @@ async function fixture(page: Page, options: { emptyCatalog?: boolean } = {}) {
       equipped = args.p_item === banner;
       return respond(null);
     }
+    if (name === 'network_degen_loadouts_v1') return respond({ loadouts: [] });
     if (name === 'network_member_economy_v1') return respond({
       enabled: true, names: { missions: 'THE RAP SHEET', market: 'THE BLACK MARKET', stash: 'THE STASH', street: 'STREET CRED' },
       balance, unclaimed: Number(!claimed), daily_reset: expires, weekly_reset: weekly, server_now: now, reroll: true,
@@ -239,7 +240,7 @@ for (const width of [390, 1440]) {
     await expect(page.getByRole('heading', { name: 'In Good Company' })).toBeVisible();
     await page.goto('/home');
     await expect(page.getByRole('heading', { name: 'riley', exact: true })).toBeVisible();
-    await expect(page.getByRole('link', {name:'Customize DeØen'})).toHaveAttribute('href','/degen');
+    await expect(page.getByRole('link', {name:'Add your DeØen'})).toHaveAttribute('href','/degen');
     await expect(page.getByRole('heading', {name:'Shit talk'})).toHaveCount(0);
     await page.goto('/hangout');
     await expect(page.getByRole('heading', { name: 'AFTERHØURS', exact: true })).toBeVisible();

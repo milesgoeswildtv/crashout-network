@@ -559,17 +559,27 @@ test('plays the standalone website arrival, completes OAuth signup and opens the
   await page.getByRole('button', { name: 'Continue to Home' }).click();
   await expect(page).toHaveURL(/\/home$/);
   const main = page.getByRole('main');
-  await expect(main.getByRole('link', { name: 'Customize DeØen' })).toHaveAttribute('href','/degen');
-  const figure = main.getByRole('group', { name: 'Your Workshop figure' });
-  const poster = figure.getByRole('img', { name: 'Static Wraith Workshop figure' });
-  await expect(poster).toHaveAttribute('src', '/assets/degen/v2/designer-vinyl-base.webp');
-  await expect.poll(() => poster.evaluate(node => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
-  await expect(main.getByRole('heading', { name: /DEGEN KILLERS CLUB patch notes/i })).toBeVisible();
+  await expect(main.getByRole('link', { name: 'Add your DeØen' })).toHaveAttribute('href','/degen');
+  await expect(main.getByLabel('Your Workshop figure')).toHaveCount(0);
+  await expect(main.getByRole('heading', { name: 'WELCOME FUCKERS.' })).toBeInViewport();
   await expect(main.getByRole('textbox', { name: 'Write a post' })).toHaveCount(0);
   await page.screenshot({ path: info.outputPath('05-personal-home-desktop.png'), fullPage: true });
   await stopRecording?.();
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
   expect(await nav.getByRole('group', { name: 'NETWØRK', exact: true }).getByRole('link').first().textContent()).toBe('Home');
+  await main.getByRole('button', { name: 'Next story' }).click();
+  const openTour = main.getByRole('button', { name: 'Take the tour' });
+  await openTour.click();
+  const tour = page.getByRole('dialog', { name: 'The Workshop' });
+  await expect(tour.getByRole('link', { name: 'Visit the Workshop' })).toHaveAttribute('href', '/degen');
+  await tour.getByRole('button', { name: 'Next' }).click();
+  await expect(page.getByRole('dialog').getByRole('link', { name: 'Visit AFTERHØURS' })).toHaveAttribute('href', '/afterhours');
+  await page.getByRole('dialog').getByRole('button', { name: 'Next' }).click();
+  await expect(page.getByRole('dialog').getByRole('link', { name: 'Browse games' })).toHaveAttribute('href', '/games');
+  await page.keyboard.press('Escape');
+  await expect(openTour).toBeFocused();
+  await main.getByRole('button', { name: 'Next story' }).click();
+  await expect(main.getByRole('heading', { name: /DEGEN KILLERS CLUB patch notes/i })).toBeInViewport();
   await main.getByRole('button', { name: 'Next story' }).click();
   await expect(main.getByRole('heading', { name: 'Inside the new collection' })).toBeInViewport();
   await main.getByRole('link', { name: 'Read article' }).click();
@@ -600,8 +610,7 @@ test('plays the standalone website arrival, completes OAuth signup and opens the
   } finally {
     await newTab.close();
   }
-  await figure.getByRole('button', { name: 'View in 3D' }).click();
-  await expect(figure.locator('canvas')).toBeAttached({ timeout: 20000 });
+
 });
 
 test('waits for an existing member at every root visit and preserves mobile navigation and reduced motion', async ({ page }, info) => {
@@ -619,8 +628,8 @@ test('waits for an existing member at every root visit and preserves mobile navi
   await expect(page).toHaveURL(/\/home$/);
   await expect(page.getByRole('heading', { name: 'fixture_player', exact: true })).toBeVisible();
   await expect(page.getByText('YOU’RE ONE OF US NOW.')).toHaveCount(0);
-  const poster = page.getByRole('img', { name: 'Static Wraith Workshop figure' });
-  await expect.poll(() => poster.evaluate(node => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  await expect(page.getByRole('link', { name: 'Add your DeØen' })).toBeVisible();
+  await expect(page.locator('.member-home-hero')).toHaveAttribute('data-moving', 'false');
   for (const width of [320, 375, 390, 430, 768]) {
     await page.setViewportSize({ width, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
@@ -641,7 +650,7 @@ test('waits for an existing member at every root visit and preserves mobile navi
     });
   }
   await device.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await expect(page.getByRole('heading', { name: 'Inside the new collection' })).toBeInViewport();
+  await expect(page.getByRole('button', { name: 'Take the tour' })).toBeInViewport();
   await device.detach();
   const nav = await openNavigation(page);
   await expect(nav.getByRole('link', { name: 'Home', exact: true })).toHaveAttribute('aria-current', 'page');

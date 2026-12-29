@@ -35,21 +35,8 @@
 .degen-exchange svg { color: var(--degen-lime); }
 .degen-workbench { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(270px, 1fr); gap: 13px; align-items: stretch; }
 .degen-stage {
-  position: relative; min-height: 480px; isolation: isolate; overflow: hidden;
-  border: 1px solid #343829; border-radius: 7px; background:
-    radial-gradient(ellipse at 46% 40%, color-mix(in srgb, var(--degen-figure) 22%, #332c31), transparent 61%),
-    radial-gradient(ellipse at 74% 82%, #40304c40, transparent 45%),
-    linear-gradient(155deg, #1a181c, #0d0e11 80%);
-}
-.degen-grid {
-  position: absolute; inset: 0; pointer-events: none;
-  background: url('../asset08/art/a3-charcoal-grain-repeat.webp') repeat;
-  opacity: .16;
-  mask-image: linear-gradient(180deg, transparent 7%, black 80%);
-}
-.degen-stage::before {
-  content: ''; position: absolute; inset: 0; z-index: -1;
-  background: linear-gradient(175deg, transparent 58%, #d4c2a10b 58.2%, transparent 81%);
+  position: relative; min-height: 480px; isolation: isolate;
+  background: transparent;
 }
 .degen-stage canvas, .degen-fallback { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .degen-stage canvas { touch-action: none; cursor: grab; }
@@ -160,3 +147,9 @@
   .degen-collections .degen-cards { grid-template-columns: 1fr; }
   .degen-set { grid-template-columns: 40% 60%; }
 }
+.figure-fallback-art { pointer-events:none; display:grid; place-items:center; position:absolute; inset:0; }
+.figure-fallback-art > img { width:100%; height:100%; object-fit:contain; }
+.degen-fallback button { position:relative; margin-top:auto; margin-bottom:55px; }
+.figure-paperdoll { height:100%; max-width:100%; aspect-ratio:180/256; position:relative; }
+.figure-paperdoll i { position:absolute; inset:0; background-image:url('/assets/degen/v2/resident-parts.webp'); background-repeat:no-repeat; }
+.degen-feedback a { display:inline-flex; align-items:center; gap:3px; padding:8px; color:var(--degen-lime); }

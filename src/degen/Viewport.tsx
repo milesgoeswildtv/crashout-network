@@ -2,13 +2,13 @@ import { avatarName } from './brand';
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { assemble } from './rig';
 import { createStage } from './stage';
-import { collections, type Loadout, type Pose } from './domain';
-import DegenPortrait from './Portrait';
+import { type Loadout, type Pose } from './domain';
+import FigureFallback from './FigureFallback';
 
 export type ViewportActions = { reset(): void; orbit(angle: number): void; zoom(factor: number): void };
 
-export default forwardRef<ViewportActions, { parts: Loadout; pose: Pose; poster?: string }>(
-  function Viewport({ parts, pose, poster }, ref) {
+export default forwardRef<ViewportActions, { parts: Loadout; pose: Pose; poster?: string; ambient?: boolean; facing?: number }>(
+  function Viewport({ parts, pose, poster, ambient = false, facing = 1 }, ref) {
     const canvas = useRef<HTMLCanvasElement>(null);
     const [status, setStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading');
     const [retry, setRetry] = useState(0);
@@ -22,37 +22,47 @@ export default forwardRef<ViewportActions, { parts: Loadout; pose: Pose; poster?
     useEffect(() => {
       const element = canvas.current!;
       let preview: ReturnType<typeof createStage>;
-      try { preview = createStage(element); }
+      try { preview = createStage(element, true, ambient); }
       catch { setStatus('unavailable'); return; }
       stage.current = preview;
       mounted.current = new Map();
-      let onScreen = true;
-      const visibility = new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; });
+      let onScreen = false;
+      let contextLost = false;
+      let frame = 0;
+      let last = 0;
+      function draw(now: number) {
+        if (!ambient || now - last >= 1000 / 30) {
+          preview.draw(Math.min(.1, (now - last) / 1000));
+          last = now;
+        }
+        frame = requestAnimationFrame(draw);
+      }
+      function sync() {
+        cancelAnimationFrame(frame);
+        if (!onScreen || document.hidden || contextLost) return;
+        last = performance.now();
+        frame = requestAnimationFrame(draw);
+      }
+      const visibility = new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; sync(); });
       visibility.observe(element);
+      document.addEventListener('visibilitychange', sync);
       const resize = new ResizeObserver(([entry]) => preview.resize(entry.contentRect.width, entry.contentRect.height));
       resize.observe(element);
-      function lost(event: Event) { event.preventDefault(); setStatus('unavailable'); }
+      function lost(event: Event) { event.preventDefault(); contextLost = true; sync(); setStatus('unavailable'); }
       function restored() { setStatus('loading'); setRetry(value => value + 1); }
       element.addEventListener('webglcontextlost', lost);
       element.addEventListener('webglcontextrestored', restored);
-      let frame = 0;
-      let last = performance.now();
-      function draw(now: number) {
-        if (onScreen && !document.hidden) preview.draw(Math.min(.05, (now - last) / 1000));
-        last = now;
-        frame = requestAnimationFrame(draw);
-      }
-      frame = requestAnimationFrame(draw);
       return () => {
         cancelAnimationFrame(frame);
         visibility.disconnect();
+        document.removeEventListener('visibilitychange', sync);
         resize.disconnect();
         element.removeEventListener('webglcontextlost', lost);
         element.removeEventListener('webglcontextrestored', restored);
         preview.dispose();
         stage.current = undefined;
       };
-    }, [retry]);
+    }, [retry, ambient]);
     useEffect(() => {
       const preview = stage.current;
       if (!preview) return;
@@ -65,13 +75,13 @@ export default forwardRef<ViewportActions, { parts: Loadout; pose: Pose; poster?
         })
         .catch(() => { if (current) setStatus('unavailable'); });
       return () => { current = false; };
-    }, [parts, retry]);
-    useEffect(() => { stage.current?.setPose(pose); }, [pose, retry]);
+    }, [parts, retry, ambient]);
+    useEffect(() => { stage.current?.setPose(pose, facing); }, [pose, facing, retry, ambient]);
     return <>
-      <canvas ref={canvas} data-state={status} aria-label={`Interactive 3D ${avatarName}`} />
+      <canvas ref={canvas} data-state={status} aria-hidden={ambient || undefined} aria-label={ambient ? undefined : `Interactive 3D ${avatarName}`} />
       {status !== 'ready' && <div className="degen-fallback">
-        {poster || !parts.head ? <img src={poster ?? collections[0].poster} alt="" /> : <DegenPortrait head={parts.head} decorative />}
-        {status === 'unavailable' && <button type="button" onClick={() => { setStatus('loading'); setRetry(v => v + 1); }}>Retry 3D preview</button>}
+        <FigureFallback parts={parts} poster={poster} />
+        {status === 'unavailable' && !ambient && <button type="button" onClick={() => { setStatus('loading'); setRetry(v => v + 1); }}>Retry 3D preview</button>}
       </div>}
     </>;
   },

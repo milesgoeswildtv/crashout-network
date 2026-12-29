@@ -2,7 +2,7 @@ import { avatarCopy, avatarName } from './brand';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Box, Check, ChevronRight, Crosshair, Footprints, Hand,
-  Layers3, LockKeyhole, Minus, Plus, RotateCcw, Save, ScanFace, Shirt, Shuffle, Sparkles, X,
+  Layers3, LockKeyhole, Minus, Plus, RotateCcw, ScanFace, Shirt, Shuffle, Sparkles, X,
 } from 'lucide-react';
 import { economyRequest, type EconomyState, type Item } from '../NetworkEconomy';
 import { requestError } from '../hangout';
@@ -12,7 +12,7 @@ import { allItems, collectionLoadout, loadoutPresentation, collections, equipKey
   type Cosmetic, type Loadout, type Pose, type Slot } from './domain';
 import type { ViewportActions } from './Viewport';
 import { useActiveFigure, type SavedLoadout, type WorkshopAccount } from './ActiveFigure';
-import DegenPortrait from './Portrait';
+import FigureFallback from './FigureFallback';
 import './workshop.css';
 
 const Viewport = lazy(() => import('./Viewport'));
@@ -68,7 +68,7 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
   const findOffer = (item: Cosmetic) => catalog.find(row => itemFromModelPath(row.asset)?.id === item.id);
   const findSetOffer = (id: string) => catalog.find(row => row.category === 'bundle' &&
     row.collection_id === collectionSlug(id) && row.preview?.split('/').at(-1) === id + '.webp');
-  const available = signedIn ? owned : allItems;
+  const available = useMemo(() => signedIn ? new Set([...owned, ...items.filter(item => item.unlock === 'starter').map(item => item.id)]) : allItems, [owned, signedIn]);
   const displayed = tryOn?.parts ?? parts;
   const head = itemById.get(displayed.head);
   const set = collections.find(collection => collection.id === head?.collection) ?? collections[0];
@@ -97,21 +97,21 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
   function selectItem(item: Cosmetic) {
     const result = tryEquip(parts, item);
     if (result.error) { message('', result.error); return; }
-    if (signedIn && !owned.has(item.id)) {
+    if (signedIn && !available.has(item.id)) {
       setTryOn({ item, parts: result.parts });
       message();
       return;
     }
     setTryOn(undefined);
     setParts(result.parts);
-    message(result.removed?.length ? 'Removed ' + result.removed.join(', ') + ' for fit.' : item.name + (signedIn ? ' equipped.' : ' fitted.'));
+    message(result.removed?.length ? 'Removed ' + result.removed.join(', ') + ' for fit.' : item.name + ' fitted.');
   }
   function selectSet(id: string) {
     const selection = collectionLoadout(id, available);
     if (slots.every(part => selection[part])) {
       setParts(selection);
       setTryOn(undefined);
-      message('Set equipped.');
+      message('Set fitted.');
     } else {
       setTryOn({ collection: id, parts: collectionLoadout(id, allItems) });
       message();
@@ -130,31 +130,22 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
     setName(loadout?.name ?? '');
     setTryOn(undefined);
     if (loadout) setParts(loadedOrStarter(loadout.items));
-    message(loadout ? `Loadout selected. Save to make it your active ${avatarName}.` : 'Save your current build to this slot.');
-  }
-  async function claim() {
-    setBusy(true);
-    try {
-      await economyRequest('network_degen_claim_starter_v1');
-      economy.reload();
-      setParts(collectionLoadout(collections[0].id, allItems));
-      setTryOn(undefined);
-      message('Designer Vinyl starter set added to your Vault.');
-    } catch (cause) { message('', avatarCopy(requestError(cause))); }
-    finally { setBusy(false); }
+    message(loadout ? `Loadout selected. Equip to make it your active ${avatarName}.` : 'Equip your current build in this slot.');
   }
   async function save() {
     if (!signedIn) { onSignIn(); return; }
     setBusy(true);
     try {
+      if (!starterOwned) await economyRequest('network_degen_claim_starter_v1');
       const data = await economyRequest<WorkshopAccount>('network_degen_save_v1', {
         p_slot: preset, p_name: name.trim() || 'Loadout ' + preset, p_items: parts,
         p_revision: saved.find(entry => entry.slot === preset)?.revision ?? 0,
       });
       setSaved(data.loadouts);
       figure.applySaved(data);
+      if (!starterOwned) economy.reload();
       setName(data.loadouts.find(entry => entry.slot === preset)?.name ?? '');
-      message(`Active ${avatarName} saved to your account.`);
+      message(`${avatarName} equipped.`);
     } catch (cause) { message('', avatarCopy(requestError(cause))); }
     finally { setBusy(false); }
   }
@@ -181,7 +172,7 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
   }
 
   const canSave = !signedIn || ready && economy.data?.enabled && slots.every(part => parts[part]) &&
-    Object.values(parts).every(id => owned.has(id));
+    Object.values(parts).every(id => available.has(id));
   const activeOffer = tryOn?.item ? findOffer(tryOn.item) : tryOn?.collection ? findSetOffer(tryOn.collection) : undefined;
   const optionName = (item: Cosmetic) => collections.find(collection => collection.id === item.collection)!.name;
 
@@ -197,7 +188,6 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
 
     <div className="degen-workbench">
       <div className="degen-stage" style={{ '--degen-figure': set.color } as CSSProperties}>
-        <div className="degen-grid" aria-hidden="true" />
         <div className="degen-stage-heading">
           <span className="degen-stage-label"><span /> {tryOn ? 'ITEM PREVIEW' : 'FIGURE VIEW'}</span>
           <label className="degen-pose"><span className="degen-sr">Preview animation</span>
@@ -208,7 +198,7 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
           </label>
         </div>
         <Suspense fallback={<div className="degen-fallback">
-          {poster ? <img src={poster} alt="" /> : head && <DegenPortrait head={head.id} decorative />}
+          <FigureFallback parts={displayed} poster={poster} />
         </div>}>
           {ready && <Viewport ref={view} parts={displayed} pose={motion?.reduced && pose === 'idle' ? 'still' : pose} poster={poster} />}
         </Suspense>
@@ -270,17 +260,18 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
               setParts(randomize(available, parts));
               message('Build randomized.');
             }}><Shuffle size={16} /> Randomize</button>
-            {signedIn && !starterOwned && ready && economy.data?.enabled
-              ? <button className="degen-button degen-primary" disabled={busy} onClick={() => void claim()}><Plus size={16} /> Claim starter</button>
-              : <button className="degen-button degen-primary" disabled={busy || !canSave || !!tryOn}
-                onClick={() => void save()}><Save size={16} /> {signedIn ? 'Save loadout' : 'Sign in to save'}</button>}
+            <button className="degen-button degen-primary" disabled={busy || !canSave || !!tryOn}
+              onClick={() => void save()}><Check size={16} /> {signedIn ? 'Equip' : 'Sign in to equip'}</button>
           </div>
         </div>
       </div>
     </div>
     <div className="degen-feedback" aria-live="polite">
-      {error ? <p className="degen-error">{error}</p> : notice ? <p><Check size={14} /> {notice}</p> :
-        <p>{signedIn ? `Save your build to make it your active ${avatarName}.` : 'Guest preview · Sign in to claim your starter set and save builds.'}</p>}
+      {error ? <p className="degen-error">{error}</p> : notice ? <p><Check size={14} /> {notice}
+        {notice === `${avatarName} equipped.` && <a href={routes.home}>Return Home <ArrowUpRight size={13} /></a>}</p> :
+        signedIn && economy.error ? <p className="degen-error">Couldn’t load your inventory. <button onClick={economy.reload}>Retry</button></p> :
+        signedIn && economy.data?.enabled === false ? <p>The Workshop is in preview mode. Equipping is temporarily paused.</p> :
+        <p>{signedIn ? `Equip your build to make it your active ${avatarName}.` : 'Guest preview · Sign in to claim your starter set and save builds.'}</p>}
     </div>
 
     <section className="degen-parts" aria-labelledby="degen-parts-heading">
@@ -306,7 +297,7 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
             <div className="degen-card-art">
               <img src={item.preview} alt="" loading="lazy" decoding="async" />
               <span>{avatarCopy(rarity)}</span>
-              <i>{equipped ? <Check size={14} /> : signedIn && !owned.has(item.id) ? <LockKeyhole size={13} /> : <ArrowDownRight size={15} />}</i>
+              <i>{equipped ? <Check size={14} /> : signedIn && !available.has(item.id) ? <LockKeyhole size={13} /> : <ArrowDownRight size={15} />}</i>
             </div>
             <div className="degen-card-copy"><span>{optionName(item)}</span><strong>{item.name}</strong></div>
           </button>;
@@ -323,7 +314,7 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
         return <article key={collection.id} className="degen-set" style={{ '--degen-item': collection.color } as CSSProperties}>
           <img src={collection.poster} alt="" loading="lazy" decoding="async" />
           <div><h3>{collection.name}</h3><p>{collection.description}</p>
-            <button className="degen-button" onClick={() => selectSet(collection.id)}>{hasSet ? 'Equip set' : 'Preview set'} <ArrowUpRight size={14} /></button>
+            <button className="degen-button" onClick={() => selectSet(collection.id)}>{hasSet ? 'Try on set' : 'Preview set'} <ArrowUpRight size={14} /></button>
           </div>
         </article>;
       })}</div>
