@@ -8,8 +8,8 @@ test('uses the Network identity and moderation in the signed-in home', async ({ 
     const writer = await seedNetworkSession(page, 'DeØen writer');
     const reader = await seedNetworkSession(second, 'DeØen reader');
     const clip = randomUUID();
-    localSql(`insert into network_feed.entries(id,author_id,audience,body,clip_path)
-      values ('${clip}','${reader}','network','Test hand','${reader}/${clip}.webm');
+    localSql(`insert into network_feed.entries(id,author_id,audience,body,clip_path,created_at)
+      values ('${clip}','${reader}','network','Test hand','${reader}/${clip}.webm', now() - interval '2 days');
       insert into network_feed.highlight_sources(entry_id,game_slug,free_play_table_code)
       values ('${clip}','poker','QADE01');`);
 
@@ -19,6 +19,7 @@ test('uses the Network identity and moderation in the signed-in home', async ({ 
     await page.goto(home);
     await expect(page.getByRole('heading', { name: 'network_' + writer.slice(0, 8) })).toBeVisible();
     const customize = page.getByRole('button', { name: 'Customize DeØen' });
+    await expect(customize).toBeEnabled();
     await customize.focus();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('button', { name: 'Flash' })).toBeFocused();

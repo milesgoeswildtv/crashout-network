@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowUp, ArrowUpRight, Asterisk, Ellipsis, Play } from 'lucide-react';
 import NetworkClip from '../NetworkClip';
 import { feedThread, requestError, type FeedEntry, type FeedPage } from '../hangout';
@@ -112,6 +112,7 @@ export default function DeoenHome({ profile, service, revision = 0, mediaGame, o
   const [posting, setPosting] = useState(false);
   const [feedback, setFeedback] = useState<{ key: string; text: string; error?: boolean }>();
   const edit = useRef<HTMLButtonElement>(null);
+  const returnToEdit = useRef(false);
   const finishChoice = useRef<HTMLButtonElement>(null);
   const play = useRef<HTMLButtonElement>(null);
   const closePlayback = useRef<HTMLButtonElement>(null);
@@ -154,7 +155,14 @@ export default function DeoenHome({ profile, service, revision = 0, mediaGame, o
     return () => { ignore = true; };
   }, [channel, clip === undefined, clipError, clipId, refresh, revision, service, threadKey]);
 
-  useEffect(() => { if (trial) finishChoice.current?.focus(); }, [!!trial]);
+  const editing = trial !== null;
+  useLayoutEffect(() => {
+    if (editing && !saving) finishChoice.current?.focus();
+    if (!editing && !saving && returnToEdit.current) {
+      returnToEdit.current = false;
+      edit.current?.focus();
+    }
+  }, [editing, saving]);
   useEffect(() => { if (playing) closePlayback.current?.focus(); }, [playing]);
   useEffect(() => { if (inDemoRoom) roomHeading.current?.focus(); }, [inDemoRoom]);
 
@@ -172,9 +180,9 @@ export default function DeoenHome({ profile, service, revision = 0, mediaGame, o
     setLookError('');
     try {
       setLook(await service.saveLook(trial.finish, trial.status));
+      returnToEdit.current = true;
       setTrial(null);
       setRefresh(value => value + 1);
-      edit.current?.focus();
     } catch (cause) { setLookError(requestError(cause)); }
     finally { setSaving(false); }
   }

@@ -149,6 +149,8 @@ async function mockNetwork(page: Page, signedIn: boolean, motionFixture: {
       case 'launch_network_destination_v1':
         launched.push(args.p_slug);
         return json(launcher);
+      case 'read_my_deoen_v1': return json({ finish: 'flash', status: '', portrait: profile.avatar_url });
+      case 'read_house_highlight_v1': return json(null);
       case 'read_network_feed_v1':
         return json(args?.p_post_id
           ? { post: items.find(item => item.id === args.p_post_id), items: [], has_more: false }
@@ -571,12 +573,11 @@ test('plays the standalone website arrival, completes OAuth signup and opens the
   await page.getByRole('button', { name: 'Continue to Home' }).click();
   await expect(page).toHaveURL(/\/home$/);
   const main = page.getByRole('main');
-  await expect(main.getByRole('heading', { name: 'Test Player' })).toBeVisible();
-  await expect(main.getByText('@fixture_player')).toBeVisible();
-  await expect(main.getByText('Night Shift', { exact: true }).first()).toBeVisible();
-  await expect(main.getByLabel('XP toward the next REP level')).toHaveAttribute('aria-valuenow', '310');
-  await expect(main.locator('.personal-banner')).toHaveAttribute('src', '/art/network/poker-room.webp');
-  await expect(main.locator('.personal-avatar-frame')).toBeVisible();
+  await expect(main.getByRole('heading', { name: 'fixture_player', exact: true })).toBeVisible();
+  await expect(main.getByRole('button', { name: 'Customize DeØen' })).toBeEnabled();
+  await expect(main.locator('.deoen-hero img')).toHaveAttribute('src', '/art/network/guest-baddie.webp');
+  await expect(main.getByRole('heading', { name: 'House highlight' })).toBeVisible();
+  await expect(main.getByRole('heading', { name: 'Shit talk' })).toBeVisible();
   await expect(main.getByRole('heading', { name: 'NETWØRK LIVE' })).toBeVisible();
   await expect(main.getByRole('heading', { name: 'Afterhours arcade bracket' })).toBeVisible();
   await expect(main.getByRole('heading', { name: 'Opening night replay' })).toBeVisible();
@@ -634,7 +635,7 @@ test('shows arrival once for an existing member and preserves mobile navigation 
   await page.screenshot({ path: info.outputPath('08-returning-reduced-arrival-mobile.png') });
   await arrival.getByRole('button', { name: '• ENTER THE Ø •' }).click();
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByRole('heading', { name: 'Test Player' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'fixture_player', exact: true })).toBeVisible();
   await expect(page.getByText('YOU’RE ONE OF US NOW.')).toHaveCount(0);
   for (const width of [320, 375, 390, 430, 768]) {
     await page.setViewportSize({ width, height: 844 });

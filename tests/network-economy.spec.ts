@@ -105,6 +105,8 @@ async function fixture(page: Page, options: { emptyCatalog?: boolean } = {}) {
       ],
     });
     if (name === 'network_destination_catalog_v1') return respond(games);
+    if (name === 'read_my_deoen_v1') return respond({ finish: 'flash', status: '', portrait: null });
+    if (name === 'read_house_highlight_v1') return respond(null);
     if (name === 'read_network_feed_v1') return respond({ items: [
       { id: 'abcdef12-3456-4123-8123-abcdef123456', body: 'Anyone around for a late game?',
         audience: 'network', created_at: now, author: { username: 'scene', name: 'Scene', avatar: null },
@@ -236,10 +238,10 @@ for (const width of [390, 1440]) {
     await expect(page.getByRole('heading', { name: 'Night Shift' })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'In Good Company' })).toBeVisible();
     await page.goto('/home');
-    await expect(page.getByRole('heading', { name: 'Riley Vale', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'riley', exact: true })).toBeVisible();
     const shortcut = page.getByRole('complementary', { name: 'Current objectives' });
     await expect(shortcut.getByRole('link', { name: 'Objectives' })).toHaveAttribute('href', '/objectives');
-    await expect(page.getByRole('main').getByText('Anyone around for a late game?')).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Shit talk' }).getByText('Anyone around for a late game?')).toBeVisible();
     await page.goto('/hangout');
     await expect(page.getByRole('heading', { name: 'The Hangout', exact: true })).toBeVisible();
     await expect(page.getByRole('main').getByText('Anyone around for a late game?')).toBeVisible();
