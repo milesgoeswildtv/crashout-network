@@ -219,7 +219,8 @@ test('keeps one canvas through sidebar visits, scroll, history and sign-out', as
   await expect(figure).toHaveAttribute('data-pose', 'still');
   const pausedSpot = await figure.getAttribute('style');
   const nav = await openNavigation(page);
-  await expect(figure).toBeInViewport({ ratio: 1 });
+  // Chromium rounds the intersection of a CSS-scaled figure to fractional pixels.
+  await expect(figure).toBeInViewport({ ratio: .99999 });
   await nav.getByRole('link', { name: 'AFTERHØURS' }).click();
   await expect(page).toHaveURL(/\/afterhours$/);
   await expect(figure).toHaveAttribute('data-pose', 'still');
@@ -240,7 +241,7 @@ test('keeps one canvas through sidebar visits, scroll, history and sign-out', as
   await page.goForward();
   await expect(page).toHaveURL(/\/games$/);
   await page.setViewportSize({ width: 844, height: 390 });
-  await expect(figure).toBeInViewport({ ratio: 1 });
+  await expect(figure).toBeInViewport({ ratio: .99999 });
   expect(await canvas.evaluate((node, initial) => node === initial, original)).toBe(true);
   expect(reads).toBe(initialReads);
   await openNavigation(page);

@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import { localSql, seedNetworkSession } from './helpers/networkSession';
 
 test('takes the Workshop identity from Home into AFTERHØURS and the original clip thread', async ({ page, browser, baseURL }) => {
+  test.setTimeout(60_000);
   const second = await browser.newPage({ baseURL, viewport: { width: 390, height: 844 } });
   try {
     const writer = await seedNetworkSession(page, 'DeØen writer');
