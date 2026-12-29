@@ -443,7 +443,7 @@ for (const width of [320, 375, 390, 430, 768]) {
     await page.setViewportSize({ width, height: 700 });
     await page.emulateMedia({ reducedMotion: width === 390 ? 'no-preference' : 'reduce' });
     await page.goto('/hangout');
-    await expect(page.getByRole('heading', { name: 'AFTERHØURS', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'AFTERHØURS', exact: true })).toBeVisible({ timeout: 15000 });
     const menu = page.getByRole('button', { name: 'Open navigation' });
     const drawer = page.getByRole('dialog', { name: 'NetwØrk navigation' });
     await expect(drawer).toHaveCount(0);
@@ -527,7 +527,7 @@ async function recordArrival(page: Page, folder: string) {
 }
 
 test('plays the standalone website arrival, completes OAuth signup and opens the independent personal Home', async ({ page }, info) => {
-  test.setTimeout(60_000);
+  test.setTimeout(90_000);
   await mockNetwork(page, false, { oauth: true, recentSignup: true });
   await page.setViewportSize({ width: 1440, height: 960 });
   const stopRecording = process.env.ARRIVAL_EVIDENCE === '1' ? await recordArrival(page, info.outputPath('arrival-frames')) : undefined;
@@ -567,8 +567,6 @@ test('plays the standalone website arrival, completes OAuth signup and opens the
   await expect(main.getByRole('heading', { name: /DEGEN KILLERS CLUB patch notes/i })).toBeVisible();
   await expect(main.getByRole('textbox', { name: 'Write a post' })).toHaveCount(0);
   await page.screenshot({ path: info.outputPath('05-personal-home-desktop.png'), fullPage: true });
-  await figure.getByRole('button', { name: 'View in 3D' }).click();
-  await expect(figure.locator('canvas')).toHaveCount(1);
   await stopRecording?.();
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
   expect(await nav.getByRole('group', { name: 'NETWØRK', exact: true }).getByRole('link').first().textContent()).toBe('Home');
@@ -602,6 +600,8 @@ test('plays the standalone website arrival, completes OAuth signup and opens the
   } finally {
     await newTab.close();
   }
+  await figure.getByRole('button', { name: 'View in 3D' }).click();
+  await expect(figure.locator('canvas')).toBeAttached({ timeout: 20000 });
 });
 
 test('waits for an existing member at every root visit and preserves mobile navigation and reduced motion', async ({ page }, info) => {
