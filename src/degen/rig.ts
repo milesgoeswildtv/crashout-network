@@ -122,9 +122,10 @@ const seatedLegs = ['L', 'R'].flatMap(side => [
   track('thigh_' + side, 'x', [0], [-1.36]), track('shin_' + side, 'x', [0], [1.44]),
 ]);
 const puff = new AnimationClip('Smoke break', 5, [
-  track('upper_arm_R', 'x', [0, 1.2, 2.7, 4, 5], [-.13, -.85, -.85, -.13, -.13]),
-  track('forearm_R', 'x', [0, 1.2, 2.7, 4, 5], [-.65, -1.63, -1.63, -.65, -.65]),
-  track('forearm_R', 'z', [0, 1.2, 2.7, 4, 5], [.18, .92, .92, .18, .18]),
+  track('upper_arm_R', 'x', [0, 1.2, 2.7, 4, 5], [-.13, -1.56, -1.56, -.13, -.13]),
+  track('upper_arm_R', 'z', [0, 1.2, 2.7, 4, 5], [-.22, .66, .66, -.22, -.22]),
+  track('forearm_R', 'x', [0, 1.2, 2.7, 4, 5], [-.65, -1.49, -1.49, -.65, -.65]),
+  track('forearm_R', 'z', [0, 1.2, 2.7, 4, 5], [.18, .09, .09, .18, .18]),
   track('head', 'x', [0, 1.4, 2.8, 4, 5], [0, .12, .12, -.12, 0]),
 ]);
 const poses: Record<Pose, AnimationClip> = {
@@ -135,7 +136,7 @@ const poses: Record<Pose, AnimationClip> = {
     track('head', 'y', [0, 2, 4], [-.22, .16, -.22]),
   ]),
   sleep: new AnimationClip('Dozing', 4.4, [...seatedLegs,
-    track('hips', 'z', [0], [1.03]), track('head', 'z', [0, 2.2, 4.4], [.2, .26, .2]),
+    track('hips', 'z', [0], [1.4]), track('head', 'z', [0, 2.2, 4.4], [.2, .26, .2]),
     track('forearm_L', 'x', [0], [-1.6]), track('torso', 'x', [0, 2.2, 4.4], [.27, .32, .27]),
   ]),
   dice: new AnimationClip('Shoot dice', 3.2, [...seatedLegs,

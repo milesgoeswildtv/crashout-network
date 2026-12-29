@@ -75,8 +75,8 @@ export default forwardRef<ViewportActions, { parts: Loadout; pose: Pose; poster?
         })
         .catch(() => { if (current) setStatus('unavailable'); });
       return () => { current = false; };
-    }, [parts, retry]);
-    useEffect(() => { stage.current?.setPose(pose, facing); }, [pose, facing, retry]);
+    }, [parts, retry, ambient]);
+    useEffect(() => { stage.current?.setPose(pose, facing); }, [pose, facing, retry, ambient]);
     return <>
       <canvas ref={canvas} data-state={status} aria-hidden={ambient || undefined} aria-label={ambient ? undefined : `Interactive 3D ${avatarName}`} />
       {status !== 'ready' && <div className="degen-fallback">

@@ -55,8 +55,8 @@ export function createStage(canvas: HTMLCanvasElement, live = true, ambient = fa
   let dirty = true;
   const invalidate = () => { dirty = true; };
   controls.addEventListener('change', invalidate);
-  const avatarFocus = new Vector3(0, 1.06, 0);
-  const avatarCamera = new Vector3(1.12, 1.42, 4.71);
+  const avatarFocus = new Vector3(0, ambient ? .95 : 1.06, 0);
+  const avatarCamera = new Vector3(1.12, 1.42, ambient ? 4.96 : 4.71);
   function frame(position = avatarCamera, target = avatarFocus) {
     camera.position.copy(position);
     controls.target.copy(target);
@@ -75,9 +75,10 @@ export function createStage(canvas: HTMLCanvasElement, live = true, ambient = fa
     pose = next;
     player.set(next);
     if (ambient) {
-      pivot.rotation.y = next === 'walk' ? facing * .98 : facing * .16;
-      pivot.position.y = next === 'sleep' ? -.62 : next === 'dice' || next === 'sit' ? -.31 : 0;
-      pivot.position.x = next === 'sleep' ? .23 : 0;
+      const angle = next === 'walk' ? 1.1 : next === 'sit' || next === 'dice' ? .89 : .16;
+      pivot.rotation.y = facing * angle;
+      pivot.position.y = next === 'sleep' ? -.48 : next === 'dice' || next === 'sit' ? -.31 : 0;
+      pivot.position.x = next === 'sleep' ? .24 : 0;
     }
     props?.set(next);
     invalidate();
@@ -110,5 +111,6 @@ export function createStage(canvas: HTMLCanvasElement, live = true, ambient = fa
     props?.dispose();
     reflection.dispose();
     renderer.dispose();
+    if (!canvas.isConnected) renderer.forceContextLoss();
   } };
 }

@@ -1,4 +1,4 @@
-import { BoxGeometry, CanvasTexture, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, SphereGeometry, SRGBColorSpace, Vector3 } from 'three';
+import { BoxGeometry, CanvasTexture, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Quaternion, SphereGeometry, SRGBColorSpace, Vector3 } from 'three';
 import type { Pose } from './domain';
 import type { createRig } from './rig';
 
@@ -50,9 +50,17 @@ export function residentProps(rig: ReturnType<typeof createRig>, scene: Group) {
   }
   set(pose);
   const tip = new Vector3();
+  const handRotation = new Quaternion();
+  const axis = new Vector3();
+  const outward = new Vector3(-.66, .08, .74).normalize();
+  const up = new Vector3(0, 1, 0);
   return { set, tick(elapsed: number) {
     time += elapsed;
     if (stick.visible) {
+      hand.getWorldQuaternion(handRotation);
+      axis.copy(outward).applyQuaternion(handRotation.invert());
+      stick.quaternion.setFromUnitVectors(up, axis);
+      stick.position.copy(axis).multiplyScalar(.1);
       ember.getWorldPosition(tip);
       scene.worldToLocal(tip);
       vapor.forEach((wisp, i) => {

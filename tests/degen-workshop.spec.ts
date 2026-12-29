@@ -134,7 +134,7 @@ test('takes a new member from empty Home through Equip and restores the active m
   await page.screenshot({ path: info.outputPath('workshop-equipped.png') });
   await page.getByRole('link', { name: 'Return Home' }).click();
   await expect(page.getByLabel('Your Workshop figure')).toBeVisible();
-  await expect(page.locator('.resident canvas[data-state=ready]')).toBeVisible({ timeout: 15000 });
+  await expect(page.locator('.resident img')).toHaveAttribute('src', '/assets/degen/v2/designer-vinyl-base.webp');
   await page.screenshot({ path: info.outputPath('equipped-mobile.png') });
   await page.getByRole('link', { name: 'Customize DeØen' }).click();
   await page.getByRole('button', { name: /Street Icons Vanta Riot/ }).click();
@@ -150,20 +150,17 @@ test('takes a new member from empty Home through Equip and restores the active m
   await page.getByRole('button', { name: 'Equip', exact: true }).click();
   await expect(page.locator('.degen-feedback').getByRole('link', { name: 'Return Home' })).toBeVisible();
   await page.getByRole('link', { name: 'Return Home' }).click();
+  await expect(page).toHaveURL(/\/home$/);
   await page.reload();
   await expect(page.getByLabel('Your Workshop figure')).toBeVisible();
   await expect(page.locator('.app-header img[src$="02-head-vanta-riot.webp"]')).toHaveCount(1);
   await expect(page.locator('.resident')).toHaveAttribute('data-pose', 'still');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await expect(page.locator('.resident')).toHaveAttribute('data-pose', 'walk', { timeout: 7000 });
+  await expect(page.locator('.resident canvas[data-state=ready]')).toBeVisible({ timeout: 20000 });
+  await expect(page.locator('.resident')).toHaveAttribute('data-pose', 'walk', { timeout: 15000 });
   await page.getByRole('button', { name: 'Pause scene motion' }).click();
   await expect(page.locator('.resident')).toHaveAttribute('data-pose', 'still');
-  await page.addInitScript(() => {
-    const get = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function (type: string, ...args: unknown[]) {
-      return type.startsWith('webgl') ? null : Reflect.apply(get, this, [type, ...args]);
-    } as typeof get;
-  });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.reload();
   await expect(page.locator('.resident .figure-paperdoll [data-item="02-head-vanta-riot"]')).toBeVisible();
   await expect(page.locator('.resident .figure-paperdoll i')).toHaveCount(5);

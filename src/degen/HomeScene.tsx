@@ -10,7 +10,7 @@ const activities = ['sit', 'wave', 'idle', 'smoke', 'dice', 'sleep', 'blunt'] as
 const home = { x: 63, depth: .96, facing: 1, pose: 'idle' as Pose };
 
 // Use a fresh bag each time through so every resident eventually does all seven things.
-function Resident({ parts, moving }: { parts: Loadout; moving: boolean }) {
+function Resident({ parts, moving, staticScene }: { parts: Loadout; moving: boolean; staticScene: boolean }) {
   const [spot, setSpot] = useState(home);
   const { poster } = loadoutPresentation(parts);
   useEffect(() => {
@@ -21,8 +21,10 @@ function Resident({ parts, moving }: { parts: Loadout; moving: boolean }) {
     function wander() {
       if (!bag.length) bag.push(...activities);
       const action = bag.splice(Math.floor(Math.random() * bag.length), 1)[0];
-      const nextX = action === 'sit' ? (x < 50 ? 76 : 24) : x < 50 ? 55 + Math.random() * 20 : 24 + Math.random() * 18;
-      const depth = action === 'wave' ? 1.27 : .84 + Math.random() * .21;
+      let nextX = x < 50 ? 55 + Math.random() * 20 : 24 + Math.random() * 18;
+      if (action === 'sit') nextX = x < 50 ? 78 : 22;
+      if (action === 'wave') nextX = 50;
+      const depth = action === 'wave' ? 1.54 : .84 + Math.random() * .21;
       setSpot({ x: nextX, depth, facing: nextX < x ? -1 : 1, pose: 'walk' });
       x = nextX;
       timer = window.setTimeout(() => {
@@ -36,9 +38,9 @@ function Resident({ parts, moving }: { parts: Loadout; moving: boolean }) {
   const current = moving ? spot : { ...spot, pose: 'still' as Pose };
   return <div className="resident-range" role="img" aria-label="Your Workshop figure">
     <div className="resident" data-pose={current.pose} style={{ '--x': current.x + '%', '--depth': current.depth, '--facing': current.facing } as CSSProperties}>
-      <Suspense fallback={<FigureFallback parts={parts} poster={poster} />}>
+      {staticScene ? <FigureFallback parts={parts} poster={poster} /> : <Suspense fallback={<FigureFallback parts={parts} poster={poster} />}>
         <Viewport ambient facing={current.facing} parts={parts} pose={current.pose} poster={poster} />
-      </Suspense>
+      </Suspense>}
     </div>
   </div>;
 }
@@ -63,7 +65,7 @@ export function HomeScene({ children }: { children: ReactNode }) {
   return <section ref={scene} className="member-home-hero" aria-labelledby="member-handle" data-moving={moving}>
     <div className="home-room" aria-hidden="true" />
     <div className="home-sign" aria-hidden="true"><i /></div>
-    {equipped && parts && <Resident parts={parts} moving={moving} />}
+    {equipped && parts && <Resident parts={parts} moving={moving} staticScene={!canAnimate} />}
     {children}
     {error && <div className="home-load-error" role="status">Couldn’t load your DeØen. <button onClick={refresh}>Retry</button></div>}
     {canAnimate && <button className="scene-motion" aria-label={paused ? 'Resume scene motion' : 'Pause scene motion'}
