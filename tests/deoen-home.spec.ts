@@ -38,7 +38,7 @@ test('uses the Network identity and moderation in the signed-in home', async ({ 
     await page.getByRole('button', { name: 'The lounge' }).click();
     await expect(page.getByRole('textbox', { name: 'Your lounge post' })).toHaveValue(loungeText);
     await page.getByRole('button', { name: 'Post to lounge' }).click();
-    await expect(page.getByText(loungeText, { exact: true })).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Lounge posts' }).getByText(loungeText, { exact: true })).toBeVisible();
     await page.reload();
     await expect(page.getByText('Here with zero matches.')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Join table in a new tab' }))
