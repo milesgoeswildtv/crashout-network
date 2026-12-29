@@ -1,14 +1,14 @@
 {
   "01-head-static-wraith": {
     "name": "Static Wraith",
-    "preview": "/assets/degen/v1/01-head-static-wraith.webp"
+    "preview": "/assets/degen/v2/01-head-static-wraith.webp"
   },
   "02-head-vanta-riot": {
     "name": "Vanta Riot",
-    "preview": "/assets/degen/v1/02-head-vanta-riot.webp"
+    "preview": "/assets/degen/v2/02-head-vanta-riot.webp"
   },
   "03-head-muckjaw": {
     "name": "Muckjaw",
-    "preview": "/assets/degen/v1/03-head-muckjaw.webp"
+    "preview": "/assets/degen/v2/03-head-muckjaw.webp"
   }
 }

@@ -1,10 +1,11 @@
-import { AnimationClip, AnimationMixer, Bone, Group, NumberKeyframeTrack } from 'three';
+import { AnimationClip, AnimationMixer, Bone, Group, Mesh, NumberKeyframeTrack } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import type { Object3D } from 'three';
 import standard from './standard.json';
 import { itemById, socketFor, starter, type Cosmetic, type Loadout, type Pose } from './domain';
 
-const loader = new GLTFLoader();
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const assets = new Map<string, Promise<Object3D>>();
 const cacheLimit = 64;
 
@@ -66,13 +67,22 @@ export function createRig() {
 type Rig = ReturnType<typeof createRig>;
 
 export function mountModel(rig: Rig, model: Object3D, item: Cosmetic, parts: Loadout): Object3D[] {
+  function stageCopy(node: Object3D) {
+    const copy = node.clone();
+    copy.traverse(part => {
+      if (!(part instanceof Mesh)) return;
+      part.castShadow = true;
+      part.receiveShadow = true;
+    });
+    return copy;
+  }
   if (item.kind === 'accessory') {
     const socket = socketFor(item, parts);
     if (!socket) return [];
     const anchor = new Group();
     anchor.position.fromArray(socket.position);
     if (socket.rotation) anchor.rotation.set(...socket.rotation);
-    const copy = model.clone();
+    const copy = stageCopy(model);
     if (item.offset) copy.position.fromArray(item.offset);
     if (item.rotation) copy.rotation.set(...item.rotation);
     anchor.add(copy);
@@ -81,7 +91,7 @@ export function mountModel(rig: Rig, model: Object3D, item: Cosmetic, parts: Loa
   }
   const root = model.children[0];
   return root.children.map(segment => {
-    const copy = segment.clone();
+    const copy = stageCopy(segment);
     rig.bones.get(segment.userData.segment)!.add(copy);
     return copy;
   });

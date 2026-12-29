@@ -1,3 +1,4 @@
+import { avatarName } from './degen/brand';
 import ProfileStudio from './profile/ProfileStudio';
 import CreatorStudio from './profile/CreatorStudio';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
@@ -419,7 +420,7 @@ function AppContent({
       page = <Objectives key={memberKey} state={economy} signedIn={!!session} onSignIn={signIn} />;
       break;
     case 'degen':
-      page = <Suspense fallback={<p role="status">Loading DEGEN workshop…</p>}>
+      page = <Suspense fallback={<p role="status">Loading {avatarName} Workshop…</p>}>
         <DegenWorkshop key={memberKey + route.search} search={route.search} signedIn={!!session} economy={economy} onSignIn={signIn} />
       </Suspense>;
       break;

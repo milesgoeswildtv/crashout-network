@@ -1,3 +1,4 @@
+import { avatarName } from './brand';
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { assemble } from './rig';
 import { createStage } from './stage';
@@ -57,13 +58,17 @@ export default forwardRef<ViewportActions, { parts: Loadout; pose: Pose; poster?
       if (!preview) return;
       let current = true;
       void assemble(preview.rig, parts, mounted.current, () => current)
-        .then(() => { if (current) setStatus('ready'); })
+        .then(() => {
+          if (!current) return;
+          preview.modelsChanged();
+          setStatus('ready');
+        })
         .catch(() => { if (current) setStatus('unavailable'); });
       return () => { current = false; };
     }, [parts, retry]);
-    useEffect(() => { stage.current?.player.set(pose); }, [pose, retry]);
+    useEffect(() => { stage.current?.setPose(pose); }, [pose, retry]);
     return <>
-      <canvas ref={canvas} data-state={status} aria-label="Interactive 3D DEGEN" />
+      <canvas ref={canvas} data-state={status} aria-label={`Interactive 3D ${avatarName}`} />
       {status !== 'ready' && <div className="degen-fallback">
         {poster || !parts.head ? <img src={poster ?? collections[0].poster} alt="" /> : <DegenPortrait head={parts.head} decorative />}
         {status === 'unavailable' && <button type="button" onClick={() => { setStatus('loading'); setRetry(v => v + 1); }}>Retry 3D preview</button>}

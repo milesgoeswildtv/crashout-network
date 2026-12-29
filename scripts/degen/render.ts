@@ -1,7 +1,7 @@
 import { Box3, Group, Vector3 } from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { assemble, createRig, loadModel, mountModel } from '../../src/degen/rig';
-import { allItems, collectionLoadout, items, starter, type Loadout, type Pose } from '../../src/degen/domain';
+import { allItems, collectionLoadout, items, socketFor, starter, type Loadout, type Pose } from '../../src/degen/domain';
 import { createStage } from '../../src/degen/stage';
 import standard from '../../src/degen/standard.json';
 
@@ -100,6 +100,27 @@ Object.assign(window, {
       }
       if (dimensions(rig.root).min.y < -.025) throw new Error('Neutral pose penetrates floor');
     }
-    return { combinations: combinations.length, maxShoulderHalfWidth: wide };
+    let accessoryFits = 0;
+    for (const accessory of items.filter(item => item.kind === 'accessory')) {
+      for (const host of items.filter(item => item.kind === 'primary' && item.slot === accessory.slot)) {
+        const parts = { ...starter, [host.slot]: host.id, [accessory.category!]: accessory.id };
+        await assemble(rig, parts, mounted);
+        const socket = socketFor(accessory, parts);
+        const [anchor] = mounted.get(accessory.id)!.nodes;
+        if (!socket) {
+          if (anchor) throw new Error('Accessory mounted without compatible socket: ' + accessory.id);
+          continue;
+        }
+        rig.root.updateMatrixWorld(true);
+        const hostNode = mounted.get(host.id)!.nodes.find(node => node.userData.segment === socket.bone)!;
+        if (!anchor || anchor.parent !== rig.bones.get(socket.bone)) throw new Error('Missing mount: ' + accessory.id);
+        const fit = new Box3().setFromObject(anchor);
+        if (fit.isEmpty() || !fit.expandByScalar(.006).intersectsBox(new Box3().setFromObject(hostNode))) {
+          throw new Error('Detached accessory: ' + accessory.id + ' on ' + host.id);
+        }
+        accessoryFits++;
+      }
+    }
+    return { combinations: combinations.length, accessoryFits, maxShoulderHalfWidth: wide };
   },
 });

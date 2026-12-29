@@ -1,3 +1,4 @@
+import { avatarName } from './degen/brand';
 import {
   Bell, Box, CalendarDays, ClipboardList, Gamepad2, House, Armchair, Medal, MessageCircle, Newspaper,
   Package, Settings, Shield, SlidersHorizontal, Store, Swords, TrendingUp, Users,
@@ -44,7 +45,7 @@ export const navigation = [
     { page: 'rankings', label: 'REP', icon: TrendingUp },
     { page: 'street', label: 'LEGACY', icon: Medal },
     { page: 'stash', label: 'THE VAULT', icon: Package },
-    { page: 'degen', label: 'DEGEN', icon: Box },
+    { page: 'degen', label: avatarName, icon: Box },
     { page: 'shop', label: 'THE EXCHANGE', icon: Store },
   ] },
   { id: 'games', label: 'THE Ø', links: [

@@ -80,6 +80,6 @@ The workflow uses the Supabase CLI and these secrets only in the hosted runner. 
 For an existing project, verify the target and confirm the dry run proposes only the intended additive migration before opting in to apply. A dry run previews changes but is not a substitute for reviewing the migration plan. This workflow does not configure Auth redirect URLs, email delivery, Storage runtime behavior, or frontend hosting.
 
 
-## DEGEN Workshop
+## DeØen Workshop
 
 Open `/degen` to assemble modular NetwØrk collectibles. See [the asset production specification](docs/DEGEN_PRODUCTION.md) for rig coordinates, authoring files, manifest ingestion, validation and release steps.

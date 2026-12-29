@@ -13,14 +13,14 @@ try {
   await page.goto(uri + '/scripts/degen/render.html');
   await page.waitForFunction(() => window.degenRender);
   console.log(await page.evaluate(() => window.degenMatrix()));
-  await writeFile('public/assets/degen/v1/authoring-template.glb', Buffer.from(await page.evaluate(() => window.degenTemplate())));
+  await writeFile('public/assets/degen/v2/authoring-template.glb', Buffer.from(await page.evaluate(() => window.degenTemplate())));
   const render = async parameters => Buffer.from((await page.evaluate(args => window.degenRender(args), parameters)).split(',')[1], 'base64');
   function webp(input, path) {
     const result = spawnSync('convert', ['png:-', '-quality', '88', path], { input });
     if (result.status !== 0) throw new Error(result.stderr?.toString() || 'ImageMagick conversion failed');
   }
   for (const item of catalog.items) {
-    const angle = item.kind === 'accessory' && ['torso', 'head'].includes(item.slot) ? Math.PI * .68 : .28;
+    const angle = item.kind === 'accessory' && item.slot === 'torso' ? Math.PI * .83 : .43;
     webp(await render({ id: item.id, size: 256, angle }), 'public' + item.preview);
   }
   const evidence = process.env.DEGEN_EVIDENCE ?? 'test-results/degen';
@@ -29,8 +29,10 @@ try {
     const group = catalog.items.filter(item => item.slot === slot && item.collection === catalog.collections[indices[i]].id);
     return group.filter(item => accessories || item.kind === 'primary').map(item => [item.category ?? slot, item.id]);
   }));
-  for (const collection of catalog.collections) {
-    webp(await render({ collection: collection.id, size: 640 }), 'public' + collection.poster);
+  for (const [index, collection] of catalog.collections.entries()) {
+    const indices = Array(5).fill(index);
+    webp(await render({ parts: loadout(indices, true), size: 640 }), 'public' + collection.poster);
+    if (collection.basePoster) webp(await render({ parts: loadout(indices), size: 640 }), 'public' + collection.basePoster);
   }
   const samples = [
     { name: 'vinyl-idle', indices: [0, 0, 0, 0, 0], pose: 'idle', time: 1.2 },

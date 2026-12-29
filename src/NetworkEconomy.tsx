@@ -1,3 +1,4 @@
+import { avatarCopy } from './degen/brand';
 import type { Manifest, ProfileSlots, Showcase } from './profile/definitions';
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { supabase } from './lib';
@@ -80,7 +81,7 @@ export function useNetworkEconomy(userId?: string) {
 export type EconomyState = ReturnType<typeof useNetworkEconomy>;
 
 export const format = (n: number) => n.toLocaleString();
-export const title = (s: string) => s.replace(/[-_]/g, ' ').replace(/^./, char => char.toUpperCase());
+export const title = (s: string) => avatarCopy(s.replace(/[-_]/g, ' ').replace(/^./, char => char.toUpperCase()));
 export const styleColor = (color: string) => ({ '--economy-accent': color }) as CSSProperties;
 
 export function EconomyBalance({ state }: { state: EconomyState }) {
