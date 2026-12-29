@@ -124,7 +124,7 @@ function ArenaIntro() {
       <p className="the-o-kicker">Game Library</p>
       <h1 id="directory-heading">THE <SignatureO /><span>.</span></h1>
     </div>
-    <div className="a08-arena-links"><a href={routes.hangout}>The Hangout</a><a href={routes.challenges}>Call Øuts</a></div>
+    
   </header>;
 }
 

@@ -8,9 +8,10 @@ import { economyRequest, type EconomyState, type Item } from '../NetworkEconomy'
 import { requestError } from '../hangout';
 import { useMotion } from '../motion/Motion';
 import { routes } from '../navigation';
-import { allItems, collectionLoadout, collections, equipKey, itemById, itemFromModelPath, items, randomize, slots, starter, tryEquip,
+import { allItems, collectionLoadout, loadoutPresentation, collections, equipKey, itemById, itemFromModelPath, items, randomize, slots, starter, tryEquip,
   type Cosmetic, type Loadout, type Pose, type Slot } from './domain';
 import type { ViewportActions } from './Viewport';
+import { useActiveFigure } from './ActiveFigure';
 import DegenPortrait from './Portrait';
 import './workshop.css';
 
@@ -38,6 +39,7 @@ function linkedPreview(search: string | undefined, base: Loadout) {
 export default function Workshop({ signedIn, economy, search, onSignIn }: {
   signedIn: boolean; search?: string; economy: EconomyState; onSignIn: () => void;
 }) {
+  const figure = useActiveFigure();
   const motion = useMotion();
   const view = useRef<ViewportActions>(null);
   const purchaseDialog = useRef<HTMLDialogElement>(null);
@@ -71,14 +73,7 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
   const head = itemById.get(displayed.head);
   const set = collections.find(collection => collection.id === head?.collection) ?? collections[0];
   const choices = items.filter(item => item.slot === slot && item.kind === kind && (!ownedOnly || owned.has(item.id)));
-  const matchedSet = collections.find(collection => {
-    const base = collectionLoadout(collection.id, allItems, false);
-    return slots.every(slot => base[slot] && base[slot] === displayed[slot]);
-  });
-  const displayedIds = Object.values(displayed);
-  const poster = matchedSet && (displayedIds.length === slots.length ? matchedSet.basePoster :
-    displayedIds.length === matchedSet.setItems.length && displayedIds.every(id => matchedSet.setItems.includes(id))
-      ? matchedSet.poster : undefined);
+  const { poster, matchedSet } = loadoutPresentation(displayed);
   const starterOwned = items.filter(item => item.unlock === 'starter').every(item => owned.has(item.id));
 
   useEffect(() => {
@@ -161,6 +156,7 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
         p_revision: saved.find(entry => entry.slot === preset)?.revision ?? 0,
       });
       setSaved(data.loadouts);
+      figure.saved();
       setName(data.loadouts.find(entry => entry.slot === preset)?.name ?? '');
       message(`Active ${avatarName} saved to your account.`);
     } catch (cause) { message('', avatarCopy(requestError(cause))); }

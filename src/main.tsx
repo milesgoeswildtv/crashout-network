@@ -9,14 +9,12 @@ import './hangout.css';
 const root = ReactDOM.createRoot(document.getElementById('root')!);
 const path = window.location.pathname;
 
-function render(Page: React.ComponentType) {
-  root.render(<React.StrictMode><DestinationCatalogProvider><Page /></DestinationCatalogProvider></React.StrictMode>);
+function render(page: React.ReactNode) {
+  root.render(<React.StrictMode>{page}</React.StrictMode>);
 }
 
-if (import.meta.env.DEV && import.meta.env.VITE_DEOEN_PREVIEW === 'true' && path === '/home') {
-  void import('./deoen/Preview').then(({ default: Preview }) => render(Preview));
-} else if (path === '/oauth/consent') {
-  render(OAuthConsent);
+if (path === '/oauth/consent') {
+  render(<DestinationCatalogProvider><OAuthConsent /></DestinationCatalogProvider>);
 } else {
-  void import('./asset08/Asset08').then(({ default: Asset08 }) => render(Asset08));
+  void import('./asset08/Asset08').then(({ default: Asset08 }) => render(<Asset08 />));
 }

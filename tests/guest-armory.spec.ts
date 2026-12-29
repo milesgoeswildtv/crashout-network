@@ -1,7 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { catalogFixture } from './helpers/gameCatalog';
 
+import { seedNetworkSession } from './helpers/networkSession';
+
 test('keeps retired catalog bookmarks resolvable without exposing the former storefront', async ({ page }) => {
+  await seedNetworkSession(page, 'Retired catalog QA');
   await page.route('**/rest/v1/network_destination_catalog_v1?**', route => route.fulfill({ json: catalogFixture }));
   await page.goto('/#shop/guest-list');
   await expect(page).toHaveURL(/\/exchange\/guest-list$/);

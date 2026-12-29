@@ -1,6 +1,6 @@
 import { avatarName } from './degen/brand';
 import {
-  Bell, Box, CalendarDays, ClipboardList, Gamepad2, House, Armchair, Medal, MessageCircle, Newspaper,
+  Bell, Box, CalendarDays, ClipboardList, Gamepad2, House, Radio, Medal, MessageCircle, Newspaper,
   Package, Settings, Shield, SlidersHorizontal, Store, Swords, TrendingUp, Users,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -11,7 +11,8 @@ export const routes = {
   home: '/home',
   hangout: '/hangout',
   players: '/people',
-  feed: '/feed',
+  feed: '/afterhours',
+  radio: '/radio',
   messages: '/messages',
   missions: '/objectives',
   rankings: '/rep',
@@ -35,20 +36,22 @@ export type Route = { page: Page; detail?: string; path: string; search?: string
 export const navigation = [
   { id: 'network', label: 'NETWØRK', links: [
     { page: 'home', label: 'Home', icon: House },
-    { page: 'hangout', label: 'The Hangout', icon: Armchair },
+    { page: 'feed', label: 'AFTERHØURS', icon: Newspaper },
     { page: 'players', label: 'People', icon: Users },
-    { page: 'feed', label: 'Feed', icon: Newspaper },
     { page: 'messages', label: 'Messages', icon: MessageCircle },
+    { page: 'events', label: 'Events', icon: CalendarDays },
+    { page: 'radio', label: 'CrashØut FM', icon: Radio },
   ] },
   { id: 'rep', label: 'MY NETWØRK', links: [
     { page: 'missions', label: 'OBJECTIVES', icon: ClipboardList },
     { page: 'rankings', label: 'REP', icon: TrendingUp },
     { page: 'street', label: 'LEGACY', icon: Medal },
     { page: 'stash', label: 'THE VAULT', icon: Package },
-    { page: 'degen', label: avatarName, icon: Box },
+    { page: 'degen', label: 'My ' + avatarName, icon: Box },
     { page: 'shop', label: 'THE EXCHANGE', icon: Store },
   ] },
   { id: 'games', label: 'THE Ø', links: [
+    { page: 'challenges', label: 'Call Øuts', icon: Swords },
     { page: 'destinations', label: 'Game Library', icon: Gamepad2 },
   ] },
   { id: 'preferences', label: 'PREFERENCES', links: [
@@ -67,7 +70,7 @@ export const socialLinks = [
 const uuid = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
 const slug = '[a-z0-9][a-z0-9-]{0,79}';
 const details = [
-  ['feed', '/feed/post/', uuid],
+  ['feed', '/afterhours/post/', uuid],
   ['events', '/events/', uuid],
   ['challenges', '/challenges/player/', '[a-z0-9]{6}'],
   ['dashboard', '/hangout/news/', uuid],
@@ -82,9 +85,10 @@ const details = [
 function matchRoute(pathname: string): Route | undefined {
   const aliases: Record<string, string> = {
     '/rap-sheet': routes.missions, '/progression': routes.rankings, '/street-cred': routes.street,
-    '/stash': routes.stash, '/black-market': routes.shop,
+    '/feed': routes.feed, '/stash': routes.stash, '/black-market': routes.shop,
   };
   const original = pathname.replace(/\/$/, '') || '/';
+  if (original === '/hangout') return { page: 'feed', path: routes.feed };
   if (original === '/enter') return { page: 'entry', path: routes.entry };
   const first = '/' + original.split('/')[1];
   const path = aliases[first] ? aliases[first] + original.slice(first.length) : original;
@@ -108,7 +112,11 @@ function legacyPath(hash: string) {
 function readRoute(): Route {
   const location = window.location;
   const alias = location.pathname === '/' || location.pathname === '/asset-08' ? legacyPath(location.hash) : undefined;
-  const route = (alias && matchRoute(alias)) || matchRoute(location.pathname) || { page: 'hangout' as const, path: routes.hangout };
+  const route = (alias && matchRoute(alias)) || matchRoute(location.pathname) || { page: 'feed' as const, path: routes.feed };
+  const highlight = new URLSearchParams(location.search).get('highlight');
+  if (route.page === 'home' && highlight && new RegExp('^' + uuid + '$', 'i').test(highlight)) {
+    return { page: 'feed', detail: highlight, path: routes.feed + '/post/' + highlight, search: '' };
+  }
   return { ...route, search: location.search };
 }
 
@@ -135,10 +143,9 @@ export function useAppRoute() {
   useEffect(() => {
     function sync() {
       const next = readRoute();
-      const current = matchRoute(location.pathname);
       const legacyHash = (location.pathname === '/' || location.pathname === '/asset-08') && legacyPath(location.hash);
-      if (legacyHash || current && current.path !== location.pathname) {
-        history.replaceState(history.state, '', next.path + location.search);
+      if (legacyHash || next.path !== location.pathname) {
+        history.replaceState(history.state, '', next.path + (next.search ?? ''));
       }
       setRoute(previous => previous.path === next.path && previous.search === next.search ? previous : next);
     }
