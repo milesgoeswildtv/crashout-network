@@ -267,7 +267,10 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
       </div>
     </div>
     <div className="degen-feedback" aria-live="polite">
-      {error ? <p className="degen-error">{error}</p> : economy.error && signedIn ? <p className="degen-error">Couldn’t load your inventory. <button onClick={economy.reload}>Retry</button></p> : economy.data?.enabled === false && signedIn ? <p>The Workshop is in preview mode. Equipping is temporarily paused.</p> : notice ? <p><Check size={14} /> {notice} {notice === `${avatarName} equipped.` && <a href={routes.home}>Return Home <ArrowUpRight size={13} /></a>}</p> :
+      {error ? <p className="degen-error">{error}</p> : notice ? <p><Check size={14} /> {notice}
+        {notice === `${avatarName} equipped.` && <a href={routes.home}>Return Home <ArrowUpRight size={13} /></a>}</p> :
+        signedIn && economy.error ? <p className="degen-error">Couldn’t load your inventory. <button onClick={economy.reload}>Retry</button></p> :
+        signedIn && economy.data?.enabled === false ? <p>The Workshop is in preview mode. Equipping is temporarily paused.</p> :
         <p>{signedIn ? `Equip your build to make it your active ${avatarName}.` : 'Guest preview · Sign in to claim your starter set and save builds.'}</p>}
     </div>
 
