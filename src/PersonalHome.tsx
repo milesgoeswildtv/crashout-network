@@ -1,10 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, Gamepad2, Medal, SlidersHorizontal, UserRound, Users } from 'lucide-react';
-import { useBrandCopy } from './brandLanguage';
+import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, Gamepad2, Medal, Users } from 'lucide-react';
 import { readAnnouncements, readGameVisits, type Announcement, type Profile, type Visit } from './NetworkHub';
-import { economyRequest, format, styleColor, type EconomyState } from './NetworkEconomy';
-import { CosmeticLayer } from './ProfilePresentation';
-import { RepEmblem } from './RepExperience';
+import { economyRequest, type EconomyState } from './NetworkEconomy';
 import { DestinationPoster } from './DestinationPoster';
 import { experienceArt } from './experienceArt';
 import { friendProfileIds, readAcceptedFriendships, readPlayerSummaries, type PlayerSummary } from './friendships';
@@ -16,56 +13,8 @@ import { ObjectiveActivity } from './Objectives';
 import { supabase } from './lib';
 import { gameCopy, gameRouteKey, gameStatus, useDestinationCatalog, type DestinationCard } from './useListedGames';
 import './personal-home.css';
-import PlayerDegenPortrait from './degen/PlayerPortrait';
-
-function HomeIdentity({ profile, economy }: { profile: Profile | null; economy: EconomyState }) {
-  const welcome = useBrandCopy('login');
-  const data = economy.data?.enabled ? economy.data : undefined;
-  const rep = data?.rep;
-  const equipped = (category: string) => data?.stash?.find(item => item.category === category &&
-    item.equipped.includes('network') && !item.placeholder);
-  const banner = equipped('banner');
-  const theme = equipped('profile-theme');
-  const border = equipped('profile-border');
-  const frame = equipped('avatar-frame');
-  const avatar = equipped('avatar')?.asset ?? profile?.avatar_url;
-  const title = equipped('title');
-  const accent = theme?.color ?? banner?.color ?? rep?.rank.color ?? '#c9df9d';
-
-  return <header className="personal-hero life-surface" style={styleColor(accent)}>
-    <img className="personal-hero-art" src={experienceArt.community} alt="" />
-    {theme?.asset && <CosmeticLayer key={theme.asset} className="personal-theme" source={theme.asset} />}
-    {banner?.asset && <CosmeticLayer key={banner.asset} className="personal-banner" source={banner.asset} />}
-    {border?.asset && <CosmeticLayer key={border.asset} className="personal-border" source={border.asset} />}
-    <LifeAtmosphere feature={!!(theme?.asset || banner?.asset)} />
-    <div className="personal-identity">
-      <div className="personal-avatar" aria-hidden="true">
-        <span>{profile?.display_name.slice(0, 2) || <UserRound size={28} />}</span>
-        {avatar && <CosmeticLayer key={avatar} className="personal-avatar-image" source={avatar} />}
-        {frame?.asset && <CosmeticLayer key={frame.asset} className="personal-avatar-frame" source={frame.asset} />}
-      </div>
-      <div className="personal-name">
-        <p>{welcome}</p>
-        <h1>{profile?.display_name ?? 'Welcome home'}</h1>
-        {profile && <span>@{profile.username}{title && <> <i aria-hidden="true">/</i> <strong>{title.name}</strong></>}</span>}
-      </div>
-    </div>
-    <div className="personal-hero-footer">
-      {rep && <a className="personal-rep" href={routes.rankings}>
-        <RepEmblem level={rep.level} />
-        <span><strong>REP {rep.level}</strong><small>{rep.rank.name} · {format(rep.xp)} XP</small>
-          {rep.next !== null && <span className="rep-progress" role="progressbar" aria-label="XP toward the next REP level"
-            aria-valuenow={rep.xp - rep.floor} aria-valuemin={0} aria-valuemax={rep.next - rep.floor}>
-            <i style={{ width: ((rep.xp - rep.floor) / (rep.next - rep.floor) * 100) + '%' }} /></span>}
-        </span>
-      </a>}
-      <a className="personal-customize personal-degen" href={routes.degen}>
-        <PlayerDegenPortrait playerId={profile?.player_id} /> DEGEN Workshop
-      </a>
-      <a className="personal-customize" href={routes.account + '/customize'}><SlidersHorizontal size={17} aria-hidden="true" /> Customize profile</a>
-    </div>
-  </header>;
-}
+import DeoenHome from './deoen/DeoenHome';
+import { networkHome } from './deoen/services';
 
 function SectionHeading({ id, title, href, action }: { id: string; title: string; href?: string; action?: string }) {
   return <div className="personal-section-heading"><h2 id={id}>{title}</h2>
@@ -254,6 +203,8 @@ function HomeDetails({ userId, economy, pending }: { userId: string; economy: Ec
 export default function PersonalHome({ userId, profile, economy, pending }: {
   userId: string; profile: Profile | null; economy: EconomyState; pending: Challenge[];
 }) {
+  const { games } = useDestinationCatalog();
+  const { revision, feedRevision, refreshFeed } = useHangout();
   const shortcuts: [string, ReactNode, string][] = [
     [routes.destinations, <Gamepad2 size={18} />, 'Game Library'],
     [routes.events, <CalendarDays size={17} />, 'Calendar'],
@@ -261,7 +212,8 @@ export default function PersonalHome({ userId, profile, economy, pending }: {
   ];
   return <div className="personal-home">
     <div className="personal-opening">
-      <HomeIdentity profile={profile} economy={economy} />
+      <DeoenHome profile={profile} service={networkHome} revision={revision + feedRevision} onPublished={refreshFeed}
+        mediaGame={slug => games.find(game => game.slug === slug)} />
       <nav className="personal-shortcuts" aria-label="Home shortcuts">
         {shortcuts.map(([href, icon, label]) => <a key={href} href={href}><span aria-hidden="true">{icon}</span>{label}</a>)}
       </nav>

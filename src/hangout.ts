@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 import { supabase } from './lib';
+import type { Finish } from './deoen/services';
 
 export const eventKinds = {
   event: 'Event',
@@ -31,7 +32,7 @@ export type FeedEntry = {
   edited_at: string | null;
   clip_path?: string | null;
   mine: boolean;
-  author: { username: string; name: string; avatar: string | null };
+  author: { username: string; name: string; avatar: string | null; player_id?: string; portrait?: string | null; finish?: Finish };
   reaction_count: number;
   reply_count: number;
   reacted: boolean;
