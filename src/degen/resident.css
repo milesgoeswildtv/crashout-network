@@ -16,6 +16,7 @@
   position: absolute; left: var(--x); top: var(--y);
   height: var(--figure-height); width: calc(var(--figure-height) * .82);
   transform: translate(-50%, -50%) scale(var(--depth));
+  transition: none;
 }
 .resident-range[data-moving=true] .resident {
   transition: left 2.35s linear, top 2.35s linear, transform 2.35s ease-in-out;

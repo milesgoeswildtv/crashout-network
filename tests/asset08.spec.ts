@@ -217,12 +217,14 @@ test('keeps one canvas through sidebar visits, scroll, history and sign-out', as
   const figure = page.locator('.resident');
   await page.getByRole('button', { name: 'Pause scene motion' }).click();
   await expect(figure).toHaveAttribute('data-pose', 'still');
-  const position = await figure.boundingBox();
+  const pausedSpot = await figure.getAttribute('style');
   const nav = await openNavigation(page);
   await expect(figure).toBeInViewport({ ratio: 1 });
   await nav.getByRole('link', { name: 'AFTERHØURS' }).click();
   await expect(page).toHaveURL(/\/afterhours$/);
   await expect(figure).toHaveAttribute('data-pose', 'still');
+  expect(await figure.getAttribute('style')).toBe(pausedSpot);
+  const position = await figure.boundingBox();
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   expect(await figure.boundingBox()).toEqual(position);
   expect(await canvas.evaluate((node, initial) => node === initial, original)).toBe(true);

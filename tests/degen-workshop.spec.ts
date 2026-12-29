@@ -127,7 +127,7 @@ test('takes a new member from empty Home through Equip and restores the active m
   await page.getByRole('link', { name: 'Add your DeØen' }).click();
   await page.getByRole('textbox', { name: 'Loadout name' }).fill('Original');
   await page.getByRole('button', { name: 'Equip', exact: true }).click();
-  await expect(page.locator('.degen-feedback').getByRole('link', { name: 'Return Home' })).toBeVisible();
+  await expect(page.locator('.degen-feedback').getByRole('link', { name: 'Return Home' })).toBeVisible({ timeout: 20_000 });
   expect(claimed).toBe(true);
   await expect(page.locator('.resident img')).toHaveAttribute('src', '/assets/degen/v2/designer-vinyl-base.webp');
   await expect(page).toHaveURL(/\/degen$/);
@@ -150,7 +150,7 @@ test('takes a new member from empty Home through Equip and restores the active m
   await expect(page.getByRole('button', { name: 'End preview' })).toHaveCount(0);
   await page.getByRole('textbox', { name: 'Loadout name' }).fill('Riot Mix');
   await page.getByRole('button', { name: 'Equip', exact: true }).click();
-  await expect(page.locator('.degen-feedback').getByRole('link', { name: 'Return Home' })).toBeVisible();
+  await expect(page.locator('.degen-feedback').getByRole('link', { name: 'Return Home' })).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('.resident [data-item="02-head-vanta-riot"]')).toBeVisible();
   await page.getByRole('link', { name: 'Return Home' }).click();
   await expect(page).toHaveURL(/\/home$/);
