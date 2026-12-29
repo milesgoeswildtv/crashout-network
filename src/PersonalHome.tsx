@@ -48,7 +48,7 @@ function NewsReel() {
       behavior: motion?.reduced || motion?.settings.profile === 'dead' || motion?.settings.switches.interface === false ? 'instant' : 'smooth' });
   };
   return <section className="personal-news" aria-labelledby="home-live-heading">
-    <SectionHeading id="home-live-heading" title="NETWØRK LIVE" href={routes.dashboard} action="Studio news" />
+    <SectionHeading id="home-live-heading" title="NETWØRK LIVE" href={routes.news} action="Studio news" />
     {news?.length ? <>
       <div className="personal-reel" ref={strip} onScroll={event => {
         setIndex(Math.round(event.currentTarget.scrollLeft / event.currentTarget.clientWidth));
@@ -59,7 +59,7 @@ function NewsReel() {
           <div className="personal-story-copy">
             <time dateTime={item.published_at}>{new Date(item.published_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</time>
             <h3>{gameCopy(item.title, games)}</h3>
-            <a href={'/hangout/news/' + item.id} tabIndex={i === index ? undefined : -1}>Read article <ArrowUpRight size={15} aria-hidden="true" /></a>
+            <a href={routes.news + '/' + item.id} tabIndex={i === index ? undefined : -1}>Read article <ArrowUpRight size={15} aria-hidden="true" /></a>
           </div>
         </article>)}
       </div>
@@ -72,6 +72,28 @@ function NewsReel() {
       <img src={experienceArt.community} alt="" /><LifeAtmosphere />
       <p>{news === undefined ? 'Loading studio news…' : news === null ? 'Studio news is unavailable.' : 'You’re caught up with the studio.'}</p>
     </div>}
+  </section>;
+}
+
+export function StudioNews({ id }: { id?: string }) {
+  const { games } = useDestinationCatalog();
+  const [items, setItems] = useState<Announcement[] | null>();
+  useEffect(() => {
+    let current = true;
+    Promise.resolve(readAnnouncements(id ? 1 : 50, id)).then(result => {
+      if (current) setItems(result?.data ?? null);
+    }).catch(() => { if (current) setItems(null); });
+    return () => { current = false; };
+  }, [id]);
+  const article = id ? items?.find(item => item.id === id) : undefined;
+  return <section className="hub-module">
+    {id && <a className="hub-link" href={routes.news}>All studio news</a>}
+    <h1>{article ? gameCopy(article.title, games) : 'Studio news'}</h1>
+    {items === undefined ? <p role="status">Loading studio news…</p> : !items ? <p>Studio news is unavailable.</p> :
+      article ? <><time dateTime={article.published_at}>{new Date(article.published_at).toLocaleDateString()}</time>
+        <p className="feed-body">{gameCopy(article.body, games)}</p></> :
+      id ? <p>This article is unavailable.</p> : items.length ? <ul className="hub-news">{items.map(item =>
+        <li key={item.id}><a href={routes.news + '/' + item.id}>{gameCopy(item.title, games)}</a></li>)}</ul> : <p>No announcements yet.</p>}
   </section>;
 }
 

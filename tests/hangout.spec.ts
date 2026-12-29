@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { localSql, seedNetworkSession } from './helpers/networkSession';
 
-test('opens both panels, locks in an event, and replies from the condensed feed', async ({ page }) => {
+test('locks in an event on Events and replies to a post in AFTERHØURS', async ({ page }) => {
   const member = await seedNetworkSession(page, 'Hangout QA');
   const id = randomUUID();
   const giveaway = 'Hangout giveaway ' + id.slice(0, 8);
@@ -99,6 +99,9 @@ test('publishes and plays a video in Clips and the Royalty showcase', async ({ p
   expect(auth.ok(), 'Clip publication must pass the local Auth user check').toBe(true);
   const clip = page.getByRole('main').locator('.feed-card').filter({ hasText: 'Royalty video fixture' });
   await expect(clip.locator('video')).toHaveAttribute('src', /network-clips/);
+  await clip.getByRole('link', { name: 'Open highlight' }).click();
+  await expect(page.getByRole('heading', { name: 'Conversation' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Join this clip’s table/ })).toHaveCount(0);
   await page.goto('/#dashboard');
   const royalty = page.getByRole('region', { name: 'CrashØut Royalty' });
   await expect(royalty.getByText('Today’s top clip')).toBeVisible();

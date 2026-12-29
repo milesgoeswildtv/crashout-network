@@ -3,7 +3,7 @@
   --home-line: #4b5145;
   --home-ink: #f5f4ea;
   display: grid;
-  grid-template-columns: minmax(0, 1.19fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: clamp(20px, 3.2vw, 44px) clamp(18px, 2.4vw, 34px);
   max-width: 1550px;
@@ -106,3 +106,5 @@
 .member-figure.degen-stage { height:clamp(260px,32vw,420px); min-height:0; background:radial-gradient(ellipse at center,#ef6b51,#a33529); }
 .member-figure > img { width:100%;height:100%;object-fit:contain; }
 @media(max-width:540px) { .member-home-hero { grid-template-columns:minmax(0,1fr); } .member-figure.degen-stage {height:245px;grid-row:1;} .member-home-copy {padding-block:14px;} }
+.member-figure-control { position:absolute; right:12px; bottom:12px; background:#161714; color:#f6f1e5; border:1px solid #777; border-radius:4px; padding:8px 12px; }
+.member-figure > p[role="status"] { padding:16px; }

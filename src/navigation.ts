@@ -13,6 +13,7 @@ export const routes = {
   players: '/people',
   feed: '/afterhours',
   radio: '/radio',
+  news: '/news',
   messages: '/messages',
   missions: '/objectives',
   rankings: '/rep',
@@ -73,7 +74,7 @@ const details = [
   ['feed', '/afterhours/post/', uuid],
   ['events', '/events/', uuid],
   ['challenges', '/challenges/player/', '[a-z0-9]{6}'],
-  ['dashboard', '/hangout/news/', uuid],
+  ['news', '/news/', uuid],
   ['destinations', '/games/', slug],
   ['shop', routes.shop + '/', slug],
   ['stash', routes.stash + '/', slug],
@@ -88,6 +89,7 @@ function matchRoute(pathname: string): Route | undefined {
     '/feed': routes.feed, '/stash': routes.stash, '/black-market': routes.shop,
   };
   const original = pathname.replace(/\/$/, '') || '/';
+  if (original.startsWith('/hangout/news/')) return matchRoute(original.replace('/hangout/news/', '/news/'));
   if (original === '/hangout') return { page: 'feed', path: routes.feed };
   if (original === '/enter') return { page: 'entry', path: routes.entry };
   const first = '/' + original.split('/')[1];

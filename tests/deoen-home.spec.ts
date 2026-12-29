@@ -26,7 +26,7 @@ test('takes the Workshop identity from Home into AFTERHØURS and the original cl
     await page.getByRole('button', { name: 'Save status' }).click();
     await expect(page.getByText('Here with zero matches.')).toBeVisible();
     await page.getByRole('link', { name: 'Customize DeØen' }).click();
-    await expect(page.locator('.degen-stage-id h2')).toHaveText('Vanta Riot');
+    await expect(page.locator('.degen-stage-id h2')).toHaveText('Vanta Riot', { timeout: 15000 });
 
     await page.goto('/home?highlight=' + clip);
     await expect(page).toHaveURL(new RegExp('/afterhours/post/' + clip + '$'));

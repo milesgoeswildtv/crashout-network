@@ -28,7 +28,7 @@ import type { AppAppearance } from './AppPreview';
 import { MotionControls, useMotion } from './motion/Motion';
 import { BrandLanguagePreference, brand, useBrandCopy } from './brandLanguage';
 import { FirstArrival, SignInStage, WebsiteArrival } from './BrandSurfaces';
-import PersonalHome from './PersonalHome';
+import PersonalHome, { StudioNews } from './PersonalHome';
 import { LifeAtmosphere } from './motion/Life';
 import { useNetworkEconomy } from './NetworkEconomy';
 
@@ -353,6 +353,9 @@ function AppContent({
     case 'home':
       page = session && <PersonalHome key={memberKey} profile={profile} />;
       break;
+    case 'news':
+      page = <StudioNews key={route.path} id={route.detail} />;
+      break;
     case 'dashboard':
     case 'destinations':
       page = <NetworkHub
@@ -363,7 +366,6 @@ function AppContent({
         session={session}
         profile={profile}
         unreadCount={unreadCount}
-        announcementId={active === 'dashboard' ? route.detail ?? null : null}
         onRegister={register}
       />;
       break;

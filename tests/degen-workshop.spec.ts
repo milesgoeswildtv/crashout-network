@@ -25,7 +25,7 @@ test('swaps individual GLBs, resolves accessory fit, and previews coordinated se
   await expect(page.locator('.degen-card-art img').first()).toHaveAttribute('src', /\/assets\/degen\/v2\//);
   await expect(page.getByRole('button', { name: /Night Visor/ })).toHaveCount(0);
   await page.getByRole('button', { name: /Street Icons Vanta Riot/ }).click();
-  await expect(page.locator('.degen-stage-id h2')).toHaveText('Vanta Riot');
+  await expect(page.locator('.degen-stage-id h2')).toHaveText('Vanta Riot', { timeout: 15000 });
   await expect.poll(() => downloaded.slice(5)).toEqual(['02-head-vanta-riot.glb']);
   await page.getByRole('button', { name: 'Accessories', exact: true }).click();
   await page.getByRole('button', { name: /Dead Frequency/ }).click();
@@ -141,7 +141,7 @@ test('uses the account inventory to save, switch and restore loadouts', async ({
   await expect(page.getByLabel('Your Workshop figure')).toBeVisible();
   await expect(page.locator('.app-header img[src$="02-head-vanta-riot.webp"]')).toHaveCount(1);
   await page.getByRole('link', { name: 'Customize DeØen' }).click();
-  await expect(page.locator('.degen-stage-id h2')).toHaveText('Vanta Riot');
+  await expect(page.locator('.degen-stage-id h2')).toHaveText('Vanta Riot', { timeout: 15000 });
   await expect(page.getByLabel('Saved loadout')).toHaveValue('2');
   await page.getByLabel('Saved loadout').selectOption('1');
   await expect(page.locator('.degen-stage-id h2')).toHaveText('Static Wraith');

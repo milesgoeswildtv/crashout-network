@@ -11,14 +11,12 @@ import { routes } from '../navigation';
 import { allItems, collectionLoadout, loadoutPresentation, collections, equipKey, itemById, itemFromModelPath, items, randomize, slots, starter, tryEquip,
   type Cosmetic, type Loadout, type Pose, type Slot } from './domain';
 import type { ViewportActions } from './Viewport';
-import { useActiveFigure } from './ActiveFigure';
+import { useActiveFigure, type SavedLoadout, type WorkshopAccount } from './ActiveFigure';
 import DegenPortrait from './Portrait';
 import './workshop.css';
 
 const Viewport = lazy(() => import('./Viewport'));
 const icons = { head: ScanFace, arms: Hand, torso: Shirt, legs: Layers3, feet: Footprints };
-type Saved = { slot: number; name: string; items: Loadout; active: boolean; revision: number };
-type Account = { loadouts: Saved[] };
 const collectionSlug = (id: string) => 'degen-' + id;
 
 const loadedOrStarter = (parts: Loadout) => ({ ...starter, ...parts });
@@ -40,24 +38,26 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
   signedIn: boolean; search?: string; economy: EconomyState; onSignIn: () => void;
 }) {
   const figure = useActiveFigure();
+  const initialized = useRef(false);
+  const initialParts = figure.parts ?? starter;
   const motion = useMotion();
   const view = useRef<ViewportActions>(null);
   const purchaseDialog = useRef<HTMLDialogElement>(null);
   const purchaseRequest = useRef('');
   const partsHeading = useRef<HTMLHeadingElement>(null);
-  const [slot, setSlot] = useState<Slot>(() => linkedPreview(search, starter)?.item?.slot ?? 'head');
-  const [kind, setKind] = useState<Cosmetic['kind']>(() => linkedPreview(search, starter)?.item?.kind ?? 'primary');
+  const [slot, setSlot] = useState<Slot>(() => linkedPreview(search, initialParts)?.item?.slot ?? 'head');
+  const [kind, setKind] = useState<Cosmetic['kind']>(() => linkedPreview(search, initialParts)?.item?.kind ?? 'primary');
   const [ownedOnly, setOwnedOnly] = useState(false);
-  const [parts, setParts] = useState<Loadout>(starter);
-  const [tryOn, setTryOn] = useState<{ item?: Cosmetic; collection?: string; parts: Loadout } | undefined>(() => linkedPreview(search, starter));
+  const [parts, setParts] = useState<Loadout>(initialParts);
+  const [tryOn, setTryOn] = useState<{ item?: Cosmetic; collection?: string; parts: Loadout } | undefined>(() => linkedPreview(search, initialParts));
   const [pose, setPose] = useState<Pose>('idle');
-  const [saved, setSaved] = useState<Saved[]>([]);
+  const [saved, setSaved] = useState<SavedLoadout[]>([]);
   const [preset, setPreset] = useState(1);
   const [name, setName] = useState('');
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [ready, setReady] = useState(!signedIn);
+  const ready = !signedIn || !!figure.account;
   const [offer, setOffer] = useState<Item>();
 
   const owned = useMemo(() => new Set((economy.data?.stash ?? []).flatMap(row => {
@@ -77,22 +77,18 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
   const starterOwned = items.filter(item => item.unlock === 'starter').every(item => owned.has(item.id));
 
   useEffect(() => {
-    if (!signedIn) return;
-    let active = true;
-    void economyRequest<Account>('network_degen_loadouts_v1').then(data => {
-      if (!active) return;
-      setReady(true);
-      setSaved(data.loadouts);
-      const current = data.loadouts.find(item => item.active);
-      if (current) {
-        setParts(loadedOrStarter(current.items));
-        setTryOn(linkedPreview(search, loadedOrStarter(current.items)));
-        setPreset(current.slot);
-        setName(current.name);
-      }
-    }).catch(cause => { if (active) setError(avatarCopy(requestError(cause))); });
-    return () => { active = false; };
-  }, [search, signedIn]);
+    if (!figure.account || initialized.current) return;
+    initialized.current = true;
+    setSaved(figure.account.loadouts);
+    const current = figure.account.loadouts.find(row => row.active);
+    if (current) {
+      const equipped = loadedOrStarter(current.items);
+      setParts(equipped);
+      setTryOn(linkedPreview(search, equipped));
+      setPreset(current.slot);
+      setName(current.name);
+    }
+  }, [figure.account, search]);
 
   function message(text = '', problem = '') {
     setNotice(text);
@@ -151,12 +147,12 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
     if (!signedIn) { onSignIn(); return; }
     setBusy(true);
     try {
-      const data = await economyRequest<Account>('network_degen_save_v1', {
+      const data = await economyRequest<WorkshopAccount>('network_degen_save_v1', {
         p_slot: preset, p_name: name.trim() || 'Loadout ' + preset, p_items: parts,
         p_revision: saved.find(entry => entry.slot === preset)?.revision ?? 0,
       });
       setSaved(data.loadouts);
-      figure.saved();
+      figure.applySaved(data);
       setName(data.loadouts.find(entry => entry.slot === preset)?.name ?? '');
       message(`Active ${avatarName} saved to your account.`);
     } catch (cause) { message('', avatarCopy(requestError(cause))); }
@@ -214,8 +210,9 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
         <Suspense fallback={<div className="degen-fallback">
           {poster ? <img src={poster} alt="" /> : head && <DegenPortrait head={head.id} decorative />}
         </div>}>
-          <Viewport ref={view} parts={displayed} pose={motion?.reduced && pose === 'idle' ? 'still' : pose} poster={poster} />
+          {ready && <Viewport ref={view} parts={displayed} pose={motion?.reduced && pose === 'idle' ? 'still' : pose} poster={poster} />}
         </Suspense>
+        {!ready && <p role="status">{figure.error ? <>Your saved DeØen could not be loaded. <button onClick={figure.refresh}>Retry</button></> : 'Loading your DeØen…'}</p>}
         <div className="degen-stage-id">
           <p>{matchedSet?.name ?? (tryOn?.collection ? set.name : 'Custom build')}</p>
           <h2>{head?.name ?? avatarName}</h2>

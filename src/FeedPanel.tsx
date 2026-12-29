@@ -198,7 +198,8 @@ function EntryCard({ entry, thread, onUpdate, conversation, refreshBlocked }: {
       </header>
       <p className="feed-body">{entry.body}</p>
       {entry.clip_path && <NetworkClip key={entry.clip_path} path={entry.clip_path} label={`Clip by ${entry.author.name}`} />}
-      {thread && entry.clip_path && <ClipTable id={entry.id} />}
+      {entry.clip_path && (thread ? <ClipTable id={entry.id} />
+        : <a className="feed-action" href={postLink}>Open highlight</a>)}
       <div className="feed-post-actions">
         {entry.audience && <>
           <button type="button" className="feed-action" disabled={busy} aria-pressed={entry.reacted}

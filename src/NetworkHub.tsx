@@ -12,8 +12,9 @@ import HangoutHome from './HangoutHome';
 export type Announcement = { id: string; title: string; body: string; published_at: string };
 export type Profile = { player_id: string; username: string; display_name: string; avatar_url: string | null; created_at?: string };
 export type Visit = { slug: string; launch_count: number; last_launched_at: string };
-export function readAnnouncements(limit = 10) {
-  return supabase?.from('network_announcements').select('id,title,body,published_at').order('published_at', { ascending: false }).limit(limit);
+export function readAnnouncements(limit = 10, id?: string) {
+  const query = supabase?.from('network_announcements').select('id,title,body,published_at').order('published_at', { ascending: false }).limit(limit);
+  return id ? query?.eq('id', id) : query;
 }
 
 export function readGameVisits(userId: string) {
@@ -22,14 +23,13 @@ export function readGameVisits(userId: string) {
     .order('last_launched_at', { ascending: false });
 }
 
-export default function NetworkHub({ directory, destinationSlug, directoryIntro, session, profile, unreadCount, announcementId, onRegister }: {
+export default function NetworkHub({ directory, destinationSlug, directoryIntro, session, profile, unreadCount, onRegister }: {
   directory: boolean;
   destinationSlug?: string;
   directoryIntro?: ReactNode;
   session: Session | null;
   profile: Profile | null;
   unreadCount: number | null;
-  announcementId: string | null;
   onRegister: () => void;
 }) {
   const { games: destinations, loading, error: catalogError, reload: refreshCatalog } = useDestinationCatalog();
@@ -92,13 +92,6 @@ export default function NetworkHub({ directory, destinationSlug, directoryIntro,
       {launching === destination.slug ? 'Opening…' : text} <ArrowUpRight size={15} aria-hidden="true" />
     </a>;
   }
-
-  useEffect(() => {
-    if (!announcementId || !news) return;
-    const item = document.getElementById('network-news-' + announcementId);
-    item?.focus({ preventScroll: true });
-    item?.scrollIntoView({ block: 'center' });
-  }, [announcementId, news]);
 
   const selected = destinationSlug ? destinations.find(game => matchesGame(game, destinationSlug)) : undefined;
   const recentGames = visits?.flatMap(visit => {

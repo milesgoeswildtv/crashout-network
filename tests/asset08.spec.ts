@@ -75,7 +75,7 @@ async function mockNetwork(page: Page, signedIn: boolean, motionFixture: {
   const session = {
     access_token, refresh_token: 'fixture', token_type: 'bearer', expires_at: exp, expires_in: 3600,
     user: { id, aud: 'authenticated', user_metadata: {}, app_metadata: { provider: 'discord' },
-      created_at: motionFixture.recentSignup ? new Date(now + 500).toISOString() : created_at },
+      created_at },
   };
   if (signedIn) {
     await page.addInitScript(({ key, session }) => localStorage.setItem(key, JSON.stringify(session)), {
@@ -98,7 +98,7 @@ async function mockNetwork(page: Page, signedIn: boolean, motionFixture: {
         if (!motionFixture.oauth) return json([]);
         expect(args.auth_code).toBe('qa-pkce-code');
         expect(args.code_verifier).toBeTruthy();
-        return json(session);
+        return json(motionFixture.recentSignup ? { ...session, user: { ...session.user, created_at: new Date().toISOString() } } : session);
       case 'network_announcements':
         return json([
           { id: 'ab080000-0000-4000-8000-000000000051', title: 'Killeя Amøng Us patch notes', body: 'Full playtest notes for the test environment.', published_at: created_at },
@@ -560,10 +560,15 @@ test('plays the standalone website arrival, completes OAuth signup and opens the
   await expect(page).toHaveURL(/\/home$/);
   const main = page.getByRole('main');
   await expect(main.getByRole('link', { name: 'Customize DeØen' })).toHaveAttribute('href','/degen');
-  await expect(main.getByLabel('Your Workshop figure')).toBeVisible();
+  const figure = main.getByRole('group', { name: 'Your Workshop figure' });
+  const poster = figure.getByRole('img', { name: 'Static Wraith Workshop figure' });
+  await expect(poster).toHaveAttribute('src', '/assets/degen/v2/designer-vinyl-base.webp');
+  await expect.poll(() => poster.evaluate(node => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   await expect(main.getByRole('heading', { name: /DEGEN KILLERS CLUB patch notes/i })).toBeVisible();
   await expect(main.getByRole('textbox', { name: 'Write a post' })).toHaveCount(0);
   await page.screenshot({ path: info.outputPath('05-personal-home-desktop.png'), fullPage: true });
+  await figure.getByRole('button', { name: 'View in 3D' }).click();
+  await expect(figure.locator('canvas')).toHaveCount(1);
   await stopRecording?.();
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
   expect(await nav.getByRole('group', { name: 'NETWØRK', exact: true }).getByRole('link').first().textContent()).toBe('Home');
@@ -614,6 +619,8 @@ test('waits for an existing member at every root visit and preserves mobile navi
   await expect(page).toHaveURL(/\/home$/);
   await expect(page.getByRole('heading', { name: 'fixture_player', exact: true })).toBeVisible();
   await expect(page.getByText('YOU’RE ONE OF US NOW.')).toHaveCount(0);
+  const poster = page.getByRole('img', { name: 'Static Wraith Workshop figure' });
+  await expect.poll(() => poster.evaluate(node => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   for (const width of [320, 375, 390, 430, 768]) {
     await page.setViewportSize({ width, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
