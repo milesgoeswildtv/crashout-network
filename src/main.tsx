@@ -13,7 +13,9 @@ function render(Page: React.ComponentType) {
   root.render(<React.StrictMode><DestinationCatalogProvider><Page /></DestinationCatalogProvider></React.StrictMode>);
 }
 
-if (path === '/oauth/consent') {
+if (import.meta.env.DEV && import.meta.env.VITE_DEOEN_PREVIEW === 'true' && path === '/home') {
+  void import('./deoen/Preview').then(({ default: Preview }) => render(Preview));
+} else if (path === '/oauth/consent') {
   render(OAuthConsent);
 } else {
   void import('./asset08/Asset08').then(({ default: Asset08 }) => render(Asset08));

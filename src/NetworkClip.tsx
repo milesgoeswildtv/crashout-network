@@ -22,8 +22,8 @@ export async function publishClip(file: File, body: string, audience: 'network' 
   }
 }
 
-export default function NetworkClip({ path, label, onPlay, onPause, tapToLoad = false }: {
-  path: string; label: string; tapToLoad?: boolean;
+export default function NetworkClip({ path, label, onPlay, onPause, tapToLoad = false, autoPlay = false }: {
+  path: string; label: string; tapToLoad?: boolean; autoPlay?: boolean;
   onPlay?: (event: SyntheticEvent<HTMLVideoElement>) => void;
   onPause?: () => void;
 }) {
@@ -52,6 +52,6 @@ export default function NetworkClip({ path, label, onPlay, onPause, tapToLoad = 
     setError(false); setSource(''); setAttempt(value => value + 1);
   }}>Reload clip</button>;
   if (!source) return <p role="status">Loading clip…</p>;
-  return <video className="network-clip" controls playsInline preload="metadata" src={source}
+  return <video className="network-clip" controls playsInline autoPlay={autoPlay} preload="metadata" src={source}
     aria-label={label} onPlay={onPlay} onPause={onPause} onEnded={onPause} onError={() => { setError(true); onPause?.(); }} />;
 }
