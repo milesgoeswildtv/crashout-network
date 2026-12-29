@@ -35,7 +35,8 @@ export function createCatalog(standard) {
   const { slots, rig } = standard;
   const catalog = {
     collections: collections.map(({ id, name, number, character, color, description, rarity }) =>
-      ({ id, name, number, character, color, description, rarity, poster: `/assets/degen/v1/${id}.webp` })),
+      ({ id, name, number, character, color, description, rarity,
+        poster: `/assets/degen/v2/${id}.webp`, basePoster: `/assets/degen/v2/${id}-base.webp` })),
     items: collections.flatMap((collection, index) => slots.flatMap((slot, part) => ['primary', 'accessory'].map(kind => {
       const accessory = kind === 'accessory';
       const name = (accessory ? collection.extras : collection.body)[part];
@@ -44,8 +45,8 @@ export function createCatalog(standard) {
       return {
         id, name, collection: collection.id, kind, slot, rarity: collection.rarity,
         description: accessory ? `A ${category} collectible from ${collection.name}.` : collection.description,
-        model: `/assets/degen/v1/${id}.glb`, preview: `/assets/degen/v1/${id}.webp`,
-        rig, profile: collection.profile, assetVersion: 1, materials: 'embedded-pbr',
+        model: `/assets/degen/v2/${id}.glb`, preview: `/assets/degen/v2/${id}.webp`,
+        rig, profile: collection.profile, assetVersion: 2, materials: 'embedded-pbr',
         unlock: index === 0 ? 'starter' : 'exchange',
         ...(accessory ? { category: `${slot}-${category}`, socket: category, fit: slot === 'head' ? collection.id : 'universal', offset: [0, 0, 0], excludes: [] } :
           { sockets: [{ id: category, bone, position: slot === 'head' ? [0, [.64, .74, .63][index], 0] : position,

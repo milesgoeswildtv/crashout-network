@@ -30,6 +30,12 @@ $$;
 
 select pg_temp.assert(not has_function_privilege('anon','public.network_degen_save_v1(integer,text,jsonb,integer)','EXECUTE'),'anon save privilege');
 select pg_temp.assert(not has_table_privilege('authenticated','network_economy.degen_loadouts','SELECT'),'direct loadout read privilege');
+select pg_temp.assert((select count(*) from network_economy.degen_parts part
+  join network_economy.items item using (product_id)
+  where part.definition->>'assetVersion'='2'
+    and item.asset='/assets/degen/v2/'||part.id||'.glb' and item.asset=part.definition->>'model'
+    and item.preview=part.definition->>'preview') >= 30,'launch asset and exchange preview versions agree');
+select pg_temp.assert((select name from network_economy.rarities where id='degen')='DeØen','rarity display name');
 
 do $$
 declare

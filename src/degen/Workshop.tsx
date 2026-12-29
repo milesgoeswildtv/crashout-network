@@ -1,3 +1,4 @@
+import { avatarCopy, avatarName } from './brand';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Box, Check, ChevronRight, Crosshair, Footprints, Hand,
@@ -7,7 +8,7 @@ import { economyRequest, type EconomyState, type Item } from '../NetworkEconomy'
 import { requestError } from '../hangout';
 import { useMotion } from '../motion/Motion';
 import { routes } from '../navigation';
-import { allItems, collectionLoadout, collections, equipKey, itemById, items, randomize, slots, starter, tryEquip,
+import { allItems, collectionLoadout, collections, equipKey, itemById, itemFromModelPath, items, randomize, slots, starter, tryEquip,
   type Cosmetic, type Loadout, type Pose, type Slot } from './domain';
 import type { ViewportActions } from './Viewport';
 import DegenPortrait from './Portrait';
@@ -57,21 +58,27 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
   const [ready, setReady] = useState(!signedIn);
   const [offer, setOffer] = useState<Item>();
 
-  const owned = useMemo(() => {
-    const assets = new Set(economy.data?.stash?.filter(row => !row.placeholder).map(row => row.asset));
-    return new Set(items.filter(item => assets.has(item.model)).map(item => item.id));
-  }, [economy.data?.stash]);
+  const owned = useMemo(() => new Set((economy.data?.stash ?? []).flatMap(row => {
+    const item = row.placeholder ? undefined : itemFromModelPath(row.asset);
+    return item ? [item.id] : [];
+  })), [economy.data?.stash]);
   const catalog = economy.data?.catalog ?? [];
-  const findOffer = (item: Cosmetic) => catalog.find(row => row.asset === item.model);
+  const findOffer = (item: Cosmetic) => catalog.find(row => itemFromModelPath(row.asset)?.id === item.id);
   const findSetOffer = (id: string) => catalog.find(row => row.category === 'bundle' &&
-    row.collection_id === collectionSlug(id) && row.preview === '/assets/degen/v1/' + id + '.webp');
+    row.collection_id === collectionSlug(id) && row.preview?.split('/').at(-1) === id + '.webp');
   const available = signedIn ? owned : allItems;
   const displayed = tryOn?.parts ?? parts;
   const head = itemById.get(displayed.head);
   const set = collections.find(collection => collection.id === head?.collection) ?? collections[0];
   const choices = items.filter(item => item.slot === slot && item.kind === kind && (!ownedOnly || owned.has(item.id)));
-  const matchedSet = collections.find(collection => slots.every(part => itemById.get(displayed[part])?.collection === collection.id)
-    && Object.keys(displayed).length === 5);
+  const matchedSet = collections.find(collection => {
+    const base = collectionLoadout(collection.id, allItems, false);
+    return slots.every(slot => base[slot] && base[slot] === displayed[slot]);
+  });
+  const displayedIds = Object.values(displayed);
+  const poster = matchedSet && (displayedIds.length === slots.length ? matchedSet.basePoster :
+    displayedIds.length === matchedSet.setItems.length && displayedIds.every(id => matchedSet.setItems.includes(id))
+      ? matchedSet.poster : undefined);
   const starterOwned = items.filter(item => item.unlock === 'starter').every(item => owned.has(item.id));
 
   useEffect(() => {
@@ -88,7 +95,7 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
         setPreset(current.slot);
         setName(current.name);
       }
-    }).catch(cause => { if (active) setError(requestError(cause)); });
+    }).catch(cause => { if (active) setError(avatarCopy(requestError(cause))); });
     return () => { active = false; };
   }, [search, signedIn]);
 
@@ -132,7 +139,7 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
     setName(loadout?.name ?? '');
     setTryOn(undefined);
     if (loadout) setParts(loadedOrStarter(loadout.items));
-    message(loadout ? 'Loadout selected. Save to make it your active DEGEN.' : 'Save your current build to this slot.');
+    message(loadout ? `Loadout selected. Save to make it your active ${avatarName}.` : 'Save your current build to this slot.');
   }
   async function claim() {
     setBusy(true);
@@ -142,7 +149,7 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
       setParts(collectionLoadout(collections[0].id, allItems));
       setTryOn(undefined);
       message('Designer Vinyl starter set added to your Vault.');
-    } catch (cause) { message('', requestError(cause)); }
+    } catch (cause) { message('', avatarCopy(requestError(cause))); }
     finally { setBusy(false); }
   }
   async function save() {
@@ -155,8 +162,8 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
       });
       setSaved(data.loadouts);
       setName(data.loadouts.find(entry => entry.slot === preset)?.name ?? '');
-      message('Active DEGEN saved to your account.');
-    } catch (cause) { message('', requestError(cause)); }
+      message(`Active ${avatarName} saved to your account.`);
+    } catch (cause) { message('', avatarCopy(requestError(cause))); }
     finally { setBusy(false); }
   }
   function openOffer(item: Item) {
@@ -173,7 +180,7 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
       purchaseDialog.current?.close();
       economy.reload();
       message(offer.name + ' added to your Vault.');
-    } catch (cause) { message('', requestError(cause)); }
+    } catch (cause) { message('', avatarCopy(requestError(cause))); }
     finally { setBusy(false); }
   }
   function browse(nextSlot: Slot) {
@@ -189,8 +196,8 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
   return <section className="degen-workshop" aria-labelledby="degen-title">
     <header className="degen-heading">
       <div>
-        <p className="degen-crumb"><a href={routes.stash}>THE VAULT</a><ChevronRight size={12} /> DEGEN WORKSHOP</p>
-        <h1 id="degen-title">DEGEN<span>.</span></h1>
+        <p className="degen-crumb"><a href={routes.stash}>THE VAULT</a><ChevronRight size={12} /> {avatarName} Workshop</p>
+        <h1 id="degen-title" aria-label={avatarName}>De<span>Ø</span>en</h1>
         <p>Build your NetwØrk collectible. Mix parts from any drop.</p>
       </div>
       <a href={routes.shop + '/degen'} className="degen-button degen-exchange">The Exchange <ArrowUpRight size={15} /></a>
@@ -209,13 +216,13 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
           </label>
         </div>
         <Suspense fallback={<div className="degen-fallback">
-          {matchedSet ? <img src={matchedSet.poster} alt="" /> : head && <DegenPortrait head={head.id} decorative />}
+          {poster ? <img src={poster} alt="" /> : head && <DegenPortrait head={head.id} decorative />}
         </div>}>
-          <Viewport ref={view} parts={displayed} pose={motion?.reduced && pose === 'idle' ? 'still' : pose} poster={matchedSet?.poster} />
+          <Viewport ref={view} parts={displayed} pose={motion?.reduced && pose === 'idle' ? 'still' : pose} poster={poster} />
         </Suspense>
         <div className="degen-stage-id">
           <p>{matchedSet?.name ?? (tryOn?.collection ? set.name : 'Custom build')}</p>
-          <h2>{head?.name ?? 'DEGEN'}</h2>
+          <h2>{head?.name ?? avatarName}</h2>
         </div>
         <div className="degen-view-controls" aria-label="Figure controls">
           <button aria-label="Rotate left" title="Rotate left" onClick={() => view.current?.orbit(-Math.PI / 6)}><ArrowLeft size={16} /></button>
@@ -280,7 +287,7 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
     </div>
     <div className="degen-feedback" aria-live="polite">
       {error ? <p className="degen-error">{error}</p> : notice ? <p><Check size={14} /> {notice}</p> :
-        <p>{signedIn ? 'Save your build to make it your active DEGEN.' : 'Guest preview · Sign in to claim your starter set and save builds.'}</p>}
+        <p>{signedIn ? `Save your build to make it your active ${avatarName}.` : 'Guest preview · Sign in to claim your starter set and save builds.'}</p>}
     </div>
 
     <section className="degen-parts" aria-labelledby="degen-parts-heading">
@@ -297,7 +304,7 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
       {choices.length ? <div className="degen-cards">
         {choices.map(item => {
           const equipped = parts[equipKey(item)] === item.id;
-          const rarity = (economy.data?.stash ?? []).find(row => row.asset === item.model)?.rarity_name ?? findOffer(item)?.rarity_name ??
+          const rarity = (economy.data?.stash ?? []).find(row => itemFromModelPath(row.asset)?.id === item.id)?.rarity_name ?? findOffer(item)?.rarity_name ??
             (item.rarity === 'common' ? 'CØMMØN' : item.rarity.toUpperCase());
           const previewing = tryOn?.item?.id === item.id;
           const collection = collections.find(entry => entry.id === item.collection)!;
@@ -305,7 +312,7 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
             style={{ '--degen-item': collection.color } as CSSProperties} onClick={() => selectItem(item)}>
             <div className="degen-card-art">
               <img src={item.preview} alt="" loading="lazy" decoding="async" />
-              <span>{rarity}</span>
+              <span>{avatarCopy(rarity)}</span>
               <i>{equipped ? <Check size={14} /> : signedIn && !owned.has(item.id) ? <LockKeyhole size={13} /> : <ArrowDownRight size={15} />}</i>
             </div>
             <div className="degen-card-copy"><span>{optionName(item)}</span><strong>{item.name}</strong></div>
@@ -316,7 +323,7 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
 
     <section className="degen-collections" aria-labelledby="degen-collections-heading">
       <div className="degen-section-heading">
-        <div><p className="degen-kicker"><Sparkles size={13} /> DEGEN DROPS</p><h2 id="degen-collections-heading">Complete sets</h2></div>
+        <div><p className="degen-kicker"><Sparkles size={13} /> {avatarName} drops</p><h2 id="degen-collections-heading">Complete sets</h2></div>
       </div>
       <div className="degen-cards">{collections.map(collection => {
         const hasSet = slots.every(part => collectionLoadout(collection.id, available)[part]);
@@ -327,7 +334,6 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
           </div>
         </article>;
       })}</div>
-      <p className="degen-prototype">Prototype figures and accessories. Procedurally modeled for fit and animation testing.</p>
     </section>
 
     <dialog ref={purchaseDialog} className="degen-dialog" aria-labelledby="degen-purchase-title"

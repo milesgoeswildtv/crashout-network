@@ -1,3 +1,4 @@
+import { avatarCopy } from './degen/brand';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { supabase } from './lib';
 
@@ -85,7 +86,7 @@ const legacyMentions: [RegExp, string][] = [
 
 export function gameCopy(value: string | null | undefined, games: DestinationCard[]) {
   return legacyMentions.reduce((copy, [pattern, key]) => copy.replace(pattern, match =>
-    match === 'poker' ? match : gameLabel(games, key)), value ?? '');
+    match === 'poker' ? match : gameLabel(games, key)), avatarCopy(value ?? ''));
 }
 
 export default function useListedGames() {

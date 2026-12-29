@@ -16,9 +16,10 @@ test('swaps individual GLBs, resolves accessory fit, and previews coordinated se
     if (request.url().endsWith('.glb')) downloaded.push(request.url().split('/').at(-1)!);
   });
   await page.goto('/degen');
-  await expect(page.getByRole('heading', { name: /^DEGEN\s*\.$/ })).toBeVisible({ timeout: 20000 });
+  await expect(page.getByRole('heading', { name: /^De\s*Ø\s*en$/ })).toBeVisible({ timeout: 20000 });
   await expect(page.locator('canvas[data-state=ready]')).toBeVisible({ timeout: 15000 });
   expect(downloaded).toHaveLength(5);
+  await expect(page.locator('.degen-card-art img').first()).toHaveAttribute('src', /\/assets\/degen\/v2\//);
   await expect(page.getByRole('button', { name: /Night Visor/ })).toHaveCount(0);
   await page.getByRole('button', { name: /Street Icons Vanta Riot/ }).click();
   await expect(page.locator('.degen-stage-id h2')).toHaveText('Vanta Riot');
@@ -71,7 +72,8 @@ test('uses the account inventory to save, switch and restore loadouts', async ({
   const starter = items.filter(item => item.unlock === 'starter');
   const sale = items.find(item => item.id === '02-head-vanta-riot')!;
   const toProduct = (item: typeof sale) => ({
-    id: item.id, name: item.name, category: 'degen-' + item.kind, asset: item.model, preview: item.preview,
+    id: item.id, name: item.name, category: 'degen-' + item.kind,
+    asset: item.model.replace('/v2/', '/v1/'), preview: item.preview.replace('/v2/', '/v1/'),
     eligible: true, placeholder: false, price: 1300, games: [], equipped: [],
   });
   let claimed = false;
@@ -118,7 +120,7 @@ test('uses the account inventory to save, switch and restore loadouts', async ({
   await expect(page.getByText('Designer Vinyl starter set added to your Vault.')).toBeVisible();
   await page.getByRole('textbox', { name: 'Loadout name' }).fill('Original');
   await page.getByRole('button', { name: 'Save loadout' }).click();
-  await expect(page.getByText('Active DEGEN saved to your account.')).toBeVisible();
+  await expect(page.getByText('Active DeØen saved to your account.')).toBeVisible();
   await page.getByRole('button', { name: /Street Icons Vanta Riot/ }).click();
   await expect(page.getByText('ITEM PREVIEW')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save loadout' })).toBeDisabled();
@@ -130,7 +132,7 @@ test('uses the account inventory to save, switch and restore loadouts', async ({
   await expect(page.getByRole('button', { name: 'End preview' })).toHaveCount(0);
   await page.getByRole('textbox', { name: 'Loadout name' }).fill('Riot Mix');
   await page.getByRole('button', { name: 'Save loadout' }).click();
-  await expect(page.getByText('Active DEGEN saved to your account.')).toBeVisible();
+  await expect(page.getByText('Active DeØen saved to your account.')).toBeVisible();
   await page.reload();
   await expect(page.locator('.degen-stage-id h2')).toHaveText('Vanta Riot');
   await expect(page.getByLabel('Saved loadout')).toHaveValue('2');

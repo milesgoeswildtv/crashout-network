@@ -25,8 +25,11 @@ export async function validate(catalog) {
     assert(token(collection.id, 42) && !collections.has(collection.id), 'Invalid or duplicate collection ID');
     assert(text(collection.name, 80) && text(collection.character, 80) && text(collection.description, 500)
       && /^#[0-9a-f]{6}$/i.test(collection.color) && rarities.includes(collection.rarity));
-    assert(/^\/assets\/degen\/v[1-9]\d*\/[a-z0-9-]+\.webp$/.test(collection.poster));
-    await readFile('public' + collection.poster);
+    for (const path of [collection.poster, collection.basePoster].filter(Boolean)) {
+      assert(/^\/assets\/degen\/v[1-9]\d*\/[a-z0-9-]+\.webp$/.test(path));
+      await readFile('public' + path);
+    }
+    assert(collection.poster, 'Collections require a poster');
     collections.add(collection.id);
   }
   for (const item of catalog.items) {

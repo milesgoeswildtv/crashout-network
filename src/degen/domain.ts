@@ -17,6 +17,12 @@ export const slots = standard.slots as Slot[];
 export const items = catalog.items as unknown as Cosmetic[];
 export const collections = catalog.collections;
 export const itemById = new Map(items.map(item => [item.id, item]));
+
+export function itemFromModelPath(path?: string | null) {
+  const match = path?.match(/^\/assets\/degen\/v[1-9]\d*\/([a-z0-9-]+)\.glb$/);
+  return match ? itemById.get(match[1]) : undefined;
+}
+
 export const equipKey = (item: Cosmetic) => item.kind === 'primary' ? item.slot : item.category!;
 
 export function collectionLoadout(id: string, available: ReadonlySet<string>, includeAccessories = true): Loadout {

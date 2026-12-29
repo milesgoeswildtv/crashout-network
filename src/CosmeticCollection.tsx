@@ -1,3 +1,4 @@
+import { avatarName } from './degen/brand';
 import { LifeAtmosphere, useLifeReveal } from './motion/Life';
 import { useBrandCopy } from './brandLanguage';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -15,9 +16,9 @@ import ProfilePresentation, { ProfileLayoutPreview, type ProfileSlots } from './
 import './experience.css';
 
 const exchangeViews = [
-  ['featured', 'Featured'], ['new', 'New releases'], ['network', 'NetwØrk'], ['games', 'Games'], ['degen', 'DEGEN'], ['all', 'All items'], ['profile-layouts', 'Profile Layouts'],
+  ['featured', 'Featured'], ['new', 'New releases'], ['network', 'NetwØrk'], ['games', 'Games'], ['degen', avatarName], ['all', 'All items'], ['profile-layouts', 'Profile Layouts'],
 ];
-const vaultViews = [['all', 'Collection'], ['network', 'NetwØrk'], ['games', 'Games'], ['equipped', 'Equipped'], ['recent', 'Recent'], ['degen', 'DEGEN'], ['profile-layouts', 'Profile Layouts']];
+const vaultViews = [['all', 'Collection'], ['network', 'NetwØrk'], ['games', 'Games'], ['equipped', 'Equipped'], ['recent', 'Recent'], ['degen', avatarName], ['profile-layouts', 'Profile Layouts']];
 const recentlyReleased = (item: Item) => Date.now() - Date.parse(item.created_at) < 30 * 86_400_000;
 const gameRoute = (base: string, slug: string) => base + '/' + encodeURIComponent(slug);
 const profileCompatible = (item: Item) => isProfileSlot(item.category) && (!item.games.length || item.games.includes('network'));
@@ -177,7 +178,7 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
       <button type="button" onClick={() => inspect(item)} aria-label={'Preview ' + gameCopy(item.name, games)}>
         <CosmeticArt item={item} />
         <span className="cosmetic-copy">
-          <span className="cosmetic-category">{title(item.category)} <span>{item.rarity_name}</span></span>
+          <span className="cosmetic-category">{title(item.category)} <span>{gameCopy(item.rarity_name, games)}</span></span>
           <strong>{gameCopy(item.name, games)}</strong>
           <span className="cosmetic-foot">
             <span>{item.collection_name ? gameCopy(item.collection_name, games) : item.games.length ? item.games.map(gameName).join(' · ') : 'NetwØrk'}</span>
@@ -277,7 +278,7 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
               {[...new Set(group.map(item => item.category))].sort().map(name => <option key={name} value={name}>{title(name)}</option>)}
             </select></label>
             <label>Rarity<select value={rarity} onChange={e => setRarity(e.target.value)}><option value="all">All rarities</option>
-              {[...new Map(group.map(item => [item.rarity, item.rarity_name]))].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+              {[...new Map(group.map(item => [item.rarity, item.rarity_name]))].map(([id, name]) => <option key={id} value={id}>{gameCopy(name, games)}</option>)}
             </select></label>
             {uniqueCollections.length > 0 && <label>Collection<select value={collection} onChange={e => setCollection(e.target.value)}>
               <option value="all">All collections</option>{uniqueCollections.map(name => <option key={name}>{name}</option>)}
@@ -324,7 +325,7 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
           </section>}
         </>}
       </>}
-    {activeView === 'degen' && <a className="experience-button" href={routes.degen}>Open DEGEN Workshop <ArrowUpRight size={16} /></a>}
+    {activeView === 'degen' && <a className="experience-button" href={routes.degen}>Open {avatarName} Workshop <ArrowUpRight size={16} /></a>}
     {children}
 
     <dialog className="experience-dialog cosmetic-dialog" ref={dialog} aria-labelledby="cosmetic-title"
@@ -343,7 +344,7 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
             </div>}
         </div>
         <div className="cosmetic-dialog-copy">
-          <span className="cosmetic-category" style={styleColor(item.color)}>{title(item.category)} <span>{item.rarity_name}</span></span>
+          <span className="cosmetic-category" style={styleColor(item.color)}>{title(item.category)} <span>{gameCopy(item.rarity_name, games)}</span></span>
           <h2 id="cosmetic-title" ref={detailHeading} tabIndex={-1}>{step === 'confirm' ? 'Confirm purchase' : gameCopy(item.name, games)}</h2>
           {step === 'confirm' ? <>
             <p>{gameCopy(item.name, games)}</p>

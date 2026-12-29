@@ -37,17 +37,19 @@
 .degen-stage {
   position: relative; min-height: 480px; isolation: isolate; overflow: hidden;
   border: 1px solid #343829; border-radius: 7px; background:
-    radial-gradient(ellipse at 48% 57%, #404827 0%, #262c1a 31%, transparent 69%),
-    linear-gradient(145deg, #191e14, #131511 76%);
+    radial-gradient(ellipse at 46% 40%, color-mix(in srgb, var(--degen-figure) 22%, #332c31), transparent 61%),
+    radial-gradient(ellipse at 74% 82%, #40304c40, transparent 45%),
+    linear-gradient(155deg, #1a181c, #0d0e11 80%);
 }
 .degen-grid {
-  position: absolute; inset: 0;
-  background: linear-gradient(#bdd58014 1px, transparent 1px), linear-gradient(90deg, #bdd58014 1px, transparent 1px);
-  background-size: 32px 32px; mask-image: radial-gradient(ellipse at 48% 48%, black, #0006 68%, transparent);
+  position: absolute; inset: 0; pointer-events: none;
+  background: url('../asset08/art/a3-charcoal-grain-repeat.webp') repeat;
+  opacity: .16;
+  mask-image: linear-gradient(180deg, transparent 7%, black 80%);
 }
 .degen-stage::before {
-  content: ''; position: absolute; z-index: -1; width: 59%; aspect-ratio: 1; left: 20%; top: 10%;
-  border: 1px solid #a3ba5727; border-radius: 50%; box-shadow: 0 0 0 16px #b2c86511, inset 0 0 0 25px #a7c15c07;
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(175deg, transparent 58%, #d4c2a10b 58.2%, transparent 81%);
 }
 .degen-stage canvas, .degen-fallback { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .degen-stage canvas { touch-action: none; cursor: grab; }
@@ -113,8 +115,8 @@
 .degen-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .degen-card { color: var(--degen-paper); padding: 0; text-align: left; border: 1px solid #34382d; background: #151712; border-radius: 6px; overflow: hidden; }
 .degen-card:hover, .degen-card[aria-pressed='true'] { border-color: var(--degen-item); }
-.degen-card-art { display: grid; place-items: center; position: relative; background: radial-gradient(ellipse, color-mix(in srgb, var(--degen-item) 18%, #131611), #191c15); height: 118px; }
-.degen-card-art img { height: 112px; width: 100%; object-fit: contain; }
+.degen-card-art { display: grid; place-items: center; position: relative; background: radial-gradient(ellipse, color-mix(in srgb, var(--degen-item) 18%, #131611), #191c15); height: 142px; }
+.degen-card-art img { height: 136px; width: 100%; object-fit: contain; }
 .degen-card-art span, .degen-card-art i { position: absolute; top: 8px; border-radius: 3px; color: var(--degen-item); background: #151713e8; border: 1px solid #4e5741; }
 .degen-card-art span { left: 8px; font: 700 .59rem var(--degen-mono); letter-spacing: .09em; padding: 4px; }
 .degen-card-art i { right: 8px; padding: 4px; display: grid; place-items: center; }
@@ -124,7 +126,7 @@
 .degen-set { background: radial-gradient(ellipse at 25% 45%, color-mix(in srgb, var(--degen-item) 13%, #161912), #151714 78%); border: 1px solid #34382d; border-radius: 5px; min-height: 161px; display: grid; grid-template-columns: 42% 58%; align-items: center; padding: 9px; }
 .degen-set img { width: 100%; height: 151px; object-fit: contain; }
 .degen-set h3 { margin: 0 0 5px; font-size: 1rem; line-height: 1.1; }
-.degen-set p, .degen-prototype, .degen-empty { color: var(--degen-muted); font-size: .75rem; }
+.degen-set p, .degen-empty { color: var(--degen-muted); font-size: .75rem; }
 .degen-set p { margin: 0 0 9px; }
 .degen-dialog { max-width: min(360px, 90vw); border-radius: 7px; border: 1px solid var(--degen-line); background: #181b15; padding: 21px; color: var(--degen-paper); }
 .degen-dialog::backdrop { background: #050705b8; }
@@ -136,7 +138,8 @@
 }
 @media (max-width: 760px) {
   .degen-workbench { grid-template-columns: 1fr; }
-  .degen-stage { min-height: clamp(365px, 75vw, 510px); }
+  .degen-stage { min-height: clamp(390px, 75vw, 510px); }
+  .degen-stage canvas, .degen-fallback { height: calc(100% - 42px); }
   .degen-stage-id h2 { max-width: 135px; font-size: 1.05rem; }
   .degen-set { grid-template-columns: 1fr; align-content: start; }
   .degen-set img { height: 135px; }
@@ -147,8 +150,8 @@
   .degen-workshop .degen-exchange { margin-top: 28px; max-width: 95px; }
   .degen-stage-id { bottom: 17px; left: 11px; }
   .degen-cards { gap: 6px; }
-  .degen-card-art { height: 91px; }
-  .degen-card-art img { height: 87px; }
+  .degen-card-art { height: 106px; }
+  .degen-card-art img { height: 101px; }
   .degen-card-art i { top: auto; bottom: 4px; right: 4px; }
   .degen-card-art span { top: 4px; left: 4px; font-size: .52rem; }
   .degen-card-copy { padding-inline: 7px; }
