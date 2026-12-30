@@ -1,4 +1,5 @@
 """Non-destructive retopology pass, UV atlas, Cycles bakes and GLB export."""
+from array import array
 from collections import defaultdict
 from math import radians
 from pathlib import Path
@@ -60,7 +61,7 @@ def connect(tree, source, output, fallback):
         output.default_value = fallback
 
 
-def bake_map(objects, materials, image, map_type, transfers):
+def bake_map(objects, materials, image, map_type, transfers, padding):
     temporary = []
     for material in materials:
         tree = material.node_tree
@@ -92,7 +93,7 @@ def bake_map(objects, materials, image, map_type, transfers):
     bake_type = 'NORMAL' if map_type == 'NORMAL' else 'EMIT'
     try:
         activate(*objects)
-        bpy.ops.object.bake(type=bake_type, margin=2, margin_type='EXTEND', use_clear=True)
+        bpy.ops.object.bake(type=bake_type, margin=padding, margin_type='EXTEND', use_clear=True)
         for high, low in transfers:
             if map_type != 'NORMAL' and not high.get('bake_source_maps'):
                 continue
@@ -100,7 +101,7 @@ def bake_map(objects, materials, image, map_type, transfers):
             high.hide_render = False
             try:
                 activate(high, low)
-                bpy.ops.object.bake(type=bake_type, margin=2, margin_type='EXTEND',
+                bpy.ops.object.bake(type=bake_type, margin=padding, margin_type='EXTEND',
                                     use_clear=False, use_selected_to_active=True,
                                     cage_extrusion=.0015, max_ray_distance=.008)
             finally:
@@ -114,7 +115,38 @@ def bake_map(objects, materials, image, map_type, transfers):
                     tree.nodes.remove(node)
 
 
-def packed_material(base, orm, normal):
+def bake_occlusion(lows, materials, orm, padding):
+    width,height=orm.size
+    ao=map_image('ambient-occlusion',width,(1,1,1),'Non-Color')
+    nodes_to_remove=[]
+    scene=bpy.context.scene
+    previous=scene.cycles.samples
+    scene.cycles.samples=12
+    for material in materials:
+        nodes=material.node_tree.nodes
+        target=nodes.new('ShaderNodeTexImage')
+        target.image=ao
+        nodes.active=target
+        nodes_to_remove.append((nodes,target))
+    try:
+        activate(*lows)
+        bpy.ops.object.bake(type='AO',margin=padding,margin_type='EXTEND',use_clear=True)
+        size=width*height*4
+        destination=array('f',[0])*size
+        source=array('f',[0])*size
+        orm.pixels.foreach_get(destination)
+        ao.pixels.foreach_get(source)
+        destination[::4]=source[::4]
+        orm.pixels.foreach_set(destination)
+        orm.update()
+    finally:
+        scene.cycles.samples=previous
+        for nodes,target in nodes_to_remove:
+            nodes.remove(target)
+        bpy.data.images.remove(ao)
+
+
+def packed_material(base, orm, normal, occlusion):
     material = bpy.data.materials.new('DeØen · packed runtime atlas')
     material.use_nodes = True
     tree = material.node_tree
@@ -126,7 +158,17 @@ def packed_material(base, orm, normal):
     tree.links.new(tex(base,(-650,220)),pbr.inputs['Base Color'])
     separate = tree.nodes.new('ShaderNodeSeparateColor')
     separate.location = (-390,0)
-    tree.links.new(tex(orm,(-650,-45)),separate.inputs['Color'])
+    response=tex(orm,(-650,-45))
+    tree.links.new(response,separate.inputs['Color'])
+    if occlusion:
+        group=bpy.data.node_groups.get('glTF Material Output')
+        if not group:
+            group=bpy.data.node_groups.new('glTF Material Output','ShaderNodeTree')
+            group.interface.new_socket(name='Occlusion',in_out='INPUT',socket_type='NodeSocketFloat')
+        hint=tree.nodes.new('ShaderNodeGroup')
+        hint.node_tree=group
+        hint.location=(-390,210)
+        tree.links.new(separate.outputs['Red'],hint.inputs['Occlusion'])
     tree.links.new(separate.outputs['Green'],pbr.inputs['Roughness'])
     tree.links.new(separate.outputs['Blue'],pbr.inputs['Metallic'])
     tangent = tree.nodes.new('ShaderNodeNormalMap')
@@ -145,7 +187,7 @@ def make_runtime(root, max_triangles):
     originals = [obj for obj in root.children_recursive
                  if obj.type in {'MESH','CURVE'} and not obj.get('construction_only')]
     runtime = [(high,source_mesh(high,depsgraph)) for high in originals]
-    weights = {low:max(1,triangle_count(low))**.72 for _,low in runtime}
+    weights = {low:max(1,triangle_count(low))**.76 * high.get('runtime_weight',1) for high,low in runtime}
     total_weight = sum(weights.values())
     for high,low in runtime:
         target = max(12,int(max_triangles*weights[low]/total_weight))
@@ -200,8 +242,11 @@ def finish(out,args):
     base = map_image('base-color',args.atlas,(.09,.07,.06),'sRGB')
     orm = map_image('roughness-metallic',args.atlas,(1,.5,0),'Non-Color')
     normal = map_image('tangent-normal',args.atlas,(.5,.5,1),'Non-Color')
+    padding=max(2,int(args.atlas*.0047))
     for img,kind in ((base,'base-color'),(orm,'roughness-metallic'),(normal,'NORMAL')):
-        bake_map(lows,materials,img,kind,transfers)
+        bake_map(lows,materials,img,kind,transfers,padding)
+    if args.ambient_occlusion:
+        bake_occlusion(lows,materials,orm,padding)
     texture_path = Path(out)/'textures'
     texture_path.mkdir(exist_ok=True)
     for img in (base,orm,normal):
@@ -209,7 +254,7 @@ def finish(out,args):
         img.file_format = 'PNG'
         img.save()
         img.pack()
-    baked = packed_material(base,orm,normal)
+    baked = packed_material(base,orm,normal,args.ambient_occlusion)
     merged = defaultdict(list)
     for low in lows:
         material = baked
@@ -222,6 +267,8 @@ def finish(out,args):
             pbr.inputs['Base Color'].default_value = (*linear(color),1)
             pbr.inputs['Roughness'].default_value = roughness
             pbr.inputs['Metallic'].default_value = metalness
+        for attr in list(low.data.color_attributes):
+            low.data.color_attributes.remove(attr)
         low.data.materials.clear()
         low.data.materials.append(material)
         merged[low.parent].append(low)

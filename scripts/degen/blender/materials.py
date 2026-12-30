@@ -88,3 +88,54 @@ def library():
         mat = surface(recipe, recipe.title(), color)
         mat.use_fake_user = True
         mat.asset_mark()
+
+
+def weather(material, kind, stain, frequency, strength):
+    """Secondary material-scale detail for the high-fidelity sculpts."""
+    tree = material.node_tree
+    nodes, links = tree.nodes, tree.links
+    pbr = nodes.get('Principled BSDF')
+    coords = next(n for n in nodes if n.type=='TEX_COORD').outputs['Object']
+    vector = nodes.new('ShaderNodeVectorMath')
+    vector.operation = 'MULTIPLY'
+    vector.inputs[1].default_value = {
+        'machined': (3.8, .32, 3.8), 'pile': (1.6, 2.4, 1), 'stubble': (1,1,2.4), 'vinyl': (1,1,1),
+    }[kind]
+    links.new(coords,vector.inputs[0])
+    texture = nodes.new('ShaderNodeTexNoise')
+    texture.label = kind.title()+' · abrasion scale'
+    texture.inputs['Scale'].default_value = frequency
+    texture.inputs['Detail'].default_value = 2.6
+    texture.inputs['Roughness'].default_value = .71
+    links.new(vector.outputs[0],texture.inputs['Vector'])
+    mask = nodes.new('ShaderNodeMapRange')
+    mask.inputs['From Min'].default_value = .39 if kind=='stubble' else .47
+    mask.inputs['From Max'].default_value = .61 if kind=='stubble' else .76
+    mask.inputs['To Max'].default_value = strength
+    links.new(texture.outputs['Fac'],mask.inputs[0])
+    blend = nodes.new('ShaderNodeMixRGB')
+    blend.label = 'Dye, deposits and minute edge wear'
+    blend.inputs[2].default_value = (*linear(stain),1)
+    original = pbr.inputs['Base Color'].links[0].from_socket
+    links.new(original,blend.inputs[1])
+    links.new(mask.outputs[0],blend.inputs[0])
+    links.new(blend.outputs[0],pbr.inputs['Base Color'])
+    nodes.get('Bake color').name = 'Original dye ramp'
+    blend.name = 'Bake color'
+    previous_bump = pbr.inputs['Normal'].links[0].from_socket
+    bump = nodes.new('ShaderNodeBump')
+    bump.inputs['Strength'].default_value = {'vinyl':.19,'pile':.42,'stubble':.37,'machined':.24}[kind]
+    bump.inputs['Distance'].default_value = {'vinyl':.00054,'pile':.00081,'stubble':.00031,'machined':.00056}[kind]
+    links.new(texture.outputs['Fac'],bump.inputs['Height'])
+    links.new(previous_bump,bump.inputs['Normal'])
+    links.new(bump.outputs[0],pbr.inputs['Normal'])
+    quality = nodes.new('ShaderNodeMath')
+    quality.operation = 'MULTIPLY_ADD'
+    quality.use_clamp = True
+    quality.inputs[1].default_value = .19 if kind != 'pile' else .10
+    links.new(texture.outputs['Fac'],quality.inputs[0])
+    links.new(pbr.inputs['Roughness'].links[0].from_socket,quality.inputs[2])
+    nodes.get('Bake roughness').name = 'Original finish response'
+    quality.name = 'Bake roughness'
+    links.new(quality.outputs[0],pbr.inputs['Roughness'])
+    return material

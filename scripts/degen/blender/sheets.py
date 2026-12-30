@@ -20,11 +20,11 @@ def label(draw, position, text, size, bold=False, color=INK):
     draw.text(position,text,font=font,fill=color)
 
 
-def place(canvas, src, frame, crop=None):
+def place(canvas, src, frame, crop=None, trim=True):
     image = Image.open(src).convert('RGBA')
     if crop:
         image = image.crop(crop)
-    else:
+    elif trim:
         bounds = image.getchannel('A').getbbox()
         if bounds:
             image = image.crop(bounds)

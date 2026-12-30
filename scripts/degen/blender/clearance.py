@@ -79,8 +79,9 @@ def contacts(state):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out',type=Path,required=True)
+    parser.add_argument('--evidence-folder',default='runtime-evidence')
     args = parser.parse_args(sys.argv[sys.argv.index('--')+1:])
-    evidence = args.out/'runtime-evidence'
+    evidence = args.out/args.evidence_folder
     groups = json.loads((evidence/'pose-matrices.json').read_text())
     bpy.ops.wm.read_factory_settings(use_empty=True)
     cache = {}

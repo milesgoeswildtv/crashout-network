@@ -5,10 +5,11 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { Pose } from './domain';
+import { createCosmeticMotion, type CosmeticMotionOptions } from './cosmeticMotion';
 import { residentProps } from './residentProps';
 import { createRig, rigPlayer } from './rig';
 
-export function createStage(canvas: HTMLCanvasElement, live = true, ambient = false) {
+export function createStage(canvas: HTMLCanvasElement, live = true, ambient = false, motion?: CosmeticMotionOptions) {
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: !live });
   renderer.setClearColor(0, 0);
   renderer.toneMapping = ACESFilmicToneMapping;
@@ -17,6 +18,7 @@ export function createStage(canvas: HTMLCanvasElement, live = true, ambient = fa
   const camera = new PerspectiveCamera(31, 1, .05, 30);
   const pivot = new Group();
   const rig = createRig();
+  const cosmeticMotion = motion && createCosmeticMotion(rig.root, canvas, motion);
   pivot.add(rig.root);
   scene.add(pivot);
   // A generated softbox studio gives leather, glass and metal real reflections at every angle.
@@ -85,7 +87,8 @@ export function createStage(canvas: HTMLCanvasElement, live = true, ambient = fa
   }
   function draw(elapsed = 0) {
     controls.update();
-    const moving = pose !== 'still';
+    const cosmeticChanged = cosmeticMotion?.tick(elapsed);
+    const moving = pose !== 'still' || cosmeticChanged;
     if (live && !dirty && !moving) return;
     player.tick(elapsed);
     props?.tick(elapsed);
@@ -103,9 +106,12 @@ export function createStage(canvas: HTMLCanvasElement, live = true, ambient = fa
     camera.position.copy(controls.target).add(offset.setLength(distance));
     controls.update();
   };
-  return { rig, player, setPose, draw, frame, resize, orbit, zoom, camera, modelsChanged() {
+  return { rig, player, setPose, draw, frame, resize, orbit, zoom, camera, cosmeticMotion,
+    renderStats: () => ({ ...renderer.info.render, ...renderer.info.memory }), modelsChanged() {
+    cosmeticMotion?.sync();
     invalidate();
   }, dispose() {
+    cosmeticMotion?.dispose();
     player.dispose();
     controls.dispose();
     props?.dispose();

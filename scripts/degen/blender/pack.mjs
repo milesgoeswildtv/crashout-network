@@ -7,7 +7,11 @@ import { MeshoptEncoder } from 'meshoptimizer';
 import sharp from 'sharp';
 import { readGlb, standard } from '../validate.mjs';
 
-const [raw, final, slot] = process.argv.slice(2);
+const [raw, final, slot, tier] = process.argv.slice(2);
+assert(tier === undefined || tier === '--high-fidelity', 'Unknown packing profile');
+const experimental = tier === '--high-fidelity';
+const maxima = experimental ? { bytes: 2 * 1024 ** 2, triangles: 65000, primitives: 38 } :
+  { bytes: 384 * 1024, triangles: 30000, primitives: 38 };
 assert(raw && final && standard.slots.includes(slot), 'Usage: node pack.mjs input.glb output.glb slot');
 await MeshoptEncoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
@@ -33,14 +37,19 @@ async function encodeAtlases({ baseEdge, normalEdge, responseEdge, baseQuality, 
   }
 }
 doc.createExtension(EXTTextureWebP).setRequired(true);
-await encodeAtlases({ baseEdge: 384, normalEdge: 320, responseEdge: 224, baseQuality: 89, responseQuality: 82 });
+await encodeAtlases(experimental ? { baseEdge: 1024, normalEdge: 960, responseEdge: 896,
+  baseQuality: 94, responseQuality: 91 } :
+  { baseEdge: 384, normalEdge: 320, responseEdge: 224, baseQuality: 89, responseQuality: 82 });
 await doc.transform(dedup(), meshopt({ encoder: MeshoptEncoder, level: 'high',
-  quantizePosition: 12, quantizeNormal: 8, quantizeTexcoord: 11 }));
+  quantizePosition: experimental ? 14 : 12, quantizeNormal: experimental ? 10 : 8,
+  quantizeTexcoord: experimental ? 13 : 11 }));
 let bytes = Buffer.from(await io.writeBinary(doc));
 const firstEncodingBytes = bytes.length;
-if (bytes.length > 384 * 1024) {
+if (bytes.length > maxima.bytes) {
   // Retry with closer atlas sizes before reducing any silhouette geometry.
-  await encodeAtlases({ baseEdge: 368, normalEdge: 280, responseEdge: 208, baseQuality: 87, responseQuality: 80 });
+  await encodeAtlases(experimental ? { baseEdge: 896, normalEdge: 832, responseEdge: 768,
+    baseQuality: 91, responseQuality: 88 } :
+    { baseEdge: 368, normalEdge: 280, responseEdge: 208, baseQuality: 87, responseQuality: 80 });
   bytes = Buffer.from(await io.writeBinary(doc));
 }
 const file = readGlb(bytes);
@@ -57,11 +66,14 @@ const primitives = file.meshes.flatMap(mesh => mesh.primitives);
 const triangles = primitives.reduce((sum, p) => sum + file.accessors[p.indices ?? p.attributes.POSITION].count / 3, 0);
 const metrics = {
   rawBytes: source.length, firstEncodingBytes, bytes: bytes.length, triangles, primitives: primitives.length,
-  maxima: { bytes: 384 * 1024, triangles: 30000, primitives: 38 },
+  maxima, experimental,
+  occlusion: gltf.listMaterials().some(material => !!material.getOcclusionTexture()),
+  extensions: file.extensionsUsed,
   textures: gltf.listTextures().map(texture => ({
     name: texture.getName(), size: texture.getSize(), bytes: texture.getImage().byteLength, type: texture.getMimeType(),
   })),
 };
+if (experimental) assert(metrics.occlusion, 'Experimental GLBs must embed baked occlusion');
 metrics.withinBudget = Object.keys(metrics.maxima).every(key => metrics[key] <= metrics.maxima[key]);
 await writeFile(final, bytes);
 await writeFile(final.replace(/\.glb$/, '-metrics.json'), JSON.stringify(metrics, null, 2) + '\n');

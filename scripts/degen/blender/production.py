@@ -158,7 +158,7 @@ def import_segments(path, wrappers, scale, rotation, pivot_map):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('job', choices=['snake-eyes','zero-hour','materials','import','finish'])
+    parser.add_argument('job', choices=['snake-eyes','zero-hour','materials','import','finish','render-master'])
     parser.add_argument('--out',type=Path,required=True)
     parser.add_argument('--master',type=Path)
     parser.add_argument('--views',choices=['all','hero','none'],default='all')
@@ -166,6 +166,7 @@ def main():
     parser.add_argument('--samples',type=int,default=24)
     parser.add_argument('--atlas',type=int,default=384)
     parser.add_argument('--triangle-target',type=int)
+    parser.add_argument('--ambient-occlusion',action='store_true')
     parser.add_argument('--source',type=Path)
     parser.add_argument('--slot')
     parser.add_argument('--item-id')
@@ -177,6 +178,13 @@ def main():
     args = parser.parse_args(sys.argv[sys.argv.index('--')+1:])
     out = args.out.resolve()
     out.mkdir(parents=True,exist_ok=True)
+    if args.job == 'render-master':
+        if not args.master:
+            parser.error('--master required')
+        bpy.ops.wm.open_mainfile(filepath=str(args.master.resolve()))
+        root = next(obj for obj in bpy.data.objects if obj.get('pilot_key'))
+        renders(out,root['pilot_key'],'master',root['studio_target'],root['studio_scale'],args.size,args.samples)
+        return
     if args.job == 'finish':
         from bake import finish
         if not args.master:
