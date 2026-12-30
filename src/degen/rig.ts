@@ -98,10 +98,10 @@ export function mountModel(rig: Rig, model: Object3D, item: Cosmetic, parts: Loa
 }
 
 export async function assemble(rig: Rig, parts: Loadout, mounted: Map<string, { item: Cosmetic; nodes: Object3D[] }>,
-  isCurrent: () => boolean = () => true) {
+  isCurrent: () => boolean = () => true, modelFor = loadModel) {
   const desired = Object.values(parts).map(id => itemById.get(id)).filter((item): item is Cosmetic => !!item);
   const missing = desired.filter(item => !mounted.has(item.id) || item.kind === 'accessory');
-  const loaded = await Promise.all(missing.map(async item => [item, await loadModel(item.model)] as const));
+  const loaded = await Promise.all(missing.map(async item => [item, await modelFor(item.model)] as const));
   if (!isCurrent()) return;
   rig.fit(parts);
   const desiredIds = new Set(desired.map(item => item.id));

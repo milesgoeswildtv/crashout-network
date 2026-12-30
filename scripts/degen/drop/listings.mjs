@@ -10,6 +10,13 @@ const catalog=JSON.parse(await readFile('src/degen/catalog.json','utf8'));
 const pieces=catalog.items.filter(i=>i.assetVersion===4 && opening.has(i.collection)===(wave==='opening'));
 const sets=catalog.collections.filter(s=>pieces.some(i=>i.collection===s.id));
 const q=s=>"'"+s.replaceAll("'","''")+"'";
+if(wave==='remaining'){
+  const earlier=catalog.items.filter(i=>i.kind==='primary'&&(i.assetVersion<4||opening.has(i.collection)));
+  const sockets=earlier.map(i=>({id:i.id,sockets:i.sockets}));
+  console.log(`update network_economy.degen_parts p set definition=jsonb_set(p.definition,'{sockets}',s.sockets)
+    from jsonb_to_recordset(${q(JSON.stringify(sockets))}::jsonb) as s(id text,sockets jsonb)
+    where p.id=s.id and p.definition->>'kind'='primary';`);
+}
 for(const set of sets){
   const items=pieces.filter(i=>i.collection===set.id);
   console.log(`insert into network_economy.collections(id,name) values (${q('degen-'+set.id)},${q(set.name)});`);

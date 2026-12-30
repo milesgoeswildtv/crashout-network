@@ -22,5 +22,69 @@
   "drop-head-house-edge": {
     "name": "House Edge",
     "preview": "/assets/degen/v4/drop-head-house-edge.webp"
+  },
+  "drop-head-cherry-slush": {
+    "name": "Cherry Slush",
+    "preview": "/assets/degen/v4/drop-head-cherry-slush.webp"
+  },
+  "drop-head-last-lime": {
+    "name": "Last Lime",
+    "preview": "/assets/degen/v4/drop-head-last-lime.webp"
+  },
+  "drop-head-spare-key": {
+    "name": "Spare Key",
+    "preview": "/assets/degen/v4/drop-head-spare-key.webp"
+  },
+  "drop-head-foam-dome": {
+    "name": "Foam Dome",
+    "preview": "/assets/degen/v4/drop-head-foam-dome.webp"
+  },
+  "drop-head-spin-cycle": {
+    "name": "Spin Cycle",
+    "preview": "/assets/degen/v4/drop-head-spin-cycle.webp"
+  },
+  "drop-head-stop-request": {
+    "name": "Stop Request",
+    "preview": "/assets/degen/v4/drop-head-stop-request.webp"
+  },
+  "drop-head-tear-sheet": {
+    "name": "Tear Sheet",
+    "preview": "/assets/degen/v4/drop-head-tear-sheet.webp"
+  },
+  "drop-head-split-pin": {
+    "name": "Split Pin",
+    "preview": "/assets/degen/v4/drop-head-split-pin.webp"
+  },
+  "drop-head-bottomless": {
+    "name": "Bottomless",
+    "preview": "/assets/degen/v4/drop-head-bottomless.webp"
+  },
+  "drop-head-dust-jacket": {
+    "name": "Dust Jacket",
+    "preview": "/assets/degen/v4/drop-head-dust-jacket.webp"
+  },
+  "drop-head-vanity-bulb": {
+    "name": "Vanity Bulb",
+    "preview": "/assets/degen/v4/drop-head-vanity-bulb.webp"
+  },
+  "drop-head-guest-denied": {
+    "name": "Guest Denied",
+    "preview": "/assets/degen/v4/drop-head-guest-denied.webp"
+  },
+  "drop-head-dead-channel": {
+    "name": "Dead Channel",
+    "preview": "/assets/degen/v4/drop-head-dead-channel.webp"
+  },
+  "drop-head-wake-veil": {
+    "name": "Wake Veil",
+    "preview": "/assets/degen/v4/drop-head-wake-veil.webp"
+  },
+  "drop-head-tank-face": {
+    "name": "Tank Face",
+    "preview": "/assets/degen/v4/drop-head-tank-face.webp"
+  },
+  "drop-head-seven-years": {
+    "name": "Seven Years",
+    "preview": "/assets/degen/v4/drop-head-seven-years.webp"
   }
 }

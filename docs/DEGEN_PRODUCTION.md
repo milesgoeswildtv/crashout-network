@@ -108,3 +108,9 @@ The launch catalog registers 30 cosmetics and two complete-set purchase products
 For the v2 release, deploy the frontend and its versioned assets before applying the DeØen presentation migration. The migration updates the 30 launch item definitions and both bundle images in place, along with display names for the rarity and rank. Existing shop product IDs, ownership, published offer state and saved loadouts carry forward. Check the Exchange image URLs after the migration and open a previously saved loadout. Keep the v1 files for during-rollout clients. The official game name DEGEN KILLERS CLUB is separate from the avatar workshop.
 
 The v2 artwork is a release candidate for visual approval. The launch rig uses articulated rigid parts. Additional character placements and weighted deformation require separate production validation.
+
+## Exchange Drop 01
+
+The release catalog in `docs/deoen-exchange-drop-01.csv` maps every SKU to its price, geometry brief and bundle grants. It contains 95 primary parts, 50 accessories and 19 five-piece bundles. Each accessory fits the corresponding body region across the 22 available bodies. Partially owned Drop 01 sets charge the bundle price multiplied by the fraction of parts still missing.
+
+The sculpt sources are in `scripts/degen/drop/`. To reproduce the release, run `node scripts/degen/drop/register.mjs`, then `npm run build`. The build creates the self-contained v4 GLBs. With the app running, set `DEGEN_RENDER_URL` to the development server and run `node scripts/degen/drop/render.mjs opening` and `node scripts/degen/drop/render.mjs remaining`. The renderer writes individual thumbnails, transparent fallback layers and set posters. It also checks all pairings of body slots across the catalog and attaches each accessory to every matching host. Run `npm run degen:validate` to check the exported files.

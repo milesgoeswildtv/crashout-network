@@ -15,7 +15,11 @@ export type Cosmetic = {
 };
 export const slots = standard.slots as Slot[];
 export const items = catalog.items as unknown as Cosmetic[];
-export const collections = catalog.collections;
+type Collection = {
+  id: string; name: string; number: string; character: string; color: string;
+  description: string; rarity: string; poster: string; basePoster?: string; setItems: string[];
+};
+export const collections: Collection[] = catalog.collections;
 export const itemById = new Map(items.map(item => [item.id, item]));
 
 export function itemFromModelPath(path?: string | null) {

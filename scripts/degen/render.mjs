@@ -23,6 +23,7 @@ try {
     const evidence = process.env.DEGEN_EVIDENCE ?? 'test-results/degen';
     await mkdir(evidence, { recursive: true });
     for (const set of catalog.collections) {
+      if (!set.setItems.length) continue;
       const base = catalog.items.filter(part => set.setItems.includes(part.id) && part.kind === 'primary');
       const parts = Object.fromEntries(base.map(part => [part.slot, part.id]));
       parts[item.category] = item.id;
@@ -53,6 +54,7 @@ async function renderCatalog() {
     return group.filter(item => catalog.collections[indices[i]].setItems.includes(item.id) && (accessories || item.kind === 'primary')).map(item => [item.category ?? slot, item.id]);
   }));
   for (const [index, collection] of catalog.collections.entries()) {
+    if (!collection.setItems.length) continue;
     const indices = Array(5).fill(index);
     webp(await render({ parts: loadout(indices, true), size: 640 }), 'public' + collection.poster);
     if (collection.basePoster) webp(await render({ parts: loadout(indices), size: 640 }), 'public' + collection.basePoster);
