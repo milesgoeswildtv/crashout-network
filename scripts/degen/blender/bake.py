@@ -10,6 +10,12 @@ from production import renders
 from materials import linear
 
 
+ACCENTS = {
+    'emerald': ('Zero pocket · emerald enamel','08764b',.39,.08),
+    'ivory': ('Captive ball · aged ivory','dfc493',.29,0),
+}
+
+
 def source_mesh(obj, depsgraph):
     data = bpy.data.meshes.new_from_object(obj.evaluated_get(depsgraph),depsgraph=depsgraph)
     result = bpy.data.objects.new('Runtime · '+obj.name,data)
@@ -207,17 +213,15 @@ def finish(out,args):
     merged = defaultdict(list)
     for low in lows:
         material = baked
-        if low.get('runtime_accent') == 'emerald':
-            material = baked.copy()
-            material.name = 'Zero pocket · emerald enamel'
-            tree = material.node_tree
-            pbr = tree.nodes.get('Principled BSDF')
-            for name in ('Base Color','Roughness','Metallic'):
-                for link in list(pbr.inputs[name].links):
-                    tree.links.remove(link)
-            pbr.inputs['Base Color'].default_value = (*linear('08764b'),1)
-            pbr.inputs['Roughness'].default_value = .39
-            pbr.inputs['Metallic'].default_value = .08
+        accent = ACCENTS.get(low.get('runtime_accent'))
+        if accent:
+            name, color, roughness, metalness = accent
+            material = bpy.data.materials.new(name)
+            material.use_nodes = True
+            pbr = material.node_tree.nodes.get('Principled BSDF')
+            pbr.inputs['Base Color'].default_value = (*linear(color),1)
+            pbr.inputs['Roughness'].default_value = roughness
+            pbr.inputs['Metallic'].default_value = metalness
         low.data.materials.clear()
         low.data.materials.append(material)
         merged[low.parent].append(low)

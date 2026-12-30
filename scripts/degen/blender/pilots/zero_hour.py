@@ -177,6 +177,7 @@ def build(wrapper):
     for obj in set(bpy.data.objects)-old:
         parent_keep(obj,rotor)
     obj = oval('Captive roulette ball',(.169,-.218,.125),(.0187,.0187,.0187),ivory)
+    obj['runtime_accent'] = 'ivory'
     parent_keep(obj,ball)
 
     # Rear cover is open-spoked so the gears and real depth read at an angle.
