@@ -40,7 +40,18 @@ select is(
         or p.oid in ('public.network_degen_loadouts_v1()'::regprocedure,
           'public.network_degen_claim_starter_v1()'::regprocedure,
           'public.network_degen_save_v1(integer,text,jsonb,integer)'::regprocedure,
-          'public.network_degen_portraits_v1(text[])'::regprocedure))
+          'public.network_degen_portraits_v1(text[])'::regprocedure,
+          'public.deoen_state_v1()'::regprocedure,
+          'public.deoen_preferences_v1(boolean,boolean,boolean,text)'::regprocedure,
+          'public.deoen_offers_v1()'::regprocedure,
+          'public.deoen_start_v1(uuid,text)'::regprocedure,
+          'public.deoen_claim_v1(uuid)'::regprocedure,
+          'public.deoen_journal_v1(timestamptz,uuid)'::regprocedure,
+          'public.deoen_share_v1(uuid,text)'::regprocedure,
+          'public.deoen_d2d_v1(timestamptz,uuid)'::regprocedure,
+          'public.deoen_send_v1(text,text,uuid,uuid)'::regprocedure,
+          'public.deoen_read_message_v1(uuid)'::regprocedure,
+          'public.deoen_report_message_v1(uuid,text)'::regprocedure))
        and position('network_economy.member()' in pg_get_functiondef(p.oid))>0
      )
      and not (

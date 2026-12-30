@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import { mockCompanionPlayback } from './helpers/companionPlayback';
 import { localSql, seedNetworkSession } from './helpers/networkSession';
 import type { Cosmetic } from '../src/degen/domain';
 
@@ -120,6 +121,7 @@ test('takes a new member from empty Home through Equip and restores the active m
     }
     return respond([]);
   });
+  await mockCompanionPlayback(page, member);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/home');
