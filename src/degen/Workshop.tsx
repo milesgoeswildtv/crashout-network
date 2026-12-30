@@ -8,7 +8,7 @@ import { economyRequest, type EconomyState, type Item } from '../NetworkEconomy'
 import { requestError } from '../hangout';
 import { useMotion } from '../motion/Motion';
 import { routes } from '../navigation';
-import { allItems, collectionLoadout, loadoutPresentation, collections, equipKey, itemById, itemFromModelPath, items, randomize, slots, starter, tryEquip,
+import { allItems, collectionLoadout, loadoutPresentation, collections, equipKey, itemById, itemFromModelPath, items, randomize, slots, starter, previewFit, tryEquip,
   type Cosmetic, type Loadout, type Pose, type Slot } from './domain';
 import type { ViewportActions } from './Viewport';
 import { useActiveFigure, type SavedLoadout, type WorkshopAccount } from './ActiveFigure';
@@ -27,11 +27,7 @@ function linkedPreview(search: string | undefined, base: Loadout) {
   const collection = collections.find(entry => entry.id === query.get('set'));
   if (collection) return { collection: collection.id, parts: collectionLoadout(collection.id, allItems) };
   if (!related) return;
-  const host = related.kind === 'accessory'
-    ? items.find(part => part.collection === related.collection && part.slot === related.slot && part.kind === 'primary')
-    : undefined;
-  const equipped = host ? tryEquip(base, host).parts : base;
-  return { item: related, parts: tryEquip(equipped, related).parts };
+  return { item: related, parts: previewFit(base, related).parts };
 }
 
 export default function Workshop({ signedIn, economy, search, onSignIn }: {
@@ -288,7 +284,7 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
       {choices.length ? <div className="degen-cards">
         {choices.map(item => {
           const equipped = parts[equipKey(item)] === item.id;
-          const rarity = (economy.data?.stash ?? []).find(row => itemFromModelPath(row.asset)?.id === item.id)?.rarity_name ?? findOffer(item)?.rarity_name ??
+          const rarity = item.tier ? item.tier + ' Tier' : (economy.data?.stash ?? []).find(row => itemFromModelPath(row.asset)?.id === item.id)?.rarity_name ?? findOffer(item)?.rarity_name ??
             (item.rarity === 'common' ? 'CØMMØN' : item.rarity.toUpperCase());
           const previewing = tryOn?.item?.id === item.id;
           const collection = collections.find(entry => entry.id === item.collection)!;

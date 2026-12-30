@@ -1,5 +1,6 @@
 // Emit SQL for a new catalog release. Review it inside a new migration before committing.
 import { readFile } from 'node:fs/promises';
+import { dropPrices, dropSetPrice } from './drop-prices.mjs';
 import { validate } from './validate.mjs';
 
 const args = process.argv.slice(2);
@@ -29,9 +30,9 @@ for (const collection of collectionList) {
   console.log('insert into public.shop_products(sku,name,description,currency_code,price,item_type,item_key) values\n'
     + products.map(values).join(',\n') + ';');
   const definitions = parts.map(part => [sku(part), part.rarity, 'degen-' + part.kind, part.unlock === 'exchange' ? 'market' : 'earned',
-    collectionId, price(part.rarity, part.kind === 'accessory'), part.model, part.preview]);
+    collectionId, part.tier ? dropPrices[part.tier][part.kind] : price(part.rarity, part.kind === 'accessory'), part.model, part.preview]);
   if (products.some(([sku]) => sku === bundle)) {
-    definitions.push([bundle, collection.rarity, 'bundle', 'market', collectionId, setPrice[collection.rarity], collection.poster, collection.poster]);
+    definitions.push([bundle, collection.rarity, 'bundle', 'market', collectionId, set.every(item => item.tier) ? dropSetPrice(set) : setPrice[collection.rarity], collection.poster, collection.poster]);
   }
   console.log(`insert into network_economy.items(product_id,rarity,category,acquisition,collection_id,price_override,asset,preview)
 select p.id, d.rarity, d.category, d.acquisition, d.collection_id, d.price, d.asset, d.preview from (values

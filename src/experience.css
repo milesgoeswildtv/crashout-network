@@ -500,3 +500,11 @@
   .collection-page .experience-tabs a { padding-inline: 1px; }
   .collection-tools .collection-search { flex-basis: 136px; }
 }
+
+.exchange-tryon-stage { position: relative; height: clamp(190px, 34dvh, 350px); }
+.exchange-tryon-stage canvas, .exchange-tryon-stage .degen-fallback { position: absolute; inset: 0; width: 100%; height: 100%; }
+.exchange-tryon-stage canvas { touch-action: none; cursor: grab; }
+.exchange-tryon .preview-switch { justify-content: center; }
+.exchange-tryon p, .exchange-tryon details { margin: 8px 0 0; }
+.exchange-tryon summary { cursor: pointer; }
+.exchange-tryon:not(:has(canvas[data-state="ready"])) > .preview-switch { display: none; }

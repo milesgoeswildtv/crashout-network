@@ -42,13 +42,15 @@ declare
   first_player uuid:='97210000-0000-4000-8000-000000000001';
   second_player uuid:='97210000-0000-4000-8000-000000000002';
   request uuid:='97210000-0000-4000-8000-000000000004';
-  starter jsonb; street jsonb; bundle uuid; head_product uuid; head_key text; player_id text;
+  starter jsonb; street jsonb; street_bundle uuid; head_product uuid; head_key text; player_id text;
 begin
   select jsonb_object_agg(definition->>'slot',id) into starter from network_economy.degen_parts
     where definition->>'kind'='primary' and definition->>'unlock'='starter';
-  select jsonb_object_agg(coalesce(definition->>'category',definition->>'slot'),id) into street from network_economy.degen_parts
-    where definition->>'collection'='street-icons';
-  select id into bundle from public.shop_products where sku='DEGEN-SET-STREET-ICONS';
+  select id into street_bundle from public.shop_products where sku='DEGEN-SET-STREET-ICONS';
+  select jsonb_object_agg(coalesce(part.definition->>'category',part.definition->>'slot'),part.id)
+    into street from network_economy.degen_parts part
+    join network_economy.bundle_members members on members.member=part.product_id
+    where members.bundle=street_bundle;
   select product_id into head_product from network_economy.degen_parts where id=street->>'head';
   select p.player_id into player_id from public.profiles p where p.id=first_player;
 
@@ -71,8 +73,8 @@ begin
   perform pg_temp.fails(format('select public.network_degen_save_v1(2,%L,%L,0)','Missing slot',starter-'feet'),
     'The build needs five body parts and compatible accessories');
 
-  perform public.network_purchase_v1(bundle,request,8900);
-  perform public.network_purchase_v1(bundle,request,8900);
+  perform public.network_purchase_v1(street_bundle,request,8900);
+  perform public.network_purchase_v1(street_bundle,request,8900);
   perform pg_temp.fails(format('select public.network_equip_v1(%L,%L,%L)','network','degen-primary',head_product),
     'Equip DEGEN components through the workshop');
   perform pg_temp.fails(format('select public.network_degen_save_v1(2,%L,%L,0)','Bad socket',street||jsonb_build_object('head',starter->'head')),
@@ -86,7 +88,7 @@ begin
   perform pg_temp.assert((select count(*) from public.player_inventory where user_id=first_player and game_key is null)=21,
     'starter and bundle grant their pieces exactly once');
   perform pg_temp.assert(not network_economy.compatible(head_product,'poker'),'DEGEN head excluded from game entitlements');
-  perform pg_temp.assert(not network_economy.compatible(bundle,'poker'),'DEGEN bundle excluded from game entitlements');
+  perform pg_temp.assert(not network_economy.compatible(street_bundle,'poker'),'DEGEN bundle excluded from game entitlements');
 
   perform set_config('request.jwt.claims',jsonb_build_object('sub',second_player,'role','authenticated','aud','authenticated')::text,true);
   set local role authenticated;
@@ -106,6 +108,30 @@ begin
   set local role authenticated;
   perform pg_temp.assert(public.network_degen_portraits_v1(array[player_id])='{}'::jsonb,'portrait suppressed when a primary entitlement is revoked');
   reset role;
+end
+$$;
+
+do $$
+declare
+  buyer uuid := '97210000-0000-4000-8000-000000000002';
+  purchase_key uuid := '97210000-0000-4000-8000-000000000061';
+  halo_id uuid; base jsonb; visible jsonb;
+begin
+  select product_id into strict halo_id from network_economy.degen_parts where id='drop-head-exit-sign-halo';
+  perform network_economy.coin(buyer,3000,'test','97210000-0000-4000-8000-000000000060','Halo fitting wallet');
+  select jsonb_object_agg(definition->>'slot',id) into base from network_economy.degen_parts
+    where definition->>'kind'='primary' and definition->>'unlock'='starter';
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',buyer,'role','authenticated','aud','authenticated')::text,true);
+  set local role authenticated;
+  select value into strict visible from jsonb_array_elements(public.network_member_economy_v1()->'catalog') where value->>'id'=halo_id::text;
+  perform pg_temp.assert((visible->>'price')::int=2700,'Halo price in Exchange');
+  perform public.network_degen_claim_starter_v1();
+  perform public.network_purchase_v1(halo_id,purchase_key,2700);
+  perform public.network_purchase_v1(halo_id,purchase_key,2700);
+  perform public.network_degen_save_v1(1,'Exit sign',base||jsonb_build_object('head-crown','drop-head-exit-sign-halo'),0);
+  perform pg_temp.assert(public.network_degen_loadouts_v1()->'loadouts'->0->'items'->>'head-crown'='drop-head-exit-sign-halo','Purchased halo equips on starter head');
+  reset role;
+  perform pg_temp.assert((select balance from public.game_wallets where user_id=buyer and game_key is null)=300,'Repeated halo purchase charges once');
 end
 $$;
 

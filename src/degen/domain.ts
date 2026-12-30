@@ -8,7 +8,7 @@ export type Loadout = Record<string, string>;
 export type Socket = { id: string; bone: string; position: Vector; rotation?: Vector; fit: string };
 export type Cosmetic = {
   id: string; name: string; collection: string; kind: 'primary' | 'accessory'; slot: Slot;
-  rarity: string; description: string; model: string; preview: string; rig: string;
+  tier?: 'Ð' | 'A' | 'Ø'; rarity: string; description: string; model: string; preview: string; rig: string;
   profile: keyof typeof standard.profiles; assetVersion: number; materials: string; unlock: string;
   animationRefs?: string[]; effectRefs?: string[];
   sockets?: Socket[]; category?: string; socket?: string; fit?: string; offset?: Vector; rotation?: Vector; excludes?: string[];
@@ -56,6 +56,16 @@ export function tryEquip(parts: Loadout, item: Cosmetic): { parts: Loadout; erro
     }
   }
   return { parts: next, removed };
+}
+
+// A shop try-on may borrow a host for a fitted accessory. Never mutate the member's active loadout.
+export function previewFit(base: Loadout, item: Cosmetic) {
+  if (item.kind === 'primary' || socketFor(item, base)) return { ...tryEquip(base, item), host: undefined };
+  const candidates = items.filter(host => host.kind === 'primary' && host.slot === item.slot &&
+    socketFor(item, { [host.slot]: host.id }));
+  const host = candidates.find(host => host.collection === item.collection) ?? candidates[0];
+  if (!host) return { parts: base, host: undefined, error: 'No compatible preview part is available.' };
+  return { ...tryEquip(tryEquip(base, host).parts, item), host };
 }
 
 export function randomize(owned: ReadonlySet<string>, current: Loadout): Loadout {

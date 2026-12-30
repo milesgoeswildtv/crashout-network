@@ -13,8 +13,25 @@ try {
   await page.goto(uri + '/scripts/degen/render.html');
   await page.waitForFunction(() => window.degenRender);
   const sheet = await page.evaluate(() => window.degenFallbackSheet());
-  await writeFile('public/assets/degen/v2/resident-parts.webp', Buffer.from(sheet.split(',')[1], 'base64'));
-  if (!process.argv.includes('--fallback-only')) await renderCatalog();
+  await writeFile('public/assets/degen/v3/resident-parts.webp', Buffer.from(sheet.split(',')[1], 'base64'));
+  if (process.argv.includes('--exit-halo')) {
+    const item = catalog.items.find(item => item.id === 'drop-head-exit-sign-halo');
+    const url = await page.evaluate(id => window.degenRender({ id, size: 320, angle: .35 }), item.id);
+    const result = spawnSync('convert', ['png:-', '-quality', '90', 'public' + item.preview], { input: Buffer.from(url.split(',')[1], 'base64') });
+    if (result.status !== 0) throw new Error('Exit Sign Halo thumbnail render failed');
+    console.log(await page.evaluate(() => window.degenMatrix()));
+    const evidence = process.env.DEGEN_EVIDENCE ?? 'test-results/degen';
+    await mkdir(evidence, { recursive: true });
+    for (const set of catalog.collections) {
+      const base = catalog.items.filter(part => set.setItems.includes(part.id) && part.kind === 'primary');
+      const parts = Object.fromEntries(base.map(part => [part.slot, part.id]));
+      parts[item.category] = item.id;
+      for (const [pose, angle] of [['still', .15], ['wave', 2.56], ['walk', 1]]) {
+        const url = await page.evaluate(params => window.degenRender(params), { parts, pose, angle, time: .55, size: 360 });
+        await writeFile(evidence + '/' + set.id + '-' + pose + '.png', Buffer.from(url.split(',')[1], 'base64'));
+      }
+    }
+  } else if (!process.argv.includes('--fallback-only')) await renderCatalog();
 } finally { await browser.close(); }
 
 async function renderCatalog() {
@@ -33,7 +50,7 @@ async function renderCatalog() {
   await mkdir(evidence, { recursive: true });
   const loadout = (indices, accessories = false) => Object.fromEntries(['head', 'arms', 'torso', 'legs', 'feet'].flatMap((slot, i) => {
     const group = catalog.items.filter(item => item.slot === slot && item.collection === catalog.collections[indices[i]].id);
-    return group.filter(item => accessories || item.kind === 'primary').map(item => [item.category ?? slot, item.id]);
+    return group.filter(item => catalog.collections[indices[i]].setItems.includes(item.id) && (accessories || item.kind === 'primary')).map(item => [item.category ?? slot, item.id]);
   }));
   for (const [index, collection] of catalog.collections.entries()) {
     const indices = Array(5).fill(index);

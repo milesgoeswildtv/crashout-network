@@ -1,3 +1,5 @@
+import { halo } from './exit-halo.mjs';
+
 export const collections = [
   {
     id: 'designer-vinyl', name: 'Designer Vinyl', number: '01', character: 'Static Wraith',
@@ -57,5 +59,6 @@ export function createCatalog(standard) {
   for (const collection of catalog.collections) {
     collection.setItems = catalog.items.filter(item => item.collection === collection.id).map(item => item.id);
   }
+  catalog.items.push(halo);
   return catalog;
 }

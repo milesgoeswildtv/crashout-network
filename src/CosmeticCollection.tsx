@@ -1,3 +1,4 @@
+import ExchangeTryOn, { canPreviewFigure, offerTier } from './degen/ExchangeTryOn';
 import { avatarName } from './degen/brand';
 import { LifeAtmosphere, useLifeReveal } from './motion/Life';
 import { useBrandCopy } from './brandLanguage';
@@ -24,6 +25,8 @@ const gameRoute = (base: string, slug: string) => base + '/' + encodeURIComponen
 const profileCompatible = (item: Item) => isProfileSlot(item.category) && (!item.games.length || item.games.includes('network'));
 const compatibleWith = (item: Item, game: string) => item.games.includes(game);
 const degenItem = (item: Item) => item.collection_id?.startsWith('degen-') ?? false;
+const rarityKey = (item: Item) => offerTier(item) ? 'degen-tier-' + offerTier(item) : item.rarity;
+const rarityLabel = (item: Item) => offerTier(item) ? offerTier(item) + ' Tier' : item.rarity_name;
 const netItem = (item: Item) => !item.games.length || item.games.includes('network');
 
 export function CosmeticArt({ item, alternate = false }: { item: Item; alternate?: boolean }) {
@@ -70,7 +73,7 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
   const [filters, setFilters] = useState(false);
   const [selected, setSelected] = useState<Item>();
   const [context, setContext] = useState('network');
-  const [step, setStep] = useState<'item' | 'confirm' | 'profile' | 'asset'>('item');
+  const [step, setStep] = useState<'item' | 'confirm' | 'profile' | 'asset' | 'figure'>('item');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
@@ -92,9 +95,9 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
   const query = search.trim().toLocaleLowerCase();
   const filtered = group.filter(item =>
     (destination?.availability !== 'disabled' || !market) &&
-    (rarity === 'all' || item.rarity === rarity) && (category === 'all' || item.category === category) &&
+    (rarity === 'all' || rarityKey(item) === rarity) && (category === 'all' || item.category === category) &&
     (collection === 'all' || item.collection_name === collection) &&
-    (!query || [item.name, item.description, item.collection_name, item.rarity_name, title(item.category), ...item.games.map(gameName)]
+    (!query || [item.name, item.description, item.collection_name, rarityLabel(item), title(item.category), ...item.games.map(gameName)]
       .some(value => value?.toLocaleLowerCase().includes(query))));
   const byDate = (a: Item, b: Item) => Date.parse(b.acquired_at ?? b.created_at) - Date.parse(a.acquired_at ?? a.created_at);
   const results = activeView === 'recent' || activeView === 'new' ? [...filtered].sort(byDate) : filtered;
@@ -105,6 +108,7 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
   const featuredPoker = storefront && !inventory.length && departments.find(game => game.slug === 'poker' && game.availability === 'available');
   const collectionLink = (name: string) => routes.shop + '/all?' + new URLSearchParams({ collection: name });
   const item = selected && (inventory.find(value => value.id === selected.id) ?? selected);
+  const figurePreview = !!item && !item.placeholder && degenItem(item) && canPreviewFigure(item);
   const price = item?.price;
   const itemLayout = item?.layout_key ? layoutById(item.layout_key) : undefined;
   const insufficient = price != null && signedIn && (data?.balance ?? 0) < price;
@@ -178,7 +182,7 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
       <button type="button" onClick={() => inspect(item)} aria-label={'Preview ' + gameCopy(item.name, games)}>
         <CosmeticArt item={item} />
         <span className="cosmetic-copy">
-          <span className="cosmetic-category">{title(item.category)} <span>{gameCopy(item.rarity_name, games)}</span></span>
+          <span className="cosmetic-category">{title(item.category)} <span>{gameCopy(rarityLabel(item), games)}</span></span>
           <strong>{gameCopy(item.name, games)}</strong>
           <span className="cosmetic-foot">
             <span>{item.collection_name ? gameCopy(item.collection_name, games) : item.games.length ? item.games.map(gameName).join(' · ') : 'NetwØrk'}</span>
@@ -278,7 +282,7 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
               {[...new Set(group.map(item => item.category))].sort().map(name => <option key={name} value={name}>{title(name)}</option>)}
             </select></label>
             <label>Rarity<select value={rarity} onChange={e => setRarity(e.target.value)}><option value="all">All rarities</option>
-              {[...new Map(group.map(item => [item.rarity, item.rarity_name]))].map(([id, name]) => <option key={id} value={id}>{gameCopy(name, games)}</option>)}
+              {[...new Map(group.map(item => [rarityKey(item), rarityLabel(item)]))].map(([id, name]) => <option key={id} value={id}>{gameCopy(name, games)}</option>)}
             </select></label>
             {uniqueCollections.length > 0 && <label>Collection<select value={collection} onChange={e => setCollection(e.target.value)}>
               <option value="all">All collections</option>{uniqueCollections.map(name => <option key={name}>{name}</option>)}
@@ -334,17 +338,18 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
       {item && <div className="cosmetic-dialog-layout">
         <button className="experience-close" type="button" aria-label="Close item preview" disabled={busy} onClick={() => dialog.current?.close()}><X size={22} /></button>
         <div className="cosmetic-dialog-media" style={styleColor(item.color)}>
-          {step === 'profile' ? <ProfilePresentation profile={profile} slots={profilePreview} rep={data?.rep} /> : <CosmeticArt item={item} alternate={step === 'asset'} />}
-          {step !== 'confirm' && !item.placeholder && (profileCompatible(item) || !degenItem(item) && item.asset && item.preview && item.asset !== item.preview) &&
+          {step === 'figure' && figurePreview ? <ExchangeTryOn item={item} /> : step === 'profile' ? <ProfilePresentation profile={profile} slots={profilePreview} rep={data?.rep} /> : <CosmeticArt item={item} alternate={step === 'asset'} />}
+          {step !== 'confirm' && !item.placeholder && (figurePreview || profileCompatible(item) || !degenItem(item) && item.asset && item.preview && item.asset !== item.preview) &&
             <div className="preview-switch">
               <button type="button" aria-pressed={step === 'item'} onClick={() => setStep('item')}>Item</button>
+              {figurePreview && <button type="button" aria-pressed={step === 'figure'} onClick={() => setStep('figure')}>Try on in 3D</button>}
               {profileCompatible(item) && <button type="button" aria-pressed={step === 'profile'} onClick={() => setStep('profile')}>On profile</button>}
               {!degenItem(item) && item.asset && item.preview && item.asset !== item.preview &&
                 <button type="button" aria-pressed={step === 'asset'} onClick={() => setStep('asset')}>Alternate view</button>}
             </div>}
         </div>
         <div className="cosmetic-dialog-copy">
-          <span className="cosmetic-category" style={styleColor(item.color)}>{title(item.category)} <span>{gameCopy(item.rarity_name, games)}</span></span>
+          <span className="cosmetic-category" style={styleColor(item.color)}>{title(item.category)} <span>{gameCopy(rarityLabel(item), games)}</span></span>
           <h2 id="cosmetic-title" ref={detailHeading} tabIndex={-1}>{step === 'confirm' ? 'Confirm purchase' : gameCopy(item.name, games)}</h2>
           {step === 'confirm' ? <>
             <p>{gameCopy(item.name, games)}</p>
@@ -368,7 +373,7 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
           {itemLayout && <p>Artwork role: {itemLayout.artwork}. Equipping this layout keeps your other cosmetic selections.</p>}
           {step !== 'confirm' && degenItem(item) && <a href={routes.degen + '?' + new URLSearchParams(item.category === 'bundle'
             ? { set: item.collection_id!.slice(6) }
-            : { item: item.asset?.split('/').at(-1)?.replace(/\.glb$/, '') ?? '' })}>View in 3D <ArrowUpRight size={14} /></a>}
+            : { item: item.asset?.split('/').at(-1)?.replace(/\.glb$/, '') ?? '' })}>Open in Workshop <ArrowUpRight size={14} /></a>}
           {error && <p className="experience-error" role="alert">{error}</p>}
           {market ? <div className="cosmetic-dialog-actions">
             {owned.has(item.id) ? <a className="experience-button" href={routes.stash}>Owned · View in Vault</a>
