@@ -49,10 +49,10 @@ update network_economy.items i set acquisition_class='adventure'
 
 -- Migrate any historical game-scoped CØIN into the existing Network wallet. Keep
 -- ledger IDs, receipts and entitlements, recording any pre-ledger opening balance.
-lock table public.game_wallets,public.wallet_ledger in share row exclusive mode;
 do $$
 declare legacy public.game_wallets; central_id uuid; difference bigint;
 begin
+ lock table public.game_wallets,public.wallet_ledger in share row exclusive mode;
  for legacy in select * from public.game_wallets where currency_code='COIN' and game_key is not null order by id loop
    insert into public.game_wallets(user_id,currency_code,balance) values (legacy.user_id,'COIN',legacy.balance)
    on conflict(user_id) where game_key is null do update set balance=public.game_wallets.balance+legacy.balance
@@ -65,8 +65,8 @@ begin
    end if;
    delete from public.game_wallets where id=legacy.id;
  end loop;
+ alter table public.game_wallets add constraint coin_is_central check (currency_code<>'COIN' or game_key is null);
 end $$;
-alter table public.game_wallets add constraint coin_is_central check (currency_code<>'COIN' or game_key is null);
 
 -- Standard objectives occupy positions 1–3 (active) and 4–6 (reserve).
 -- Finished historical dailies remain claimable with their original snapshots.
