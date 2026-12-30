@@ -865,6 +865,32 @@
         0
       ],
       "excludes": []
+    },
+    {
+      "id": "drop-head-exit-sign-halo",
+      "name": "Exit Sign Halo",
+      "collection": "street-icons",
+      "kind": "accessory",
+      "slot": "head",
+      "rarity": "degen",
+      "tier": "Ø",
+      "description": "A chipped green EXIT arch on twin brass brackets. Frosted tubes trace the lettering.",
+      "model": "/assets/degen/v3/drop-head-exit-sign-halo.glb",
+      "preview": "/assets/degen/v3/drop-head-exit-sign-halo.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "street",
+      "assetVersion": 3,
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "category": "head-crown",
+      "socket": "crown",
+      "fit": "universal",
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "excludes": []
     }
   ]
 }

@@ -5,6 +5,7 @@ import { EXTMeshoptCompression, KHRTextureTransform } from '@gltf-transform/exte
 import { reorder } from '@gltf-transform/functions';
 import { MeshoptEncoder } from 'meshoptimizer';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { halo, writeHalo } from './exit-halo.mjs';
 import { model } from './models.mjs';
 import { createCatalog } from './catalog.mjs';
 
@@ -39,6 +40,7 @@ const io = new NodeIO()
   .registerExtensions([EXTMeshoptCompression, KHRTextureTransform])
   .registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
 for (const item of portraitsOnly ? [] : catalog.items) {
+  if (item.id === halo.id) { await writeHalo(); continue; }
   const style = catalog.collections.findIndex(collection => collection.id === item.collection);
   const buffer = await exporter.parseAsync(model(item, style, standard), { binary: true });
   const document = await io.readBinary(new Uint8Array(buffer));

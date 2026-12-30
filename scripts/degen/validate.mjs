@@ -1,3 +1,4 @@
+import { dropPrices } from './drop-prices.mjs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
@@ -36,6 +37,7 @@ export async function validate(catalog) {
     assert(token(item.id, 80) && !ids.has(item.id), 'Invalid or duplicated item ID: ' + item.id);
     ids.add(item.id);
     assert(text(item.name, 80) && text(item.description, 500) && collections.has(item.collection) && rarities.includes(item.rarity));
+    assert(item.tier === undefined || Object.hasOwn(dropPrices, item.tier), 'Unknown Exchange tier');
     assert(standard.slots.includes(item.slot) && ['primary','accessory'].includes(item.kind));
     assert(item.rig === standard.rig && Object.hasOwn(standard.profiles, item.profile));
     assert(item.materials === 'embedded-pbr' && ['starter', 'exchange', 'earned'].includes(item.unlock));
