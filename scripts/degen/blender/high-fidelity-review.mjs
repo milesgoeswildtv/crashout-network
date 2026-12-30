@@ -125,11 +125,11 @@ try {
       const dir = resolve(framesPath,pose);
       await mkdir(dir,{recursive:true});
       await page.evaluate(([pose,seed]) => window.experimentStartVideo(pose,seed),[pose,seed]);
-      for (let frame = 0; frame < 60; frame++) {
+      for (let frame = 0; frame < 5*fps; frame++) {
         const png = await page.evaluate(([delta,detail]) => window.experimentVideoFrame(delta,detail),[1/fps,detail]);
         await writeFile(resolve(dir,String(frame).padStart(4,'0')+'.jpg'),Buffer.from(png,'base64'));
       }
-      console.log('Captured',pose,80,'frames at',fps,'fps');
+      console.log('Captured',pose,5*fps,'frames at',fps,'fps');
     }
   }
 } finally {
