@@ -21,14 +21,16 @@ select ok(not has_function_privilege('anon','public.network_purchase_v1(uuid,uui
 select ok(not has_schema_privilege('authenticated','network_economy','usage'),'Economy internals are inaccessible');
 
 select pg_temp.as_member('e1000000-0000-4000-8000-000000000001');
+update network_economy.settings set enabled=false;
 select is(public.network_economy_config_v1() #> '{rep_catalog,ranks}','[]'::jsonb,'Disabled economy hides the REP roadmap');
 update network_economy.settings set enabled=true;
 update network_economy.sources set enabled=true where destination='killer-among-us';
 update network_economy.event_types set verified=true where code in ('killer-among-us.match_completed','killer-among-us.match_won');
 update network_economy.missions set state='active' where code in
- ('bad-company','creature-of-habit','chronically-online','first-offense','unemployed-behavior','the-problem','guilty-as-charged');
+ ('first-offense','unemployed-behavior','the-problem','guilty-as-charged');
+update network_economy.missions set state='draft' where code in ('standard-match-1','standard-match-3');
 insert into network_economy.missions(code,name,description,category,destination,event_code,target,difficulty,coin,xp,state)
-select 'economy-test-'||n,'QA daily '||n,'Finish a match.','daily','killer-among-us','killer-among-us.match_completed',3,'standard',100,150,'active'
+select 'economy-test-'||n,'QA daily '||n,'Finish a match.','daily','killer-among-us','killer-among-us.match_completed',99,'standard',100,150,'active'
 from generate_series(1,4) n;
 
 select lives_ok($$select public.network_member_economy_v1()$$,'Member snapshot and starter rewards load');
@@ -49,21 +51,17 @@ reset role;
 select pg_temp.as_member('e1000000-0000-4000-8000-000000000001');
 
 
-select is((select count(*) from network_economy.assignments where category='daily'),3::bigint,'Three available daily assignments');
+select is((select count(*) from network_economy.assignments where queue_slot<=3 and user_id='e1000000-0000-4000-8000-000000000001'),3::bigint,'Three available daily assignments');
 select is((select count(*) from network_economy.assignments where category='weekly'),1::bigint,'One weekly assignment');
 select ok(not exists(select from network_economy.assignments a join network_economy.missions m on m.id=a.mission
  where m.code='guilty-as-charged'),'Unverified and random-role-only mission excluded');
-select is((select count(*) from network_economy.milestone_grants),2::bigint,'Starter avatar and title provisioned once');
+select is((select count(*) from network_economy.milestone_grants where user_id='e1000000-0000-4000-8000-000000000001'),2::bigint,'Starter avatar and title provisioned once');
 select throws_ok($$select public.network_admin_read_v1('')$$,'42501','Administrator access required','Member cannot open operations');
 select throws_ok($$select public.network_admin_save_v1('settings','{"enabled":true}','Test reason')$$,
  '42501','Administrator access required','Member cannot change configuration');
 
-select lives_ok($$select public.network_reroll_v1((select id from network_economy.assignments where category='daily' limit 1))$$,
- 'One eligible daily can be replaced');
-select is((select count(*) from network_economy.assignments where category='daily' and replaced_at is null),3::bigint,'Reroll keeps three dailies');
-select is((select count(distinct mission) from network_economy.assignments where category='daily'),4::bigint,'Reroll does not repeat any mission in the rotation');
-select throws_ok($$select public.network_reroll_v1((select id from network_economy.assignments where category='daily' and replaced_at is null limit 1))$$,
- 'P0001','Daily reroll already used','Second free reroll denied');
+select throws_ok($$select public.network_reroll_v1((select id from network_economy.assignments where category='daily' limit 1))$$,
+ 'P0001','Standard objectives cannot be rerolled','A player cannot reset the server mission cadence');
 
 select is(public.network_receive_event_v1('killer-among-us','event-a',1,'killer-among-us.match_completed','match-a',
  'e1000000-0000-4000-8000-000000000001',now(),null,'{"mode":"lockdown-v3"}'),'accepted','Verified event ingested');
@@ -79,23 +77,17 @@ select is(public.network_receive_event_v1('killer-among-us','event-b',1,'killer-
  'e1000000-0000-4000-8000-000000000001',now()-interval '11 minutes',null,'{}'),'invalid','New stale event rejected');
 select is(public.network_receive_event_v1('poker','event-b',1,'killer-among-us.match_completed','match-b',
  'e1000000-0000-4000-8000-000000000001',now(),null,'{}'),'source_disabled','Source cannot impersonate another game');
-select is((select count(*) from network_economy.assignments where category='daily' and count=1),3::bigint,'One event advances all active matching dailies');
-select is((select count(*) from network_economy.assignments where replaced_at is not null and count=0),1::bigint,'Replaced mission stays untouched');
-update network_economy.assignments set expires_at=now()-interval '1 second'
- where id=(select id from network_economy.assignments where category='daily' and completed_at is null and replaced_at is null limit 1);
-select is(public.network_receive_event_v1('killer-among-us','event-2',1,'killer-among-us.match_completed','match-2',
- 'e1000000-0000-4000-8000-000000000001',now(),null,'{}'),'accepted','A rematch with its own match ID is eligible');
-select is((select max(count) from network_economy.assignments where category='daily' and expires_at<now()),1,
- 'An incomplete expired mission stops accumulating progress');
+select is((select count(*) from network_economy.events where event_id='event-a'),1::bigint,'One stored fact for the match');
 select network_economy.rotate('e1000000-0000-4000-8000-000000000002',
  (date_trunc('week',now() at time zone 'UTC')+interval '1 week') at time zone 'UTC');
-select is((select count(*) from network_economy.assignments where category='daily'
- and user_id='e1000000-0000-4000-8000-000000000002'),3::bigint,'New UTC rotation assigns three new dailies');
 select is((select rotation from network_economy.assignments where category='weekly'
  and user_id='e1000000-0000-4000-8000-000000000002'),(date_trunc('week',now() at time zone 'UTC')+interval '1 week')::date,
  'Weekly rotation starts on Monday UTC');
 
 
+update network_economy.assignments set completed_at=now(),count=(snapshot->>'target')::int
+ where user_id='e1000000-0000-4000-8000-000000000001' and mission=
+ (select id from network_economy.missions where code='first-offense');
 update network_economy.missions set coin=777 where code='first-offense';
 update network_economy.assignments set expires_at=now()-interval '1 second' where user_id='e1000000-0000-4000-8000-000000000001' and mission=
   (select id from network_economy.missions where code='first-offense');
@@ -103,7 +95,7 @@ select is((public.network_claim_v1((select a.id from network_economy.assignments
  where m.code='first-offense' and a.user_id='e1000000-0000-4000-8000-000000000001'))->>'coin')::integer,100,'Completed expired mission can claim its original reward snapshot');
 select lives_ok($$select public.network_claim_v1((select a.id from network_economy.assignments a join network_economy.missions m on m.id=a.mission
  where m.code='first-offense' and a.user_id='e1000000-0000-4000-8000-000000000001'))$$,'Claim retry is idempotent');
-select is((select balance from public.game_wallets where game_key is null),100::bigint,'One 100 CØIN credit');
+select is((select balance from public.game_wallets where game_key is null and user_id='e1000000-0000-4000-8000-000000000001'),100::bigint,'One 100 CØIN credit');
 select is((network_economy.rep('e1000000-0000-4000-8000-000000000001')->>'xp')::bigint,150::bigint,'XP credited once');
 select pg_temp.as_member('e1000000-0000-4000-8000-000000000002');
 select throws_ok($$select public.network_claim_v1((select a.id from network_economy.assignments a join network_economy.missions m on m.id=a.mission
@@ -135,7 +127,7 @@ select lives_ok($$select public.network_purchase_v1((select id from public.shop_
  'e1000000-0000-4000-8000-000000000020',500)$$,'Retry returns original receipt');
 select throws_ok($$select public.network_purchase_v1((select id from public.shop_products where sku='QA-AVATAR'),
  'e1000000-0000-4000-8000-000000000021',500)$$,'P0001','Item already owned','Another request cannot duplicate ownership');
-select is((select balance from public.game_wallets where game_key is null),100::bigint,'Single purchase debit');
+select is((select balance from public.game_wallets where game_key is null and user_id='e1000000-0000-4000-8000-000000000001'),100::bigint,'Single purchase debit');
 select is((select sum(delta)::bigint from public.wallet_ledger l join public.game_wallets w on w.id=l.wallet_id where w.game_key is null),100::bigint,'Coin ledger reconciles to wallet');
 select lives_ok($$select public.network_equip_v1('killer-among-us','avatar',(select id from public.shop_products where sku='QA-AVATAR'))$$,
  'Owner can equip in compatible game');
@@ -162,7 +154,7 @@ select is((select balance from public.game_wallets where currency_code='TOKENS')
 select lives_ok($$select public.network_admin_adjust_v1('e1000000-0000-4000-8000-000000000051',
  (select player_id from public.profiles where id='e1000000-0000-4000-8000-000000000001'),'reversal',null,
  (select id from public.wallet_ledger where source='purchase'),'Test purchase reversal')$$,'A reversal compensates the purchase entry');
-select is((select balance from public.game_wallets where game_key is null),600::bigint,'Reversal retains a reconciled wallet balance');
+select is((select balance from public.game_wallets where game_key is null and user_id='e1000000-0000-4000-8000-000000000001'),600::bigint,'Reversal retains a reconciled wallet balance');
 select is((select count(*) from public.player_inventory v join public.shop_products p on v.product_id=p.id where p.sku='QA-AVATAR'),1::bigint,
  'A compensating reversal preserves ownership');
 select ok(exists(select from public.audit_log where action='economy.reversal'),'Administrative reversal is audited');

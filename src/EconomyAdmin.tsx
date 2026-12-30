@@ -7,6 +7,7 @@ type Row = Record<string, unknown>;
 type Transaction = { id: string; player_id: string; created_at: string; delta: number; source: string; reason: string };
 type AdminData = Record<string, unknown> & {
   settings: { difficulty: Record<string, [number, number]> };
+  coin_versions?: Row[];
   analytics: Record<string, unknown> & { assigned: number; completed: number; claimed: number };
   transactions: Transaction[];
   account: { balance: number; rep: { xp: number; level: number } } | null;
@@ -17,10 +18,10 @@ const controls = {
     code: '', name: '', description: '', category: 'daily', destination: 'killer-among-us',
     event_code: 'killer-among-us.match_completed', alternate_event: null, conditions: {}, target: 1,
     difficulty: 'standard', coin: null, xp: null, rewards: [], min_level: 1, weight: 1, state: 'draft',
-    starts_at: null, ends_at: null,
+    starts_at: null, ends_at: null, exclusive_group: null,
   } },
   item: { list: 'items', label: 'Cosmetics and bundles', template: {
-    sku: '', name: '', description: '', category: 'avatar', rarity: 'common', acquisition: 'market',
+    sku: '', name: '', description: '', category: 'avatar', rarity: 'common', acquisition: 'market', acquisition_class: null,
     asset: null, preview: null, collection_id: null, price_override: null, games: [], members: [],
     prerequisite: null, placeholder: false, featured: false, published: false, available_from: null, available_until: null,
   } },
@@ -31,6 +32,8 @@ const controls = {
   curve: { list: 'curves', label: 'REP curves', template: { version: 2, base: 500, step: 25, cap: 50 } },
   milestone: { list: 'milestones', label: 'Level rewards', template: { level: 1, product_id: '', remove: false } },
   transaction_review: { list: 'transaction_reviews', label: 'Suspicious transaction review', template: { entry: '', status: 'flagged' } },
+  adventure_loot: { list: 'adventure_loot', label: 'Adventure discovery pool', template: { premise_id: '', product_id: '', remove: false } },
+  coin_version: { list: 'coin_versions', label: 'Unified CØIN configuration', template: null },
   settings: { list: 'settings', label: 'Settings and reward defaults', template: null },
   source: { list: 'sources', label: 'Game adapters', template: { destination: '', identity: 'linked', enabled: false, per_minute: 600 } },
   event: { list: 'events', label: 'Registered events', template: { destination: '', code: '', verified: false, multiplicity: 'match', role_dependent: false } },
@@ -42,6 +45,7 @@ const number = (value: number) => value.toLocaleString(undefined, { maximumFract
 const serialize = (row: Row) => JSON.stringify(row, null, 2);
 
 function label(row: Row) {
+  if (row.premise_id) return String(row.premise_id) + ' / ' + String(row.product_id);
   return String(row.name ?? row.code ?? row.destination ?? row.id ?? row.version ?? row.entry
     ?? (row.category && row.rarity ? row.category + ' / ' + row.rarity : row.product_id));
 }
@@ -61,9 +65,7 @@ export default function EconomyAdmin() {
   const [error, setError] = useState('');
   const [asset, setAsset] = useState('');
   const [daily, setDaily] = useState(3);
-  const [weekly, setWeekly] = useState(1);
-  const [dailyReward, setDailyReward] = useState(100);
-  const [weeklyReward, setWeeklyReward] = useState(350);
+  const [adventures, setAdventures] = useState(2);
   const lastAdjustment = useRef<{ key: string; id: string }>();
   const rules = controls[kind];
   const entries = kind !== 'settings' && Array.isArray(data?.[rules.list]) ? data?.[rules.list] as Row[] : [];
@@ -79,8 +81,6 @@ export default function EconomyAdmin() {
     void economyRequest<AdminData>('network_admin_read_v1', { p_player: '' }).then(result => {
       if (!live) return;
       setData(result);
-      setDailyReward(result.settings.difficulty.standard[0]);
-      setWeeklyReward(result.settings.difficulty.weekly[0]);
     }).catch(failure => { if (live && !economySchemaMissing(failure)) setError(requestError(failure)); });
     return () => { live = false; };
   }, []);
@@ -93,7 +93,7 @@ export default function EconomyAdmin() {
 
   function choose(next: Control) {
     setKind(next);
-    setEditor(serialize(controls[next].template ?? (next === 'settings' && data?.settings ? data.settings : {})));
+    setEditor(serialize(controls[next].template ?? (next === 'settings' ? data?.settings : next === 'coin_version' ? data?.coin_versions?.[0] : null) ?? {}));
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -105,6 +105,7 @@ export default function EconomyAdmin() {
       setReason('');
       const updated = await fetchData();
       const options = updated[rules.list];
+      if (kind === 'coin_version' && updated.coin_versions?.[0]) setEditor(serialize(updated.coin_versions[0]));
       if (kind === 'mission' || kind === 'item') {
         const saved = (options as Row[]).find(item => (item.id ?? item.product_id) === id);
         if (saved) setEditor(serialize(saved));
@@ -153,7 +154,9 @@ export default function EconomyAdmin() {
   if (!data && !error) return null;
 
   const stats = data?.analytics;
-  const perDay = daily * dailyReward + weekly * weeklyReward / 7;
+  const config = data?.coin_versions?.[0];
+  const perDay = config ? daily * Number(config.mission_coin)
+    + adventures * (Number(config.adventure_min) + Number(config.adventure_max)) / 2 : 0;
   return <section className="admin-section economy-admin">
     <h2>NetwØrk economy and progression</h2>
     {error && <p role="alert" className="auth-error">{error}</p>}
@@ -231,16 +234,21 @@ export default function EconomyAdmin() {
         {Object.entries(stats).filter(([, value]) => typeof value === 'object').map(([field, value]) =>
           <details key={field}><summary>{field.replaceAll('_', ' ')}</summary><pre>{JSON.stringify(value, null, 2)}</pre></details>)}
       </>}
-      <h3>Acquisition simulator</h3>
-      <div className="economy-controls">
-        <label>Dailies completed per day<input type="number" min="0" max="6" value={daily} onChange={event => setDaily(Math.max(0, +event.target.value))} /></label>
-        <label>Weeklies completed per week<input type="number" min="0" max="3" value={weekly} onChange={event => setWeekly(Math.max(0, +event.target.value))} /></label>
-        <label>CØIN per daily<input type="number" min="0" value={dailyReward} onChange={event => setDailyReward(Math.max(0, +event.target.value))} /></label>
-        <label>CØIN per weekly<input type="number" min="0" value={weeklyReward} onChange={event => setWeeklyReward(Math.max(0, +event.target.value))} /></label>
-      </div>
-      <dl className="economy-admin-stats">{(data?.rarities as Row[] | undefined)?.map(row => <div key={String(row.id)}>
-        <dt>{String(row.name)}</dt><dd>{perDay ? Math.ceil(Number(row.recommended_min) / perDay) + '–' + Math.ceil(Number(row.recommended_max) / perDay) + ' days' : 'No projected earnings'}</dd>
-      </div>)}</dl>
+      {config && <>
+        <h3>Acquisition simulator</h3>
+        <div className="economy-controls">
+          <label>Standard objectives per day<input type="number" min="0" max="6" value={daily}
+            onChange={event => setDaily(Math.max(0, +event.target.value))} /></label>
+          <label>Bad Decisiøns per day<input type="number" min="0" value={adventures}
+            onChange={event => setAdventures(Math.max(0, +event.target.value))} /></label>
+        </div>
+        <dl className="economy-admin-stats">
+          <div><dt>Expected daily CØIN</dt><dd>{number(perDay)}</dd></div>
+          {Object.entries({ d: 'Ð', a: 'A', o: 'Ø' }).map(([key, tier]) => <div key={key}>
+            <dt>{tier} Tier</dt><dd>{perDay ? Math.ceil(Number(config[key + '_price']) / perDay) + ' days' : '—'}</dd>
+          </div>)}
+        </dl>
+      </>}
     </details>
   </section>;
 }

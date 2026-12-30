@@ -43,16 +43,19 @@ declare
   part uuid; choices jsonb; state jsonb; trip uuid; report jsonb; feed uuid; discovery uuid;
 begin
   update network_economy.settings set enabled=true;
+  update network_economy.missions set state='draft' where category='daily';
   insert into network_economy.degen_loadouts(user_id,slot,name,items,active)
     select alice,1,'Original',jsonb_object_agg(definition->>'slot',id),true from network_economy.degen_parts
     where definition->>'kind'='primary' and definition->>'unlock'='starter';
   select product_id into part from network_economy.degen_parts where id='02-head-vanta-riot';
-  update network_economy.items set acquisition='earned', published=true where product_id=part;
+  update network_economy.items set acquisition='earned', acquisition_class='adventure', published=true where product_id=part;
   update public.shop_products set stock_remaining=1 where id=part;
   insert into deoen_life.loot_pool select id,part from deoen_life.premises;
-  update deoen_life.premises set coin_min=26,coin_max=26,coin_units=1000000000;
-  update deoen_life.cosmetic_rates set units=case when rarity='rare' then 1000000000 else 0 end,
-    qualifies_for_announcement=true;
+  perform network_economy.save_coin_version(alice,
+    '{"version":1,"adventure_min":26,"adventure_max":26,"rare_units":1000000000,"legendary_units":0,"degen_units":0}',
+    'Guaranteed test reward');
+  update deoen_life.cosmetic_rates set qualifies_for_announcement=true where rarity='rare';
+
 
   perform set_config('request.jwt.claims',jsonb_build_object('sub',alice,'role','authenticated',
     'aud','authenticated','client_id','test-game-client')::text,true);

@@ -21,7 +21,7 @@ export type RepCatalog = { ranks: RankTier[]; milestones: Milestone[] };
 type Reward = { id: string; name: string; rarity: string; color: string };
 export type Mission = {
   id: string | null; name: string; description: string; category: string; game: string | null;
-  target: number; count: number; coin: number; xp: number; expires_at: string | null; status: string; rewards: Reward[];
+  target: number; count: number; coin: number; xp: number; expires_at: string | null; status: string; queue_slot?: number | null; rewards: Reward[];
 };
 export type Item = {
   id: string; name: string; description: string; category: string; rarity: string; rarity_name: string;
@@ -38,7 +38,8 @@ export type { ProfileCosmetics };
 
 export type Economy = {
   enabled: boolean; names: Names; catalog: Item[]; stash?: Item[]; rep?: Rep; balance?: number; unclaimed?: number;
-  missions?: Mission[]; daily_reset?: string; weekly_reset?: string; server_now?: string; reroll?: boolean;
+  missions?: Mission[]; daily_reset?: string; mission_next_at?: string; mission_queue?: boolean; weekly_reset?: string; server_now?: string; reroll?: boolean;
+  folded_holds?: { id: string; tier: 'd' | 'a' | 'o'; amount: number; deadline: string; expired: boolean }[];
   milestones?: Milestone[]; rep_catalog?: RepCatalog;
   history?: { id: string; delta: number; reason: string; source: string; created_at: string }[];
 };

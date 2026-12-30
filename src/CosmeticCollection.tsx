@@ -412,11 +412,41 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
 
 export function WalletExperience({ state, signedIn, onSignIn }: Pick<CollectionProps, 'state' | 'signedIn' | 'onSignIn'>) {
   const { data, names } = state;
+  const [refunding, setRefunding] = useState(false);
+  const [feedback, setFeedback] = useState('');
+  const [refundError, setRefundError] = useState('');
+
+  async function refundExpired(id: string) {
+    setRefunding(true);
+    setFeedback('');
+    setRefundError('');
+    try {
+      const receipt = await economyRequest<{ status: string }>('network_folded_expire_v1', { p_table: id });
+      setFeedback(receipt.status === 'cancelled' ? 'Table buy-in refunded.' : 'Table has already settled.');
+      state.reload();
+    } catch (error) {
+      setRefundError(requestError(error));
+    } finally {
+      setRefunding(false);
+    }
+  }
   return <section className="experience">
     <CollectionHeading title={names.coin + ' Wallet'}><a href={routes.account}>Account</a></CollectionHeading>
     {!signedIn ? <button type="button" className="experience-button" onClick={onSignIn}>Sign in</button>
       : state.error ? <p role="alert">{state.error}</p> : !data ? <p role="status">Loading wallet…</p> : <>
         <p className="wallet-amount">{names.symbol} {format(data.balance ?? 0)} <small>Available</small></p>
+        {!!data.folded_holds?.length && <div className="wallet-history">
+          <h2>FØLDED buy-ins</h2>
+          <ul>{data.folded_holds.map(hold => <li key={hold.id}>
+            <span><strong>{{ d: 'Ð', a: 'A', o: 'Ø' }[hold.tier]} Tier · {format(hold.amount)} {names.coin}</strong>
+              <time dateTime={hold.deadline}>{hold.expired ? 'Expired' : 'Closes ' + new Date(hold.deadline).toLocaleString()}</time>
+            </span>
+            {hold.expired && <button type="button" disabled={refunding} className="experience-button"
+              onClick={() => void refundExpired(hold.id)}>Refund buy-in</button>}
+          </li>)}</ul>
+        </div>}
+        {feedback && <p role="status">{feedback}</p>}
+        {refundError && <p role="alert">{refundError}</p>}
         <h2>Transaction history</h2>
         <div className="wallet-history">{data.history?.length ? <ul>{data.history.map(row => <li key={row.id}>
           <span><strong>{row.reason}</strong><time dateTime={row.created_at}>{new Date(row.created_at).toLocaleDateString()}</time></span>
