@@ -5,7 +5,7 @@ const player = 'e2000000-0000-4000-8000-000000000001';
 const objective = 'e2000000-0000-4000-8000-000000000002';
 const banner = 'e2000000-0000-4000-8000-000000000003';
 
-async function fixture(page: Page, options: { emptyCatalog?: boolean } = {}) {
+async function fixture(page: Page, options: { emptyCatalog?: boolean; standardQueue?: boolean } = {}) {
   const api = process.env.VITE_SUPABASE_URL;
   if (!api || new URL(api).hostname !== '127.0.0.1') throw new Error('The economy fixture requires a local API URL.');
   const now = new Date().toISOString();
@@ -43,13 +43,16 @@ async function fixture(page: Page, options: { emptyCatalog?: boolean } = {}) {
   let equipped = false;
   let purchaseBody: Record<string, unknown> | undefined;
   let rejectPurchase = false;
-  await page.addInitScript(({ now, api, player }) => {
-    const expiry = Math.floor(Date.now() / 1000) + 1800;
+  const expiry = Math.floor(Date.now() / 1000) + 1800;
+  const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  const accessToken = encode({ alg: 'HS256', typ: 'JWT' }) + '.'
+    + encode({ sub: player, role: 'authenticated', aud: 'authenticated', exp: expiry }) + '.Zml4dHVyZQ';
+  await page.addInitScript(({ now, api, player, accessToken, expiry }) => {
     localStorage.setItem(`sb-${new URL(api).hostname.split('.')[0]}-auth-token`, JSON.stringify({
-      access_token: 'fixture-token', refresh_token: 'fixture-refresh', expires_at: expiry,
+      access_token: accessToken, refresh_token: 'fixture-refresh', expires_at: expiry,
       token_type: 'bearer', user: { id: player, aud: 'authenticated', created_at: now, user_metadata: {}, app_metadata: {} },
     }));
-  }, { now, api, player });
+  }, { now, api, player, accessToken, expiry });
   await page.route(api + '/**', async route => {
     const req = route.request();
     const name = new URL(req.url()).pathname.split('/').at(-1);
@@ -85,9 +88,16 @@ async function fixture(page: Page, options: { emptyCatalog?: boolean } = {}) {
     if (name === 'network_degen_loadouts_v1') return respond({ loadouts: [] });
     if (name === 'network_member_economy_v1') return respond({
       enabled: true, names: { missions: 'THE RAP SHEET', market: 'THE BLACK MARKET', stash: 'THE STASH', street: 'STREET CRED' },
-      balance, unclaimed: Number(!claimed), daily_reset: expires, weekly_reset: weekly, server_now: now, reroll: true,
+      balance, unclaimed: options.standardQueue ? 0 : Number(!claimed),
+      ...(options.standardQueue ? { mission_queue: true, mission_next_at: expires } : { daily_reset: expires, reroll: true }),
+      weekly_reset: weekly, server_now: now,
       rep: { xp: claimed ? 350 : 200, level: 1, next: 500, floor: 0, rank: { name: 'LURKER', color: '#A9B697' } },
-      missions: [
+      missions: options.standardQueue ? [
+        { ...baseline, id: 'active', queue_slot: 1, name: 'Active objective', category: 'daily', count: 1, coin: 50,
+          expires_at: null, status: 'in progress' },
+        { ...baseline, id: 'reserve', queue_slot: 4, name: 'Reserve objective', category: 'daily', count: 0, coin: 50,
+          expires_at: null, status: 'reserve' },
+      ] : [
         { ...baseline, id: objective, category: 'daily', status: claimed ? 'claimed' : 'completed' },
         { ...baseline, id: 'daily-2', name: 'AFTER HOURS', category: 'daily', count: 1, status: 'in progress' },
         { ...baseline, id: 'weekly', name: 'LOCK IN', category: 'weekly', count: 0, expires_at: weekly, status: 'available' },
@@ -288,4 +298,17 @@ test('keeps the redesigned pages contained at 320px and at tablet width', async 
       }
     }
   }
+});
+
+
+test('shows standard and reserve objectives with their server generation time', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await fixture(page, { standardQueue: true });
+  await page.goto('/objectives');
+  await expect(page.getByRole('tab', { name: 'Standard', exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('Next objective in')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Active objective' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Reroll' })).toHaveCount(0);
+  await page.getByText('Reserve objectives (1)').click();
+  await expect(page.getByRole('heading', { name: 'Reserve objective' })).toBeVisible();
 });

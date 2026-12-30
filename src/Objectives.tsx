@@ -35,7 +35,7 @@ export function ObjectiveActivity({ state, fallback }: { state: EconomyState; fa
   const { games } = useDestinationCatalog();
   const { data } = state;
   const missions = data?.enabled ? data.missions?.filter(mission => mission.category !== 'street' && !historyStatuses.includes(mission.status)) ?? [] : [];
-  const next = missions.find(mission => mission.status === 'completed') ?? missions.find(mission => mission.status !== 'locked');
+  const next = missions.find(mission => mission.status === 'completed') ?? missions.find(mission => mission.status !== 'locked' && mission.status !== 'reserve');
   return next ? <aside className="objective-activity" aria-label="Current objectives">
     <Target size={20} aria-hidden="true" />
     <span><strong>{gameCopy(next.name, games)}</strong><small>{next.status === 'completed' ? 'Reward ready to claim' : `${next.count} / ${next.target} complete`}</small></span>
@@ -45,7 +45,7 @@ export function ObjectiveActivity({ state, fallback }: { state: EconomyState; fa
 
 export default function Objectives({ state, signedIn, onSignIn }: ObjectiveProps) {
   const missions = (state.data?.missions ?? []).filter(row => objectiveCategories.some(([id]) => id === row.category));
-  const categories = objectiveCategories.filter(([id]) => missions.some(item => item.category === id));
+  const categories = objectiveCategories.filter(([id]) => missions.some(item => item.category === id) || (id === 'daily' && state.data?.mission_queue));
   const [category, setCategory] = useState('daily');
   const active = categories.some(([id]) => id === category) ? category : categories[0]?.[0];
   const [filters, setFilters] = useState(false);
@@ -61,6 +61,9 @@ export default function Objectives({ state, signedIn, onSignIn }: ObjectiveProps
   const duration = (active === 'weekly' ? 7 : 1) * 86_400_000;
   const current = inRotation.filter(mission => !['expired', 'replaced'].includes(mission.status) &&
     (!dates || mission.expires_at && Date.parse(mission.expires_at) > boundary - duration && Date.parse(mission.expires_at) <= boundary));
+  const queued = active === 'daily' && !!data?.mission_queue;
+  const activeCount = current.filter(mission => mission.queue_slot && mission.queue_slot <= 3).length;
+  const reserveCount = current.filter(mission => mission.status === 'reserve').length;
   const completed = current.filter(mission => ['completed', 'claimed'].includes(mission.status)).length;
   const unclaimed = missions.filter(mission => mission.status === 'completed').length;
 
@@ -81,8 +84,9 @@ export default function Objectives({ state, signedIn, onSignIn }: ObjectiveProps
 
   const selected = inRotation.filter(mission => (game === 'all' || (mission.game ?? 'network') === game) &&
     (status === 'all' || mission.status === status));
-  const primary = selected.filter(mission => status !== 'all' || !historyStatuses.includes(mission.status))
+  const primary = selected.filter(mission => mission.status !== 'reserve' && (status !== 'all' || !historyStatuses.includes(mission.status)))
     .sort((a, b) => Number(b.status === 'completed') - Number(a.status === 'completed'));
+  const reserve = selected.filter(mission => mission.status === 'reserve');
   const archive = status === 'all' ? selected.filter(mission => historyStatuses.includes(mission.status)) : [];
   const card = (mission: Mission) => <ObjectiveCard key={mission.id ?? mission.name} state={state} mission={mission}
     game={games.find(row => row.slug === mission.game)} disabled={!!busy} act={act} />;
@@ -92,7 +96,10 @@ export default function Objectives({ state, signedIn, onSignIn }: ObjectiveProps
       <img className="experience-hero-art" src={experienceArt.community} alt="" />
       <div className="experience-hero-copy"><h1>{names.missions}</h1>
         {signedIn && categories.length > 0 && <div className="objective-summary">
-          <span><b>{completed}/{current.length}</b> {active} complete</span>
+          {queued ? <>
+            <span><b>{activeCount}/3</b> active</span><span><b>{reserveCount}/3</b> reserve</span>
+            {data?.mission_next_at && <span><Clock3 size={15} /> Next objective in <Countdown expiry={data.mission_next_at} serverNow={data.server_now} /></span>}
+          </> : <span><b>{completed}/{current.length}</b> {active} complete</span>}
           {dates && <span><Clock3 size={15} /> {title(active)} reset in <Countdown expiry={dates} serverNow={data?.server_now} /></span>}
           {!!unclaimed && <span aria-label="Unclaimed rewards"><Check size={17} /> {unclaimed} to claim</span>}
         </div>}
@@ -107,7 +114,7 @@ export default function Objectives({ state, signedIn, onSignIn }: ObjectiveProps
           <div className="experience-tabs" role="tablist" aria-label="Objective categories">
             {categories.map(([id, label], index) => <button key={id} type="button" role="tab" id={'objective-tab-' + id}
               aria-selected={active === id} aria-controls="objective-results" tabIndex={active === id ? 0 : -1}
-              onClick={() => selectCategory(id)} onKeyDown={event => tabKey(event, index)}>{label}</button>)}
+              onClick={() => selectCategory(id)} onKeyDown={event => tabKey(event, index)}>{id === 'daily' && data.mission_queue ? 'Standard' : label}</button>)}
           </div>
           <button type="button" className="experience-button" aria-expanded={filters} aria-controls="objective-filters"
             onClick={() => setFilters(value => !value)}><SlidersHorizontal size={16} /> Filters{(game !== 'all' || status !== 'all') && ' · Active'}</button>
@@ -119,7 +126,7 @@ export default function Objectives({ state, signedIn, onSignIn }: ObjectiveProps
               <option key={slug} value={slug}>{gameLabel(games, slug)}</option>)}
           </select></label>
           <label>Status<select value={status} onChange={event => setStatus(event.target.value)}><option value="all">All statuses</option>
-            {['available', 'in progress', 'completed', 'claimed', 'expired', 'replaced', 'locked'].map(item => <option key={item} value={item}>{title(item)}</option>)}
+            {['available', 'in progress', 'completed', 'claimed', 'expired', 'replaced', 'locked', 'reserve'].map(item => <option key={item} value={item}>{title(item)}</option>)}
           </select></label>
         </div>
         {notice && <div className="experience-notice life-feedback" role="status"><Check size={20} /> <span>{notice}{claimed && <small className="life-quip">{completion}</small>}</span></div>}
@@ -127,6 +134,8 @@ export default function Objectives({ state, signedIn, onSignIn }: ObjectiveProps
         <div role="tabpanel" id="objective-results" aria-labelledby={'objective-tab-' + active}>
           <div className="objective-grid">{primary.map(card)}</div>
           {!primary.length && <p className="experience-empty">{archive.length ? 'You’re caught up.' : 'No objectives match this view.'}</p>}
+          {reserve.length > 0 && <details className="experience-details"><summary>Reserve objectives ({reserve.length})</summary>
+            <div className="objective-grid">{reserve.map(card)}</div></details>}
           {archive.length > 0 && <details className="experience-details"><summary>Objective history ({archive.length})</summary>
             <div className="objective-grid">{archive.map(card)}</div></details>}
         </div>

@@ -22,6 +22,8 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+      - name: Race CØIN reservations, settlements, and purchases
+        run: node scripts/test-coin-concurrency.mjs
       - run: npm ci
       - run: npm run typecheck
       - run: npm run check:migrations

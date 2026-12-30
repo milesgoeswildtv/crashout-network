@@ -122,8 +122,10 @@ test('the resident keeps its identity and settles one trip across browser sessio
     const settlement = localSql(`select jsonb_build_object(
       'entries',(select count(*) from public.wallet_ledger where reference_id='${trip.id}' and source='deoen-adventure'),
       'xp',(select lifetime_xp from deoen_life.companions where user_id='${owner}'),
-      'coin',(select balance from public.game_wallets where user_id='${owner}' and game_key is null));`).toString();
-    expect(JSON.parse(settlement.match(/\{[^\n]+\}/)![0])).toEqual({ entries: 1, xp: report.xp, coin: 26 });
+      'coin',(select delta from public.wallet_ledger where reference_id='${trip.id}' and source='deoen-adventure'),
+      'reconciled',(select w.balance=coalesce(sum(l.delta),0) from public.game_wallets w
+        left join public.wallet_ledger l on l.wallet_id=w.id where w.user_id='${owner}' and w.game_key is null group by w.id));`).toString();
+    expect(JSON.parse(settlement.match(/\{[^\n]+\}/)![0])).toEqual({ entries: 1, xp: report.xp, coin: 26, reconciled: true });
 
     await page.reload();
     await trigger.click();

@@ -52,10 +52,27 @@ Deno.serve(async (request) => {
     if (error) return json(503, { outcome: "unavailable" });
     return data ? json(200, data) : json(404, { outcome: "unavailable" });
   }
+  if (source === "poker" && body?.operation === "coin-terms") {
+    const { data, error } = await db.rpc("network_folded_terms_v1");
+    return error ? json(503, { outcome: "unavailable" }) : json(200, data);
+  }
+  if (source === "poker" && body?.operation === "coin-table") {
+    const command = body.command;
+    if (!command || typeof command !== "object" || Array.isArray(command)) {
+      return json(400, { outcome: "invalid" });
+    }
+    const { data, error } = await db.rpc("network_folded_command_v1", { p: command });
+    if (!error) return json(200, data);
+    if (error.code === "P0001" || error.code?.startsWith("22") || error.code?.startsWith("23")) {
+      return json(409, { outcome: "rejected", error: error.code === "P0001" ? error.message : "Invalid table command" });
+    }
+    console.error(JSON.stringify({ action: "coin_table_error", code: error.code }));
+    return json(503, { outcome: "unavailable" });
+  }
   const metadata = body?.metadata ?? {};
   const validFields = metadata && typeof metadata === "object" && !Array.isArray(metadata)
     && Object.entries(metadata).every(([key, value]) =>
-      ["mode", "category", "difficulty", "friend_id"].includes(key) && string(value, 64, identifier));
+      ["mode", "category", "difficulty", "friend_id", "role"].includes(key) && string(value, 64, identifier));
   if (!body || body.version !== 1 || body.source !== source
     || !string(body.id, 180, identifier) || !string(body.match, 100, identifier) || !string(body.player, 200)
     || !string(body.type, 100, /^[a-z0-9-]+\.[a-z0-9_]+$/) || !body.type.startsWith(source + ".")
