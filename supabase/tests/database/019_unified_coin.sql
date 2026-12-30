@@ -52,6 +52,11 @@ select pass('Three slots fill at eight-hour intervals and cap at six with no ove
 
 -- Give a single active assignment one trusted event to finish. Leave the reserve
 -- pointed at the same event to verify that promotion cannot count that event twice.
+-- Keep the randomly selected companion and generic match objectives outside
+-- this fixture so only slot 1 can complete from the delivered match.
+update network_economy.assignments
+ set snapshot=snapshot||'{"event_code":"network.adventure_completed","alternate_event":null,"conditions":{}}'
+ where queue_slot is not null;
 update network_economy.assignments set activated_at=now()-interval '1 minute',assigned_at=now()-interval '1 minute',
  snapshot=snapshot||'{"event_code":"killer-among-us.match_completed","target":1,"coin":50,"conditions":{}}'
  where queue_slot=1;
