@@ -196,13 +196,21 @@ returns void language sql set search_path='' as $$
  on conflict(user_id,product_id) do nothing
 $$;
 
+-- Keep the Fashion release's personalized set quote on both sides of checkout.
+create function network_economy.exchange_price(p_user uuid,p_product public.shop_products,p_item network_economy.items)
+returns bigint language sql stable set search_path='' as $$
+ select case when p_product.item_metadata->>'completion_price'='proportional'
+   then network_economy.remaining_set_price(p_user,p_product.id,network_economy.cosmetic_price(p_item))
+   else network_economy.cosmetic_price(p_item) end
+$$;
+
 create or replace function network_economy.catalog(p_user uuid,p_owned boolean) returns jsonb
 language sql stable set search_path='' as $$
  select coalesce(jsonb_agg(to_jsonb(row) order by row.featured desc,row.created_at desc,row.name),'[]')
  from (
    select p.id,p.name,p.description,p.created_at,i.category,i.acquisition,i.featured,i.asset,i.preview,i.placeholder,
     i.collection_id,c.name as collection_name,r.id as rarity,r.name as rarity_name,r.color,
-    case when i.acquisition='market' then network_economy.cosmetic_price(i) end as price,
+    case when i.acquisition='market' then network_economy.exchange_price(p_user,p,i) end as price,
     coalesce(i.acquisition_class,case when i.acquisition='market' then 'exchange' else 'achievement' end) as acquisition_class,l.layout_key,a.manifest,
     v.acquired_at, coalesce(v.item_metadata->>'network_source','legacy') as source,
     array(select destination from network_economy.compatibility where product_id=p.id order by destination) as games,
@@ -242,7 +250,7 @@ begin
     or (product.game_key='guest-list' and not exists(select 1 from public.guest_armory_catalog where product_id=p_product and slot<>'bundle')) then
    raise exception 'Item unavailable';
  end if;
- cost:=network_economy.cosmetic_price(item);
+ cost:=network_economy.exchange_price(actor,product,item);
  if cost is null or cost<>p_quote then raise exception 'Price changed. Refresh and confirm the new price.'; end if;
  if exists(select from network_economy.bundle_members b join network_economy.items i on i.product_id=b.member
      where b.bundle=p_product and i.acquisition<>'market') then raise exception 'Item unavailable'; end if;

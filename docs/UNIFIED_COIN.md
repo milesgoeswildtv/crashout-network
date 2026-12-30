@@ -16,7 +16,7 @@ The protected Economy Administration screen exposes Unified CØIN configuration.
 | Cosmetic discovery outcomes per billion | 20,000 | 200 | 2 |
 | Days to afford at 200 CØIN per day | 25 | 75 | 250 |
 
-The existing rarity IDs `rare`, `legendary`, and `degen` map to Ð, A, and Ø for these benchmarks. Existing common prices, bundles, and explicit SKU overrides retain their catalog terms. Three standard completions generate 150 CØIN. Two Bad Decisiøns generate 50 CØIN on average. These assumptions drive the administration simulator.
+The existing rarity IDs `rare`, `legendary`, and `degen` map to Ð, A, and Ø for these benchmarks. Existing common prices, bundles, and explicit SKU overrides retain their catalog terms, including the proportional quote for Fashion sets with previously owned pieces. Three standard completions generate 150 CØIN. Two Bad Decisiøns generate 50 CØIN on average. These assumptions drive the administration simulator.
 
 Administration reports spending and issuance by UTC day, wallet and escrow circulation, wallet reconciliation, mission and adventure completion, purchases, discoveries, and competitive settlement. Review flags include forfeits, expirations, started-table cancellations and repeated winner/opponent pairs. Flagging never changes prices, rewards, or member balances.
 
