@@ -19,7 +19,7 @@ alter table network_feed.deoen_looks enable row level security;
 alter table network_feed.highlight_sources enable row level security;
 revoke all on network_feed.deoen_looks, network_feed.highlight_sources from public, anon, authenticated, service_role;
 
-create function network_feed.deoen_portrait(member uuid)
+create or replace function network_feed.deoen_portrait(member uuid)
 returns text language sql stable set search_path = '' as $$
   select coalesce(item.asset, p.avatar_url)
   from public.profiles p
