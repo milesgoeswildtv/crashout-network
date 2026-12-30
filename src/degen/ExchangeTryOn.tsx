@@ -8,7 +8,7 @@ import type { ViewportActions } from './Viewport';
 
 const Viewport = lazy(() => import('./Viewport'));
 
-function offerSet(item: Item) {
+export function offerSet(item: Item) {
   if (item.category !== 'bundle') return undefined;
   return collections.find(set => 'degen-' + set.id === item.collection_id && set.setItems.length);
 }

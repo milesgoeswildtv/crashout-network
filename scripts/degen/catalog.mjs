@@ -1,3 +1,4 @@
+import { appendDrop } from './drop/catalog.mjs';
 import { halo } from './exit-halo.mjs';
 
 export const collections = [
@@ -60,5 +61,5 @@ export function createCatalog(standard) {
     collection.setItems = catalog.items.filter(item => item.collection === collection.id).map(item => item.id);
   }
   catalog.items.push(halo);
-  return catalog;
+  return appendDrop(catalog, standard);
 }

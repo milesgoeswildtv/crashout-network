@@ -12,17 +12,30 @@ const dimensions = (node: ReturnType<typeof createRig>['root']) => new Box3().se
 const position = (rig: ReturnType<typeof createRig>, bone: string) => rig.bones.get(bone)!.getWorldPosition(new Vector3());
 
 Object.assign(window, {
+  async degenFitTile(id: string) {
+    const item = items.find(entry => entry.id === id)!;
+    for (const bone of stage.rig.bones.values()) for (const node of [...bone.children]) if (node.type !== 'Bone') node.removeFromParent();
+    const full = { ...starter, ...collectionLoadout(item.collection, allItems) };
+    stage.player.set('still'); stage.player.seek(0);
+    stage.rig.fit({ ...starter, ...(item.slot === 'legs' ? { legs: full.legs } : {}) });
+    mountModel(stage.rig, await loadModel(item.model), item, full);
+    stage.camera.fov = 31;
+    stage.resize(180,256);
+    stage.frame(new Vector3(.16,1.13,4.74),new Vector3(0,1.13,0));
+    stage.draw();
+    return canvas.toDataURL('image/webp', .93);
+  },
   async degenFallbackSheet() {
     // All tiles share one camera. A mixed loadout can overlay its actual parts without WebGL.
     const w = 180, h = 256, columns = 6;
     const sheet = document.createElement('canvas');
     sheet.width = w * columns;
-    sheet.height = h * Math.ceil(items.length / columns);
+    sheet.height = h * Math.ceil(items.filter(i => i.assetVersion < 4).length / columns);
     const painter = sheet.getContext('2d')!;
     stage.resize(w, h);
     stage.frame(new Vector3(.16, 1.13, 4.74), new Vector3(0, 1.13, 0));
     stage.player.set('still');
-    for (const [index, item] of items.entries()) {
+    for (const [index, item] of items.filter(i => i.assetVersion < 4).entries()) {
       const full = { ...starter, ...collectionLoadout(item.collection, allItems) };
       // Heads and torsos are baked at the standard hip height. The compositor
       // offsets them by the equipped legs' actual bone lengths.
@@ -87,9 +100,19 @@ Object.assign(window, {
     const bytes = await new GLTFExporter().parseAsync(rig.root, { binary: true }) as ArrayBuffer;
     return Array.from(new Uint8Array(bytes));
   },
-  async degenMatrix() {
-    const candidates = standard.slots.map(slot => items.filter(item => item.slot === slot && item.kind === 'primary'));
-    const combinations = candidates.reduce<Loadout[]>((all, group) => all.flatMap(part => group.map(item => ({ ...part, [item.slot]: item.id }))), [{}]);
+  async degenMatrix(selected?: string[]) {
+    const candidates = standard.slots.map(slot => items.filter(item => item.slot === slot && item.kind === 'primary' && (!selected || selected.includes(item.collection))));
+    // Exhaust small drops. At full catalog scale every pair of slots is fitted
+    // in both orders of profile variation without allocating millions of builds.
+    const large = candidates.some(group => group.length > 6);
+    const pairs = new Map<string, Loadout>();
+    if (large) for (let a=0; a<5; a++) for (let b=a+1; b<5; b++) {
+      for (let i=0; i<candidates[a].length; i++) for (let j=0; j<candidates[b].length; j++) {
+        const chosen = candidates.map((group,k) => group[k===a ? i : k===b ? j : (i*(k+1)+j+k)%group.length]);
+        pairs.set(chosen.map(item=>item.id).join('|'),Object.fromEntries(chosen.map(item=>[item.slot,item.id])));
+      }
+    }
+    const combinations = large ? [...pairs.values()] : candidates.reduce<Loadout[]>((all, group) => all.flatMap(part => group.map(item => ({ ...part, [item.slot]: item.id }))), [{}]);
     const rig = createRig();
     const mounted: Parameters<typeof assemble>[2] = new Map();
     let wide = 0;

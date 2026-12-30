@@ -3,7 +3,7 @@ import { itemById, items, type Loadout } from './domain';
 import standard from './standard.json';
 
 const columns = 6;
-const rows = Math.ceil(items.length / columns);
+const rows = Math.ceil(items.filter(item => item.assetVersion < 4).length / columns);
 const order = ['feet', 'legs', 'torso', 'arms', 'head'];
 
 export default function FigureFallback({ parts, poster }: { parts: Loadout; poster?: string }) {
@@ -22,8 +22,11 @@ export default function FigureFallback({ parts, poster }: { parts: Loadout; post
       return <i key={id} data-item={id} style={{
         zIndex: behind ? 0 : 1 + order.indexOf(item.slot) * 2 + Number(item.kind === 'accessory'),
         transform: upperBody ? 'translateY(' + hipOffset + '%)' : undefined,
-        backgroundSize: columns * 100 + '% ' + rows * 100 + '%',
-        backgroundPosition: (index % columns) / (columns - 1) * 100 + '% ' + Math.floor(index / columns) / (rows - 1) * 100 + '%',
+        ...(item.assetVersion >= 4 ? {
+          backgroundImage: 'url(' + item.preview.replace(/\.webp$/, '-fit.webp') + ')',
+          backgroundSize: '100% 100%', backgroundPosition: 'center',
+        } : { backgroundSize: columns * 100 + '% ' + rows * 100 + '%',
+        backgroundPosition: (index % columns) / (columns - 1) * 100 + '% ' + Math.floor(index / columns) / (rows - 1) * 100 + '%' }),
       } as CSSProperties} />;
     })}
   </div></div>;

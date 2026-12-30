@@ -10,5 +10,17 @@
   "03-head-muckjaw": {
     "name": "Muckjaw",
     "preview": "/assets/degen/v2/03-head-muckjaw.webp"
+  },
+  "drop-head-tag-face": {
+    "name": "Tag Face",
+    "preview": "/assets/degen/v4/drop-head-tag-face.webp"
+  },
+  "drop-head-snake-eyes": {
+    "name": "Snake Eyes",
+    "preview": "/assets/degen/v4/drop-head-snake-eyes.webp"
+  },
+  "drop-head-house-edge": {
+    "name": "House Edge",
+    "preview": "/assets/degen/v4/drop-head-house-edge.webp"
   }
 }

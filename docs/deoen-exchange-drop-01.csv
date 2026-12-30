@@ -1,10 +1,10 @@
 sku,name,kind,tier,slot,collection,attachment,coin_price,production_state,art_brief,bundle_members
-DEGEN-DROP-HEAD-TAG-FACE,Tag Face,Body piece,Ð,Head,Coat Check,Shared head joints,500,Art brief,A curled paper claim ticket shades one sleepy eye.,
-DEGEN-DROP-ARMS-SLEEVE-CLAIMS,Sleeve Claims,Body piece,Ð,Arms,Coat Check,Shared arms joints,500,Art brief,Rolled cuffs carry double brass ticket loops.,
-DEGEN-DROP-TORSO-BORROWED-WOOL,Borrowed Wool,Body piece,Ð,Torso,Coat Check,Shared torso joints,500,Art brief,A cropped pea coat closes with one mismatched brass button.,
-DEGEN-DROP-LEGS-WRONG-POCKET,Wrong Pocket,Body piece,Ð,Legs,Coat Check,Shared legs joints,500,Art brief,A deep envelope pocket wraps one pleated thigh.,
-DEGEN-DROP-FEET-BACK-DOOR-LOAFERS,Back Door Loafers,Body piece,Ð,Feet,Coat Check,Shared feet joints,500,Art brief,Brass staples close the split seams of low loafers.,
-DEGEN-SET-COAT-CHECK,Coat Check,Set,Ð,Full look,Coat Check,Five primary slots,2000,Art brief,"Tobacco wool, ivory claim tickets and worn brass.",DEGEN-DROP-HEAD-TAG-FACE|DEGEN-DROP-ARMS-SLEEVE-CLAIMS|DEGEN-DROP-TORSO-BORROWED-WOOL|DEGEN-DROP-LEGS-WRONG-POCKET|DEGEN-DROP-FEET-BACK-DOOR-LOAFERS
+DEGEN-DROP-HEAD-TAG-FACE,Tag Face,Body piece,Ð,Head,Coat Check,Shared head joints,500,Modeled · fit tested,A curled paper claim ticket shades one sleepy eye.,
+DEGEN-DROP-ARMS-SLEEVE-CLAIMS,Sleeve Claims,Body piece,Ð,Arms,Coat Check,Shared arms joints,500,Modeled · fit tested,Rolled cuffs carry double brass ticket loops.,
+DEGEN-DROP-TORSO-BORROWED-WOOL,Borrowed Wool,Body piece,Ð,Torso,Coat Check,Shared torso joints,500,Modeled · fit tested,A cropped pea coat closes with one mismatched brass button.,
+DEGEN-DROP-LEGS-WRONG-POCKET,Wrong Pocket,Body piece,Ð,Legs,Coat Check,Shared legs joints,500,Modeled · fit tested,A deep envelope pocket wraps one pleated thigh.,
+DEGEN-DROP-FEET-BACK-DOOR-LOAFERS,Back Door Loafers,Body piece,Ð,Feet,Coat Check,Shared feet joints,500,Modeled · fit tested,Brass staples close the split seams of low loafers.,
+DEGEN-SET-COAT-CHECK,Coat Check,Set,Ð,Full look,Coat Check,Five primary slots,2000,Five-piece bundle,"Tobacco wool, ivory claim tickets and worn brass.",DEGEN-DROP-HEAD-TAG-FACE|DEGEN-DROP-ARMS-SLEEVE-CLAIMS|DEGEN-DROP-TORSO-BORROWED-WOOL|DEGEN-DROP-LEGS-WRONG-POCKET|DEGEN-DROP-FEET-BACK-DOOR-LOAFERS
 DEGEN-DROP-HEAD-CHERRY-SLUSH,Cherry Slush,Body piece,Ð,Head,Corner Store,Shared head joints,500,Art brief,A translucent red forelock spills over a frosted cup-shaped face.,
 DEGEN-DROP-ARMS-RECEIPT-ROLLERS,Receipt Rollers,Body piece,Ð,Arms,Corner Store,Shared arms joints,500,Art brief,Little paper rolls peek from ribbed cuffs.,
 DEGEN-DROP-TORSO-FRIDGE-DOOR-FLEECE,Fridge Door Fleece,Body piece,Ð,Torso,Corner Store,Shared torso joints,500,Art brief,A boxy fleece has a silver door-pull zipper.,
@@ -77,12 +77,12 @@ DEGEN-DROP-TORSO-HOUSE-LIST,House List,Body piece,A,Torso,Velvet Rope,Shared tor
 DEGEN-DROP-LEGS-DOOR-POLICY,Door Policy,Body piece,A,Legs,Velvet Rope,Shared legs joints,1300,Art brief,A tuxedo stripe ends in a tassel above each ankle.,
 DEGEN-DROP-FEET-LAST-ENTRY,Last Entry,Body piece,A,Feet,Velvet Rope,Shared feet joints,1300,Art brief,Square-toed dress shoes have capped brass stanchion heels.,
 DEGEN-SET-VELVET-ROPE,Velvet Rope,Set,A,Full look,Velvet Rope,Five primary slots,5200,Art brief,Door host tailoring in oxblood velvet and champagne metal.,DEGEN-DROP-HEAD-GUEST-DENIED|DEGEN-DROP-ARMS-QUEUE-CUTTERS|DEGEN-DROP-TORSO-HOUSE-LIST|DEGEN-DROP-LEGS-DOOR-POLICY|DEGEN-DROP-FEET-LAST-ENTRY
-DEGEN-DROP-HEAD-SNAKE-EYES,Snake Eyes,Body piece,A,Head,Loaded Dice,Shared head joints,1300,Art brief,Two offset die-shaped eye sockets share a beveled brow.,
-DEGEN-DROP-ARMS-CUP-SHAKERS,Cup Shakers,Body piece,A,Arms,Loaded Dice,Shared arms joints,1300,Art brief,Leather dice-cup cuffs flare over the wrists.,
-DEGEN-DROP-TORSO-PIT-BOSS,Pit Boss,Body piece,A,Torso,Loaded Dice,Shared torso joints,1300,Art brief,Inset pip buttons close a satin-backed waistcoat.,
-DEGEN-DROP-LEGS-BAD-ROLL,Bad Roll,Body piece,A,Legs,Loaded Dice,Shared legs joints,1300,Art brief,Recessed pip panels sweep across the hips of bias-cut trousers.,
-DEGEN-DROP-FEET-BOXCARS,Boxcars,Body piece,A,Feet,Loaded Dice,Shared feet joints,1300,Art brief,Double-cube heels support low lacquered lace-ups.,
-DEGEN-SET-LOADED-DICE,Loaded Dice,Set,A,Full look,Loaded Dice,Five primary slots,5200,Art brief,"Ivory dice, cherry lacquer and recessed black pips.",DEGEN-DROP-HEAD-SNAKE-EYES|DEGEN-DROP-ARMS-CUP-SHAKERS|DEGEN-DROP-TORSO-PIT-BOSS|DEGEN-DROP-LEGS-BAD-ROLL|DEGEN-DROP-FEET-BOXCARS
+DEGEN-DROP-HEAD-SNAKE-EYES,Snake Eyes,Body piece,A,Head,Loaded Dice,Shared head joints,1300,Modeled · fit tested,Two offset die-shaped eye sockets share a beveled brow.,
+DEGEN-DROP-ARMS-CUP-SHAKERS,Cup Shakers,Body piece,A,Arms,Loaded Dice,Shared arms joints,1300,Modeled · fit tested,Leather dice-cup cuffs flare over the wrists.,
+DEGEN-DROP-TORSO-PIT-BOSS,Pit Boss,Body piece,A,Torso,Loaded Dice,Shared torso joints,1300,Modeled · fit tested,Inset pip buttons close a satin-backed waistcoat.,
+DEGEN-DROP-LEGS-BAD-ROLL,Bad Roll,Body piece,A,Legs,Loaded Dice,Shared legs joints,1300,Modeled · fit tested,Recessed pip panels sweep across the hips of bias-cut trousers.,
+DEGEN-DROP-FEET-BOXCARS,Boxcars,Body piece,A,Feet,Loaded Dice,Shared feet joints,1300,Modeled · fit tested,Double-cube heels support low lacquered lace-ups.,
+DEGEN-SET-LOADED-DICE,Loaded Dice,Set,A,Full look,Loaded Dice,Five primary slots,5200,Five-piece bundle,"Ivory dice, cherry lacquer and recessed black pips.",DEGEN-DROP-HEAD-SNAKE-EYES|DEGEN-DROP-ARMS-CUP-SHAKERS|DEGEN-DROP-TORSO-PIT-BOSS|DEGEN-DROP-LEGS-BAD-ROLL|DEGEN-DROP-FEET-BOXCARS
 DEGEN-DROP-HEAD-DEAD-CHANNEL,Dead Channel,Body piece,A,Head,Pirate Signal,Shared head joints,1300,Art brief,Twin stepped tuner windows sit in a receiver shell.,
 DEGEN-DROP-ARMS-COIL-SLEEVES,Coil Sleeves,Body piece,A,Arms,Pirate Signal,Shared arms joints,1300,Art brief,Segmented violet coils bend around exposed elbow seams.,
 DEGEN-DROP-TORSO-OFF-AIR,Off Air,Body piece,A,Torso,Pirate Signal,Shared torso joints,1300,Art brief,An asymmetric receiver housing forms the chest of a bomber.,
@@ -107,12 +107,12 @@ DEGEN-DROP-TORSO-BALLROOM-DEBT,Ballroom Debt,Body piece,A,Torso,Mirror Ball Debt
 DEGEN-DROP-LEGS-SHATTERED-FLARES,Shattered Flares,Body piece,A,Legs,Mirror Ball Debt,Shared legs joints,1300,Art brief,Triangular mirror insets fan down one trouser flare.,
 DEGEN-DROP-FEET-LAST-DANCE,Last Dance,Body piece,A,Feet,Mirror Ball Debt,Shared feet joints,1300,Art brief,Offset mirror blocks form a column heel.,
 DEGEN-SET-MIRROR-BALL-DEBT,Mirror Ball Debt,Set,A,Full look,Mirror Ball Debt,Five primary slots,5200,Art brief,"Broken mirror, black velvet and exposed copper solder.",DEGEN-DROP-HEAD-SEVEN-YEARS|DEGEN-DROP-ARMS-SOLDER-SLEEVES|DEGEN-DROP-TORSO-BALLROOM-DEBT|DEGEN-DROP-LEGS-SHATTERED-FLARES|DEGEN-DROP-FEET-LAST-DANCE
-DEGEN-DROP-HEAD-HOUSE-EDGE,House Edge,Body piece,Ø,Head,House Always Wins,Shared head joints,4500,Art brief,A recessed roulette wheel frames a porcelain half-smile and a single green pocket.,
-DEGEN-DROP-ARMS-CROUPIER-HANDS,Croupier Hands,Body piece,Ø,Arms,House Always Wins,Shared arms joints,4500,Art brief,Segmented enamel sleeves terminate in fan-shaped lacquer cuffs.,
-DEGEN-DROP-TORSO-ZERO-HOUR,Zero Hour,Body piece,Ø,Torso,House Always Wins,Shared torso joints,4500,Art brief,A sculpted felt chest is framed by a stepped roulette rim.,
-DEGEN-DROP-LEGS-INSIDE-BET,Inside Bet,Body piece,Ø,Legs,House Always Wins,Shared legs joints,4500,Art brief,Articulated thigh panels carry brass dividers that open at the knee.,
-DEGEN-DROP-FEET-CASHOUT-HEELS,Cashout Heels,Body piece,Ø,Feet,House Always Wins,Shared feet joints,4500,Art brief,Three arched brass spokes cage an ivory ball in each heel.,
-DEGEN-SET-HOUSE-ALWAYS-WINS,House Always Wins,Set,Ø,Full look,House Always Wins,Five primary slots,18000,Art brief,"A nightclub oracle in roulette lacquer, black enamel and oxblood felt.",DEGEN-DROP-HEAD-HOUSE-EDGE|DEGEN-DROP-ARMS-CROUPIER-HANDS|DEGEN-DROP-TORSO-ZERO-HOUR|DEGEN-DROP-LEGS-INSIDE-BET|DEGEN-DROP-FEET-CASHOUT-HEELS
+DEGEN-DROP-HEAD-HOUSE-EDGE,House Edge,Body piece,Ø,Head,House Always Wins,Shared head joints,4500,Modeled · fit tested,A recessed roulette wheel frames a porcelain half-smile and a single green pocket.,
+DEGEN-DROP-ARMS-CROUPIER-HANDS,Croupier Hands,Body piece,Ø,Arms,House Always Wins,Shared arms joints,4500,Modeled · fit tested,Segmented enamel sleeves terminate in fan-shaped lacquer cuffs.,
+DEGEN-DROP-TORSO-ZERO-HOUR,Zero Hour,Body piece,Ø,Torso,House Always Wins,Shared torso joints,4500,Modeled · fit tested,A sculpted felt chest is framed by a stepped roulette rim.,
+DEGEN-DROP-LEGS-INSIDE-BET,Inside Bet,Body piece,Ø,Legs,House Always Wins,Shared legs joints,4500,Modeled · fit tested,Articulated thigh panels carry brass dividers that open at the knee.,
+DEGEN-DROP-FEET-CASHOUT-HEELS,Cashout Heels,Body piece,Ø,Feet,House Always Wins,Shared feet joints,4500,Modeled · fit tested,Three arched brass spokes cage an ivory ball in each heel.,
+DEGEN-SET-HOUSE-ALWAYS-WINS,House Always Wins,Set,Ø,Full look,House Always Wins,Five primary slots,18000,Five-piece bundle,"A nightclub oracle in roulette lacquer, black enamel and oxblood felt.",DEGEN-DROP-HEAD-HOUSE-EDGE|DEGEN-DROP-ARMS-CROUPIER-HANDS|DEGEN-DROP-TORSO-ZERO-HOUR|DEGEN-DROP-LEGS-INSIDE-BET|DEGEN-DROP-FEET-CASHOUT-HEELS
 DEGEN-DROP-HEAD-TICKET-STUB-HALO,Ticket Stub Halo,Accessory,Ð,Head,Individual release,crown,300,Art brief,A curved comb holds three torn claim tickets above the crown.,
 DEGEN-DROP-HEAD-BOTTLECAP-BARRETTE,Bottlecap Barrette,Accessory,Ð,Head,Individual release,temple,300,Art brief,A pinched bottle cap closes a short side clip.,
 DEGEN-DROP-HEAD-LAUNDRY-TOKEN-DISC,Laundry Token Disc,Accessory,Ð,Head,Individual release,temple,300,Art brief,A punched brass token sits on a round mounting plate.,

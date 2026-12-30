@@ -40,6 +40,7 @@ const io = new NodeIO()
   .registerExtensions([EXTMeshoptCompression, KHRTextureTransform])
   .registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
 for (const item of portraitsOnly ? [] : catalog.items) {
+  if (item.assetVersion === 4) continue;
   if (item.id === halo.id) { await writeHalo(); continue; }
   const style = catalog.collections.findIndex(collection => collection.id === item.collection);
   const buffer = await exporter.parseAsync(model(item, style, standard), { binary: true });
@@ -48,3 +49,5 @@ for (const item of portraitsOnly ? [] : catalog.items) {
   document.createExtension(EXTMeshoptCompression).setRequired(true);
   await io.write('public' + item.model, document);
 }
+
+if (!portraitsOnly) await import('./drop/build.mjs');

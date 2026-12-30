@@ -68,6 +68,60 @@
         "03-feet-swamp-crushers",
         "03-feet-fang-charm"
       ]
+    },
+    {
+      "id": "coat-check",
+      "name": "Coat Check",
+      "number": "04",
+      "character": "Tag Face",
+      "color": "#e8d6ab",
+      "description": "Tobacco wool, ivory claim tickets and worn brass.",
+      "rarity": "common",
+      "poster": "/assets/degen/v4/coat-check.webp",
+      "basePoster": "/assets/degen/v4/coat-check.webp",
+      "setItems": [
+        "drop-head-tag-face",
+        "drop-arms-sleeve-claims",
+        "drop-torso-borrowed-wool",
+        "drop-legs-wrong-pocket",
+        "drop-feet-back-door-loafers"
+      ]
+    },
+    {
+      "id": "loaded-dice",
+      "name": "Loaded Dice",
+      "number": "05",
+      "character": "Snake Eyes",
+      "color": "#f8dfbd",
+      "description": "Ivory dice, cherry lacquer and recessed black pips.",
+      "rarity": "rare",
+      "poster": "/assets/degen/v4/loaded-dice.webp",
+      "basePoster": "/assets/degen/v4/loaded-dice.webp",
+      "setItems": [
+        "drop-head-snake-eyes",
+        "drop-arms-cup-shakers",
+        "drop-torso-pit-boss",
+        "drop-legs-bad-roll",
+        "drop-feet-boxcars"
+      ]
+    },
+    {
+      "id": "house-always-wins",
+      "name": "House Always Wins",
+      "number": "06",
+      "character": "House Edge",
+      "color": "#1f7a60",
+      "description": "A nightclub oracle in roulette lacquer, black enamel and oxblood felt.",
+      "rarity": "degen",
+      "poster": "/assets/degen/v4/house-always-wins.webp",
+      "basePoster": "/assets/degen/v4/house-always-wins.webp",
+      "setItems": [
+        "drop-head-house-edge",
+        "drop-arms-croupier-hands",
+        "drop-torso-zero-hour",
+        "drop-legs-inside-bet",
+        "drop-feet-cashout-heels"
+      ]
     }
   ],
   "items": [
@@ -891,6 +945,441 @@
         0
       ],
       "excludes": []
+    },
+    {
+      "id": "drop-head-tag-face",
+      "name": "Tag Face",
+      "collection": "coat-check",
+      "kind": "primary",
+      "slot": "head",
+      "rarity": "common",
+      "tier": "Ð",
+      "description": "A curled paper claim ticket shades one sleepy eye.",
+      "model": "/assets/degen/v4/drop-head-tag-face.glb",
+      "preview": "/assets/degen/v4/drop-head-tag-face.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "standard",
+      "assetVersion": 4,
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "crown",
+          "bone": "head",
+          "position": [
+            0,
+            0.65,
+            0
+          ],
+          "fit": "coat-check"
+        }
+      ]
+    },
+    {
+      "id": "drop-arms-sleeve-claims",
+      "name": "Sleeve Claims",
+      "collection": "coat-check",
+      "kind": "primary",
+      "slot": "arms",
+      "rarity": "common",
+      "tier": "Ð",
+      "description": "Rolled cuffs carry double brass ticket loops.",
+      "model": "/assets/degen/v4/drop-arms-sleeve-claims.glb",
+      "preview": "/assets/degen/v4/drop-arms-sleeve-claims.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "standard",
+      "assetVersion": 4,
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "wrist",
+          "bone": "hand.R",
+          "position": [
+            0,
+            0.025,
+            0
+          ],
+          "fit": "universal"
+        }
+      ]
+    },
+    {
+      "id": "drop-torso-borrowed-wool",
+      "name": "Borrowed Wool",
+      "collection": "coat-check",
+      "kind": "primary",
+      "slot": "torso",
+      "rarity": "common",
+      "tier": "Ð",
+      "description": "A cropped pea coat closes with one mismatched brass button.",
+      "model": "/assets/degen/v4/drop-torso-borrowed-wool.glb",
+      "preview": "/assets/degen/v4/drop-torso-borrowed-wool.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "standard",
+      "assetVersion": 4,
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "back",
+          "bone": "torso",
+          "position": [
+            0,
+            0.34,
+            -0.18
+          ],
+          "fit": "universal"
+        }
+      ]
+    },
+    {
+      "id": "drop-legs-wrong-pocket",
+      "name": "Wrong Pocket",
+      "collection": "coat-check",
+      "kind": "primary",
+      "slot": "legs",
+      "rarity": "common",
+      "tier": "Ð",
+      "description": "A deep envelope pocket wraps one pleated thigh.",
+      "model": "/assets/degen/v4/drop-legs-wrong-pocket.glb",
+      "preview": "/assets/degen/v4/drop-legs-wrong-pocket.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "standard",
+      "assetVersion": 4,
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "thigh",
+          "bone": "thigh.L",
+          "position": [
+            0.115,
+            -0.16,
+            0.03
+          ],
+          "fit": "universal"
+        }
+      ]
+    },
+    {
+      "id": "drop-feet-back-door-loafers",
+      "name": "Back Door Loafers",
+      "collection": "coat-check",
+      "kind": "primary",
+      "slot": "feet",
+      "rarity": "common",
+      "tier": "Ð",
+      "description": "Brass staples close the split seams of low loafers.",
+      "model": "/assets/degen/v4/drop-feet-back-door-loafers.glb",
+      "preview": "/assets/degen/v4/drop-feet-back-door-loafers.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "standard",
+      "assetVersion": 4,
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "ankle",
+          "bone": "foot.R",
+          "position": [
+            -0.07,
+            -0.015,
+            0.063
+          ],
+          "fit": "universal"
+        }
+      ]
+    },
+    {
+      "id": "drop-head-snake-eyes",
+      "name": "Snake Eyes",
+      "collection": "loaded-dice",
+      "kind": "primary",
+      "slot": "head",
+      "rarity": "rare",
+      "tier": "A",
+      "description": "Two offset die-shaped eye sockets share a beveled brow.",
+      "model": "/assets/degen/v4/drop-head-snake-eyes.glb",
+      "preview": "/assets/degen/v4/drop-head-snake-eyes.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "street",
+      "assetVersion": 4,
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "crown",
+          "bone": "head",
+          "position": [
+            0,
+            0.65,
+            0
+          ],
+          "fit": "loaded-dice"
+        }
+      ]
+    },
+    {
+      "id": "drop-arms-cup-shakers",
+      "name": "Cup Shakers",
+      "collection": "loaded-dice",
+      "kind": "primary",
+      "slot": "arms",
+      "rarity": "rare",
+      "tier": "A",
+      "description": "Leather dice-cup cuffs flare over the wrists.",
+      "model": "/assets/degen/v4/drop-arms-cup-shakers.glb",
+      "preview": "/assets/degen/v4/drop-arms-cup-shakers.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "street",
+      "assetVersion": 4,
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "wrist",
+          "bone": "hand.R",
+          "position": [
+            0,
+            0.025,
+            0
+          ],
+          "fit": "universal"
+        }
+      ]
+    },
+    {
+      "id": "drop-torso-pit-boss",
+      "name": "Pit Boss",
+      "collection": "loaded-dice",
+      "kind": "primary",
+      "slot": "torso",
+      "rarity": "rare",
+      "tier": "A",
+      "description": "Inset pip buttons close a satin-backed waistcoat.",
+      "model": "/assets/degen/v4/drop-torso-pit-boss.glb",
+      "preview": "/assets/degen/v4/drop-torso-pit-boss.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "street",
+      "assetVersion": 4,
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "back",
+          "bone": "torso",
+          "position": [
+            0,
+            0.34,
+            -0.18
+          ],
+          "fit": "universal"
+        }
+      ]
+    },
+    {
+      "id": "drop-legs-bad-roll",
+      "name": "Bad Roll",
+      "collection": "loaded-dice",
+      "kind": "primary",
+      "slot": "legs",
+      "rarity": "rare",
+      "tier": "A",
+      "description": "Recessed pip panels sweep across the hips of bias-cut trousers.",
+      "model": "/assets/degen/v4/drop-legs-bad-roll.glb",
+      "preview": "/assets/degen/v4/drop-legs-bad-roll.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "street",
+      "assetVersion": 4,
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "thigh",
+          "bone": "thigh.L",
+          "position": [
+            0.115,
+            -0.16,
+            0.03
+          ],
+          "fit": "universal"
+        }
+      ]
+    },
+    {
+      "id": "drop-feet-boxcars",
+      "name": "Boxcars",
+      "collection": "loaded-dice",
+      "kind": "primary",
+      "slot": "feet",
+      "rarity": "rare",
+      "tier": "A",
+      "description": "Double-cube heels support low lacquered lace-ups.",
+      "model": "/assets/degen/v4/drop-feet-boxcars.glb",
+      "preview": "/assets/degen/v4/drop-feet-boxcars.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "street",
+      "assetVersion": 4,
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "ankle",
+          "bone": "foot.R",
+          "position": [
+            -0.07,
+            -0.015,
+            0.063
+          ],
+          "fit": "universal"
+        }
+      ]
+    },
+    {
+      "id": "drop-head-house-edge",
+      "name": "House Edge",
+      "collection": "house-always-wins",
+      "kind": "primary",
+      "slot": "head",
+      "rarity": "degen",
+      "tier": "Ø",
+      "description": "A recessed roulette wheel frames a porcelain half-smile and a single green pocket.",
+      "model": "/assets/degen/v4/drop-head-house-edge.glb",
+      "preview": "/assets/degen/v4/drop-head-house-edge.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "compact",
+      "assetVersion": 4,
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "crown",
+          "bone": "head",
+          "position": [
+            0,
+            0.65,
+            0
+          ],
+          "fit": "house-always-wins"
+        }
+      ]
+    },
+    {
+      "id": "drop-arms-croupier-hands",
+      "name": "Croupier Hands",
+      "collection": "house-always-wins",
+      "kind": "primary",
+      "slot": "arms",
+      "rarity": "degen",
+      "tier": "Ø",
+      "description": "Segmented enamel sleeves terminate in fan-shaped lacquer cuffs.",
+      "model": "/assets/degen/v4/drop-arms-croupier-hands.glb",
+      "preview": "/assets/degen/v4/drop-arms-croupier-hands.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "compact",
+      "assetVersion": 4,
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "wrist",
+          "bone": "hand.R",
+          "position": [
+            0,
+            0.025,
+            0
+          ],
+          "fit": "universal"
+        }
+      ]
+    },
+    {
+      "id": "drop-torso-zero-hour",
+      "name": "Zero Hour",
+      "collection": "house-always-wins",
+      "kind": "primary",
+      "slot": "torso",
+      "rarity": "degen",
+      "tier": "Ø",
+      "description": "A sculpted felt chest is framed by a stepped roulette rim.",
+      "model": "/assets/degen/v4/drop-torso-zero-hour.glb",
+      "preview": "/assets/degen/v4/drop-torso-zero-hour.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "compact",
+      "assetVersion": 4,
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "back",
+          "bone": "torso",
+          "position": [
+            0,
+            0.34,
+            -0.18
+          ],
+          "fit": "universal"
+        }
+      ]
+    },
+    {
+      "id": "drop-legs-inside-bet",
+      "name": "Inside Bet",
+      "collection": "house-always-wins",
+      "kind": "primary",
+      "slot": "legs",
+      "rarity": "degen",
+      "tier": "Ø",
+      "description": "Articulated thigh panels carry brass dividers that open at the knee.",
+      "model": "/assets/degen/v4/drop-legs-inside-bet.glb",
+      "preview": "/assets/degen/v4/drop-legs-inside-bet.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "compact",
+      "assetVersion": 4,
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "thigh",
+          "bone": "thigh.L",
+          "position": [
+            0.115,
+            -0.16,
+            0.03
+          ],
+          "fit": "universal"
+        }
+      ]
+    },
+    {
+      "id": "drop-feet-cashout-heels",
+      "name": "Cashout Heels",
+      "collection": "house-always-wins",
+      "kind": "primary",
+      "slot": "feet",
+      "rarity": "degen",
+      "tier": "Ø",
+      "description": "Three arched brass spokes cage an ivory ball in each heel.",
+      "model": "/assets/degen/v4/drop-feet-cashout-heels.glb",
+      "preview": "/assets/degen/v4/drop-feet-cashout-heels.webp",
+      "rig": "degen-rigid-v1",
+      "profile": "compact",
+      "assetVersion": 4,
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "ankle",
+          "bone": "foot.R",
+          "position": [
+            -0.07,
+            -0.015,
+            0.063
+          ],
+          "fit": "universal"
+        }
+      ]
     }
   ]
 }
