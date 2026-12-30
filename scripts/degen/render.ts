@@ -115,9 +115,15 @@ Object.assign(window, {
     const combinations = large ? [...pairs.values()] : candidates.reduce<Loadout[]>((all, group) => all.flatMap(part => group.map(item => ({ ...part, [item.slot]: item.id }))), [{}]);
     const rig = createRig();
     const mounted: Parameters<typeof assemble>[2] = new Map();
+    // Keep the finite QA fixture in memory for this run; production uses the bounded LRU.
+    const fixtures = new Map<string, ReturnType<typeof loadModel>>();
+    const fixture = (path: string) => {
+      if (!fixtures.has(path)) fixtures.set(path,loadModel(path));
+      return fixtures.get(path)!;
+    };
     let wide = 0;
     for (const parts of combinations) {
-      await assemble(rig, parts, mounted);
+      await assemble(rig, parts, mounted, undefined, fixture);
       rig.root.updateMatrixWorld(true);
       if (mounted.size !== 5) throw new Error('Incomplete assembly');
       for (const side of ['L', 'R']) {
@@ -149,7 +155,7 @@ Object.assign(window, {
     for (const accessory of items.filter(item => item.kind === 'accessory')) {
       for (const host of items.filter(item => item.kind === 'primary' && item.slot === accessory.slot)) {
         const parts = { ...starter, [host.slot]: host.id, [accessory.category!]: accessory.id };
-        await assemble(rig, parts, mounted);
+        await assemble(rig, parts, mounted, undefined, fixture);
         const socket = socketFor(accessory, parts);
         const [anchor] = mounted.get(accessory.id)!.nodes;
         if (!socket) {

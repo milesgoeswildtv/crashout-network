@@ -36,5 +36,26 @@ export function appendDrop(catalog, standard) {
     }
     catalog.collections.push(set);
   }
+  const additionalSockets={
+    head:[['temple','head',[-.223,.38,.060],-.83],['bridge','head',[0,.34,.202],0]],
+    arms:[['forearm','forearm.R',[-.058,-.133,.071],-.45]],
+    torso:[['lapel','torso',[.151,.40,.140],.31],['chest','torso',[-.074,.257,.160],-.15]],
+    legs:[['belt','hips',[.133,.015,.125],.32],['shin','shin.L',[.030,-.146,.096],.18]],
+    feet:[['lace','foot.R',[0,-.008,.149],0],['heel','foot.R',[0,-.071,-.129],Math.PI]],
+  };
+  for(const item of catalog.items.filter(item=>item.kind==='primary')){
+    item.sockets.push(...additionalSockets[item.slot].map(([id,bone,position,yaw])=>
+      ({id,bone,position,rotation:[0,yaw,0],fit:'universal'})));
+  }
+  const collection='individual-release';
+  const accessories=plans.filter(row=>row.kind==='Accessory'&&row.name!=='Exit Sign Halo').map(row=>{
+    const id=row.sku.slice(6).toLowerCase(), slot=row.slot.toLowerCase(),socket=row.attachment;
+    return {id,name:row.name,collection,kind:'accessory',slot,rarity:grades[row.tier],tier:row.tier,
+      description:row.art_brief,model:root+id+'.glb',preview:root+id+'.webp',rig:standard.rig,profile:'standard',
+      assetVersion:4,materials:'embedded-pbr',unlock:'exchange',category:slot+'-'+socket,socket,fit:'universal',offset:[0,0,0],excludes:[]};
+  });
+  catalog.items.push(...accessories);
+  catalog.collections.push({id:collection,name:'Individual release',number:String(catalog.collections.length+1),
+    character:'Accessories',color:'#cdab7d',description:'Individual accessories for the DeØen Workshop.',rarity:'common',poster:accessories[0].preview,setItems:[]});
   return catalog;
 }

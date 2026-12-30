@@ -24,7 +24,7 @@ const loadedOrStarter = (parts: Loadout) => ({ ...starter, ...parts });
 function linkedPreview(search: string | undefined, base: Loadout) {
   const query = new URLSearchParams(search);
   const related = itemById.get(query.get('item') ?? '');
-  const collection = collections.find(entry => entry.id === query.get('set'));
+  const collection = collections.find(entry => entry.setItems.length && entry.id === query.get('set'));
   if (collection) return { collection: collection.id, parts: collectionLoadout(collection.id, allItems) };
   if (!related) return;
   return { item: related, parts: previewFit(base, related).parts };
@@ -305,7 +305,7 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
       <div className="degen-section-heading">
         <div><p className="degen-kicker"><Sparkles size={13} /> {avatarName} drops</p><h2 id="degen-collections-heading">Complete sets</h2></div>
       </div>
-      <div className="degen-cards">{collections.map(collection => {
+      <div className="degen-cards">{collections.filter(collection => collection.setItems.length).map(collection => {
         const hasSet = slots.every(part => collectionLoadout(collection.id, available)[part]);
         return <article key={collection.id} className="degen-set" style={{ '--degen-item': collection.color } as CSSProperties}>
           <img src={collection.poster} alt="" loading="lazy" decoding="async" />

@@ -17,13 +17,13 @@ const webp=(url,path)=>{
 try{
   await page.goto((process.env.DEGEN_RENDER_URL??'http://127.0.0.1:3199')+'/scripts/degen/render.html');
   await page.waitForFunction(()=>window.degenRender,undefined,{timeout:60000});
-  for(const item of pieces){
-    webp(await page.evaluate(id=>window.degenRender({id,size:256,angle:.34}),item.id),'public'+item.preview);
+  for(const item of process.argv.includes('--fit-only')?[]:pieces){
+    webp(await page.evaluate(x=>window.degenRender(x),{id:item.id,size:256,angle:['back','heel'].includes(item.socket)?2.80:.34}),'public'+item.preview);
     const fit=await page.evaluate(id=>window.degenFitTile(id),item.id);
     await writeFile('public'+item.preview.replace(/\.webp$/,'-fit.webp'),Buffer.from(fit.split(',')[1],'base64'));
   }
   for(const set of sets){
-    if(!set.setItems.length) continue;
+    if(!set.setItems.length||process.argv.includes('--fit-only')) continue;
     webp(await page.evaluate(collection=>window.degenRender({collection,size:560,angle:.25}),set.id),'public'+set.poster);
   }
   const dir=process.env.DEGEN_EVIDENCE??'test-results/drop';await mkdir(dir,{recursive:true});
