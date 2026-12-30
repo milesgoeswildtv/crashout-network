@@ -15,7 +15,7 @@ const ffmpeg = args => {
 const font = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf';
 for (const [pose,caption] of phases) {
   const file = resolve(work,pose+'.mp4');
-  ffmpeg(['-framerate','16','-i',resolve(work,pose,'%04d.jpg'),
+  ffmpeg(['-framerate','12','-i',resolve(work,pose,'%04d.jpg'),
     '-vf','scale=560:560:flags=lanczos,pad=896:608:168:24:color=0x141116,'+
       'drawtext=fontfile='+font+":text='ZERO HOUR':x=25:y=26:fontsize=21:fontcolor=0xeadac8,"+
       'drawtext=fontfile='+font+":text='"+caption+"':x=25:y=56:fontsize=17:fontcolor=0xc7926d",

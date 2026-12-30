@@ -222,7 +222,7 @@ Object.assign(window, {
     for (let elapsed = 0; elapsed < wait; elapsed += .125) {
       stage.cosmeticMotion?.tick(Math.min(.125, wait - elapsed));
     }
-    stage.resize(496, 496);
+    stage.resize(352, 352);
     return stage.renderStats();
   },
   experimentVideoFrame(delta: number, detail = false) {

@@ -32,7 +32,7 @@ def load(path):
         vertices.extend(obj.matrix_world @ point.co for point in obj.data.vertices)
         obj.data.calc_loop_triangles()
         triangles.extend(tuple(base+i for i in tri.vertices) for tri in obj.data.loop_triangles)
-    return groups
+    return groups,bpy.data.objects['zero_hour_ball'].matrix_world.translation.copy()
 
 
 def main():
@@ -42,7 +42,13 @@ def main():
     source=args.output/'zero-hour/drop-torso-zero-hour-raw.glb'
     tech=args.output/'technical'
     paths=json.loads((tech/'mechanical-path-samples.json').read_text())
-    geometry=load(source)
+    geometry,ball_pivot=load(source)
+    ball_vertices=geometry['ball'][0]
+    asset_center=Vector([(max(p[i] for p in ball_vertices)+min(p[i] for p in ball_vertices))/2 for i in range(3)])
+    local_mesh_offset=(asset_center-ball_pivot).length
+    max_shell=max((vertex-ball_pivot).length for vertex in ball_vertices)
+    assert local_mesh_offset < .0004, f'Ball geometry is {local_mesh_offset:.4f} m off the moving pivot'
+    assert abs(max_shell-BALL_RADIUS) < .0004, f'Unexpected ball radius {max_shell:.4f} m'
     bvhs={name:BVHTree.FromPolygons(pts,faces,all_triangles=True)
           for name,(pts,faces) in geometry.items()}
     # Check the actual exported optimized meshes before lossless mesh compression
@@ -87,6 +93,7 @@ def main():
             rotor_contacts.append({'angleRadians':a,'pairs':len(overlap)})
     result={
         'method':'Optimized GLB triangle BVH before Meshopt quantization, sphere radius and exact numeric track samples.',
+        'ballMeshPivotOffsetMeters':local_mesh_offset,'measuredBallRadiusMeters':max_shell,
         'ballSamples':sample_count,'ballOverlaps':hits,'minimumBallClearanceMeters':min_dist,
         'nearestStates':worst,'settledNearestRotorClearanceMeters':stop_margins,
         'rotorAngles':120,'rotorFixedOverlaps':rotor_contacts,'sampleContactCentroids':sample_contacts,

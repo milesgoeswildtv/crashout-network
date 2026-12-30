@@ -116,6 +116,11 @@ def bake_map(objects, materials, image, map_type, transfers, padding):
 
 
 def bake_occlusion(lows, materials, orm, padding):
+    # The moving, constant-shaded ball should leave no static shadow on the track.
+    dynamic = [ob for ob in lows if ob.get('runtime_accent') == 'ivory']
+    targets = [ob for ob in lows if ob not in dynamic]
+    for ob in dynamic:
+        ob.hide_render = True
     width,height=orm.size
     ao=map_image('ambient-occlusion',width,(1,1,1),'Non-Color')
     nodes_to_remove=[]
@@ -129,7 +134,7 @@ def bake_occlusion(lows, materials, orm, padding):
         nodes.active=target
         nodes_to_remove.append((nodes,target))
     try:
-        activate(*lows)
+        activate(*targets)
         bpy.ops.object.bake(type='AO',margin=padding,margin_type='EXTEND',use_clear=True)
         size=width*height*4
         destination=array('f',[0])*size
@@ -141,6 +146,8 @@ def bake_occlusion(lows, materials, orm, padding):
         orm.update()
     finally:
         scene.cycles.samples=previous
+        for ob in dynamic:
+            ob.hide_render = False
         for nodes,target in nodes_to_remove:
             nodes.remove(target)
         bpy.data.images.remove(ao)
@@ -187,6 +194,9 @@ def make_runtime(root, max_triangles):
     originals = [obj for obj in root.children_recursive
                  if obj.type in {'MESH','CURVE'} and not obj.get('construction_only')]
     runtime = [(high,source_mesh(high,depsgraph)) for high in originals]
+    for ob in originals:
+        ob.hide_render = True
+        ob.hide_set(True)
     weights = {low:max(1,triangle_count(low))**.76 * high.get('runtime_weight',1) for high,low in runtime}
     total_weight = sum(weights.values())
     for high,low in runtime:
@@ -214,9 +224,6 @@ def make_runtime(root, max_triangles):
     lows = [join(obs,parent.name+' · runtime mesh') for parent,obs in groups.items()]
     lows.extend(low for _,low in transfers)
     lows.extend(accents)
-    for ob in originals:
-        ob.hide_render = True
-        ob.hide_set(True)
     activate(*lows)
     bpy.ops.object.mode_set(mode='EDIT')
     bpy.ops.mesh.select_all(action='SELECT')

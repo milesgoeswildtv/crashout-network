@@ -265,9 +265,9 @@ def build(wrapper):
         oval('Central spindle · lever handle',swung[-1][:3],(.013,.012,.013),polished,20,10)
     for obj in set(bpy.data.objects)-old:
         parent_keep(obj,rotor)
-    obj = oval('Captive roulette ball',(BALL[0],BALL[1],CENTER[2]),(BALL_RADIUS,)*3,ivory,48,24)
+    obj = oval('Captive roulette ball',(0,0,0),(BALL_RADIUS,)*3,ivory,48,24)
     obj['runtime_accent'] = 'ivory'
-    parent_keep(obj,ball)
+    obj.parent = ball
 
     # Rear cover is open-spoked so the gears and real depth read at an angle.
     ring('Rear · forged perimeter',.173,.218,-.218,-.190,brass)

@@ -119,13 +119,13 @@ try {
     });
   } else {
     assert(framesPath,'Footage requires a separate frames folder');
-    const fps = 16;
+    const fps = 12;
     const chapters = [['still',13,true],['walk',41,false],['sit',69,false],['smoke',81,true]];
     for (const [pose,seed,detail] of chapters) {
       const dir = resolve(framesPath,pose);
       await mkdir(dir,{recursive:true});
       await page.evaluate(([pose,seed]) => window.experimentStartVideo(pose,seed),[pose,seed]);
-      for (let frame = 0; frame < 80; frame++) {
+      for (let frame = 0; frame < 60; frame++) {
         const png = await page.evaluate(([delta,detail]) => window.experimentVideoFrame(delta,detail),[1/fps,detail]);
         await writeFile(resolve(dir,String(frame).padStart(4,'0')+'.jpg'),Buffer.from(png,'base64'));
       }
