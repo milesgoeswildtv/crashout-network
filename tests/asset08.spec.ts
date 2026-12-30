@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mockCompanionPlayback } from './helpers/companionPlayback';
 import { catalogFixture } from './helpers/gameCatalog';
 import type { Cosmetic } from '../src/degen/domain';
 
@@ -199,6 +200,7 @@ async function openNavigation(page: Page) {
 test('keeps one canvas through sidebar visits, scroll, history and sign-out', async ({ page }) => {
   test.setTimeout(90_000);
   await mockNetwork(page, true);
+  await mockCompanionPlayback(page, id);
   const catalog: { items: Cosmetic[] } = JSON.parse(await readFile('src/degen/catalog.json', 'utf8'));
   const starter = Object.fromEntries(catalog.items.filter(item => item.kind === 'primary' && item.unlock === 'starter')
     .map(item => [item.slot, item.id]));
@@ -231,7 +233,7 @@ test('keeps one canvas through sidebar visits, scroll, history and sign-out', as
   expect(await canvas.evaluate((node, initial) => node === initial, original)).toBe(true);
   expect(await figure.evaluate(node => {
     const rect = node.getBoundingClientRect();
-    const target = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    const target = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height * .85);
     return !!target && !target.closest('.resident-range');
   })).toBe(true);
   await (await openNavigation(page)).getByRole('link', { name: 'Game Library' }).click();

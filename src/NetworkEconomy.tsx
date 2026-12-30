@@ -6,6 +6,8 @@ import { requestError } from './hangout';
 import { routes } from './navigation';
 import './economy.css';
 
+export const economyChanged = 'crashout:economy-changed';
+
 export const economyNames = {
   coin: 'CØIN', xp: 'XP', rep: 'REP', missions: 'OBJECTIVES', ranks: 'REP RANKS',
   street: 'LEGACY', stash: 'THE VAULT', market: 'THE EXCHANGE', symbol: 'Ø',
@@ -59,12 +61,14 @@ export function useNetworkEconomy(userId?: string) {
   const key = userId || 'guest';
   useEffect(() => {
     let live = true;
+    let latest = 0;
     const read = () => {
       if (document.hidden) return;
+      const request = ++latest;
       void economyRequest<Economy>(userId ? 'network_member_economy_v1' : 'network_economy_config_v1')
-        .then(data => { if (live) setResult({ key, data }); })
+        .then(data => { if (live && request === latest) setResult({ key, data }); })
         .catch(cause => {
-          if (!live) return;
+          if (!live || request !== latest) return;
           setResult(economySchemaMissing(cause)
             ? { key, data: { enabled: false, names: economyNames, catalog: [] } }
             : { key, error: requestError(cause) });
@@ -73,7 +77,13 @@ export function useNetworkEconomy(userId?: string) {
     read();
     const timer = userId ? window.setInterval(read, 60000) : undefined;
     window.addEventListener('focus', read);
-    return () => { live = false; window.clearInterval(timer); window.removeEventListener('focus', read); };
+    window.addEventListener(economyChanged, read);
+    return () => {
+      live = false;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', read);
+      window.removeEventListener(economyChanged, read);
+    };
   }, [key, revision, userId]);
   const own = result?.key === key ? result : undefined;
   return { ...own, names: { ...economyNames, ...own?.data?.names, missions: economyNames.missions, rep: economyNames.rep, street: economyNames.street, stash: economyNames.stash, market: economyNames.market }, reload };

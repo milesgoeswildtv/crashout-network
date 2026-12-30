@@ -1,0 +1,102 @@
+.deoen-hit {
+  position: absolute; z-index: 1; top: 20%; left: 50%;
+  width: clamp(36px, 42%, 78px); height: clamp(40px, 43%, 95px);
+  translate: -50% 0; border: 0; border-radius: 32%; background: transparent;
+  padding: 0; cursor: pointer;
+}
+.resident-range .deoen-hit, .resident-range .deoen-signal { pointer-events: auto; }
+.deoen-hit:focus-visible { outline: 2px solid #b9f763; outline-offset: 3px; }
+.resident-range[data-companion-phase=departing] .resident { animation: deoen-depart .44s ease-in both; }
+.resident-range[data-companion-phase=departing] .deoen-hit { pointer-events: none; }
+@keyframes deoen-depart { to { opacity: 0; translate: 52px 18px; scale: .86; } }
+
+.deoen-signal {
+  position: absolute; z-index: 2; top: 12%; left: 50%; translate: -50% -50%;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 32px; border: 1px solid #668e3b; border-radius: 6px; padding: 5px 8px;
+  background: #10170c; color: #d8ffb3; font: 600 11px/1.1 system-ui, sans-serif;
+  box-shadow: 0 5px 18px #000a; white-space: nowrap; cursor: pointer;
+}
+.deoen-mail { top: 51%; left: 77%; min-width: 32px; }
+.deoen-signal:hover { border-color: #b9f763; }
+.deoen-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.deoen-life-error { position: fixed; z-index: 102; right: 16px; bottom: 14px; background: #211b18; color: #ffd4b1; padding: 8px 12px; }
+
+.deoen-radial {
+  position: fixed; z-index: 101; width: 0; height: 0; pointer-events: none;
+}
+.deoen-radial button {
+  position: absolute; display: flex; align-items: center; justify-content: center; gap: 5px; pointer-events: auto;
+  transform: translate(calc(var(--life-x) - 50%), calc(var(--life-y) - 50%));
+  width: 124px; min-height: 42px; padding: 4px; border: 1px solid #5f7c3f; border-radius: 8px;
+  box-shadow: 0 4px 16px #000b; background: #161a14; color: #d8ffc2;
+  font: 700 10px/1.1 system-ui, sans-serif; letter-spacing: .035em; white-space: nowrap;
+  animation: deoen-radial-in .19s ease-out both; cursor: pointer;
+}
+.deoen-radial button:hover, .deoen-radial button:focus-visible { border-color: #b9f763; background: #263321; }
+.deoen-radial button[aria-pressed=true] { border-color: #b9f763; }
+@keyframes deoen-radial-in { from { transform: translate(-50%, -50%) scale(.5); opacity: 0; } }
+
+.deoen-life-window {
+  position: fixed; z-index: 102; right: max(16px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom));
+  width: min(440px, calc(100vw - 32px)); max-height: min(78dvh, 700px); overflow: auto;
+  overscroll-behavior: contain; padding: 16px; box-sizing: border-box;
+  border: 1px solid #466034; border-radius: 12px; background: #121510; color: #eef3e9;
+  box-shadow: 0 18px 62px #000d; font: 400 14px/1.45 system-ui, sans-serif;
+}
+.deoen-life-window header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+.deoen-life-window h2, .deoen-life-window h3, .deoen-life-window p { margin: 0 0 8px; }
+.deoen-life-window h2 { color: #d4ffad; font-size: 19px; letter-spacing: .08em; margin: 0; }
+.deoen-life-window h3 { font-size: 15px; }
+.deoen-life-window :is(button,select,textarea) {
+  min-height: 36px; font: inherit; border: 1px solid #495840; border-radius: 6px;
+  background: #1e251a; color: #eef3e9; padding: 5px 9px;
+}
+.deoen-life-window button { cursor: pointer; }
+.deoen-life-window button:disabled { opacity: .55; cursor: default; }
+.deoen-life-window button:hover:not(:disabled), .deoen-life-window button[aria-pressed=true] { border-color: #b9f763; }
+.deoen-life-window :focus-visible { outline: 2px solid #b9f763; outline-offset: 2px; }
+.deoen-life-window .life-icon { display: grid; place-items: center; }
+.deoen-life-window .life-primary { background: #b9f763; color: #18200f; font-weight: 700; border-color: transparent; }
+.deoen-life-window a { color: #c0f487; }
+.deoen-life-window small, .deoen-life-window time, .life-progress span { color: #c3cdbe; }
+.deoen-life-window [role=alert] { color: #ffd4b1; }
+.life-progress, .life-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.life-progress progress { flex: 1 1 72px; height: 9px; accent-color: #b9f763; }
+.life-tabs { margin: 12px 0; }
+.life-choices { display: grid; gap: 8px; }
+.life-choices article, .life-trip, .life-journal-entry, .life-inbox article {
+  padding: 10px; border: 1px solid #303a2b; border-radius: 7px; background: #191e16;
+}
+.life-choices article { border-left: 3px solid var(--life-rarity); }
+.life-choices article > span { color: #d6e6c9; font-size: 11px; letter-spacing: .06em; }
+.life-choices article > small { display: block; margin-bottom: 8px; }
+.life-story, .life-journal-entry { margin: 8px 0; overflow-wrap: anywhere; }
+.life-story time { display: block; margin-bottom: 8px; }
+.life-story dl { margin: 12px 0; }
+.life-story dl div { display: flex; gap: 8px; flex-wrap: wrap; }
+.life-story dt { color: #c3cdbe; }
+.life-story dd { margin: 0; }
+.life-form { display: grid; gap: 8px; margin: 8px 0; }
+.life-form label, .life-journal-entry label { display: grid; gap: 4px; }
+.life-form textarea { width: 100%; box-sizing: border-box; resize: vertical; }
+.deoen-life-window .life-check {
+  display: flex; gap: 8px; align-items: center; margin: 12px 0 0;
+}
+.life-check input { accent-color: #b9f763; }
+.life-inbox { display: grid; gap: 8px; }
+.life-inbox .life-message {
+  width: 100%; text-align: left; display: grid; gap: 3px; background: transparent; border-color: transparent;
+}
+.life-message > span { color: #c7fa94; font-size: 11px; }
+.life-message-body { padding: 6px 9px; overflow-wrap: anywhere; }
+.life-message-body > p { white-space: pre-wrap; }
+.life-journal-entry summary, .deoen-life-window details summary { cursor: pointer; }
+
+@media (prefers-reduced-motion: reduce) {
+  .deoen-radial button, .resident-range[data-companion-phase=departing] .resident { animation: none; }
+}
+
+.deoen-hit, .deoen-signal, .deoen-radial button, .deoen-life-window button {
+  touch-action: manipulation;
+}
