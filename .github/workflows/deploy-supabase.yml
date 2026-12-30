@@ -102,6 +102,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          supabase functions deploy network-game-events --project-ref "$SUPABASE_PROJECT_ID" --use-api
-          status=$(curl -sS -o /dev/null -w '%{http_code}' -X POST             "https://$SUPABASE_PROJECT_ID.supabase.co/functions/v1/network-game-events")
+          supabase functions deploy network-game-events --project-ref "$SUPABASE_PROJECT_ID" --use-api --yes
+          gateway="https://$SUPABASE_PROJECT_ID.supabase.co/functions/v1/network-game-events"
+          status=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$gateway")
           test "$status" = 401
