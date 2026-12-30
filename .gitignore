@@ -10,3 +10,6 @@ supabase/.temp/
 supabase/.branches/
 playwright-report/
 test-results/
+
+# Reproducible rigged assets baked before development and production builds.
+/public/assets/degen/v4/*.glb

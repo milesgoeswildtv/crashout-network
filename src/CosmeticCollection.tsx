@@ -1,4 +1,5 @@
-import ExchangeTryOn, { canPreviewFigure, offerTier } from './degen/ExchangeTryOn';
+import ExchangeTryOn, { canPreviewFigure, offerSet, offerTier } from './degen/ExchangeTryOn';
+import { itemFromModelPath } from './degen/domain';
 import { avatarName } from './degen/brand';
 import { LifeAtmosphere, useLifeReveal } from './motion/Life';
 import { useBrandCopy } from './brandLanguage';
@@ -108,6 +109,12 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
   const featuredPoker = storefront && !inventory.length && departments.find(game => game.slug === 'poker' && game.availability === 'available');
   const collectionLink = (name: string) => routes.shop + '/all?' + new URLSearchParams({ collection: name });
   const item = selected && (inventory.find(value => value.id === selected.id) ?? selected);
+  const ownedParts = new Set(stash.map(entry => itemFromModelPath(entry.asset)?.id).filter(Boolean));
+  for (const listing of inventory) {
+    const set = offerSet(listing);
+    if (set && offerTier(listing) && set.setItems.every(id => ownedParts.has(id))) owned.add(listing.id);
+  }
+  const fittingSet = item && offerTier(item) && offerSet(item);
   const figurePreview = !!item && !item.placeholder && degenItem(item) && canPreviewFigure(item);
   const price = item?.price;
   const itemLayout = item?.layout_key ? layoutById(item.layout_key) : undefined;
@@ -357,6 +364,7 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
               <div><dt>Balance after purchase</dt><dd>{format(Math.max(0, (data?.balance ?? 0) - (price ?? 0)))} {names.coin}</dd></div></dl>
           </> : <>
             {item.description && <p>{gameCopy(item.description, games)}</p>}
+            {fittingSet && <p>{fittingSet.setItems.filter(id => ownedParts.has(id)).length} of {fittingSet.setItems.length} pieces owned · Price covers remaining pieces.</p>}
             {item.collection_name && <p className="cosmetic-tag">{gameCopy(item.collection_name, games)}</p>}
             {item.games.length ? <div className="experience-inline">{item.games.map(slug => {
               const game = departments.find(entry => matchesGame(entry, slug));
