@@ -18,6 +18,8 @@ The license belongs to the signed-in NetwØrk account. The checkout function val
 
 ## Staging configuration
 
-Set `NETWORK_STRIPE_MODE=test`, `NETWORK_STRIPE_POKER_PRICE_ID` to an active $5 USD one-time Test price, and `NETWORK_SHOP_ORIGIN` to the approved NetwØrk staging origin. Register the same Stripe events at `https://ehoiimqjovoecqjgpksl.supabase.co/functions/v1/poker-host-webhook` and store the Test API key and that endpoint’s signing secret in the [staging Edge Function secrets](https://supabase.com/dashboard/project/ehoiimqjovoecqjgpksl/functions/secrets). Set the checkout flag in staging after configuring the endpoint.
+The dedicated NetwØrk staging project defaults to Stripe Test mode and the dedicated staging Pages origin. Set `NETWORK_STRIPE_POKER_PRICE_ID` to an active $5 USD one-time Test price. Register the same Stripe events at `https://ehoiimqjovoecqjgpksl.supabase.co/functions/v1/poker-host-webhook` and store the Test API key and that endpoint’s signing secret in the [staging Edge Function secrets](https://supabase.com/dashboard/project/ehoiimqjovoecqjgpksl/functions/secrets). Set the checkout flag in staging after configuring the endpoint.
 
 Verify that cancellation preserves the cart, a paid order unlocks hosting on the purchasing account, duplicate webhook deliveries are safe, another account cannot host, and a full refund revokes hosting. Use the NetwØrk OAuth client and FØLDED Worker connected to the same staging project.
+
+Supabase recorded the checkout migration as `20261231191226_poker_host_stripe_price` in the dedicated staging project. Production uses the repository migration version.

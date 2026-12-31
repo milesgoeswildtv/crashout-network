@@ -3,12 +3,18 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { HOST_PASS_AMOUNT, HOST_PASS_CURRENCY } from "./poker-host-offer.ts";
 export const HOST_PASS_SKU = "poker-permanent-host";
 export const NETWORK_ORIGIN = "https://crashout.games";
+const STAGING_PROJECT_URL = "https://ehoiimqjovoecqjgpksl.supabase.co";
+const STAGING_NETWORK_ORIGIN = "https://crashout-network-staging.pages.dev";
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PRICE_ID = /^price_[A-Za-z0-9]+$/;
 const LIVE_TOURNAMENT_PRICE_ID = "price_1UsoMP3QTFSC6caBnKmS0xlu";
 
+function isStaging() {
+  return Deno.env.get("SUPABASE_URL")?.replace(/\/$/, "") === STAGING_PROJECT_URL;
+}
+
 export function networkShopOrigin() {
-  const origin = new URL(Deno.env.get("NETWORK_SHOP_ORIGIN") || NETWORK_ORIGIN);
+  const origin = new URL(Deno.env.get("NETWORK_SHOP_ORIGIN") || (isStaging() ? STAGING_NETWORK_ORIGIN : NETWORK_ORIGIN));
   if (origin.protocol !== "https:" && origin.hostname !== "127.0.0.1" && origin.hostname !== "localhost") {
     throw new Error("Invalid Network shop origin");
   }
@@ -16,8 +22,10 @@ export function networkShopOrigin() {
 }
 
 export function stripeMode() {
-  const mode = Deno.env.get("NETWORK_STRIPE_MODE") || "live";
+  const staging = isStaging();
+  const mode = Deno.env.get("NETWORK_STRIPE_MODE") || (staging ? "test" : "live");
   if (mode !== "test" && mode !== "live") throw new Error("Invalid Network Stripe mode");
+  if (staging && mode !== "test") throw new Error("NetwØrk staging requires Stripe test mode");
   return mode;
 }
 
