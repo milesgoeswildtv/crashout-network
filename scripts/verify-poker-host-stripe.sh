@@ -26,12 +26,14 @@ Deno.serve(async request => {
   if (request.method !== "POST") return new Response(null, { status: 405 });
 
   const check = "poker-release-" + crypto.randomUUID();
+  let step = "Validate the production checkout configuration";
   try {
     if (stripeMode() !== "live" || networkShopOrigin() !== "https://crashout.games") {
       throw new Error("This check requires the live NetwØrk shop origin and Stripe mode.");
     }
     const { error } = await pokerDatabase().from("poker_host_orders").select("stripe_price_id").limit(0);
     if (error) throw new Error("The Tournament License order migration is missing.");
+    step = "Read the Tournament License Price";
     const price = await configuredHostPrice();
     const form = checkoutForm({
       id: check, user_id: check, status: "pending", checkout_id: null,
@@ -42,8 +44,10 @@ Deno.serve(async request => {
     }
     form.set("metadata[release_check]", check);
     form.set("expires_at", String(Math.floor(Date.now() / 1000) + 35 * 60));
+    step = "Create the unpaid Checkout Session";
     const session = await stripeRequest("checkout/sessions", form, check);
     if (session.status !== "open") throw new Error("Stripe did not open a Checkout Session.");
+    step = "Expire the unpaid Checkout Session";
     const expired = await stripeRequest(`checkout/sessions/${encodeURIComponent(session.id)}/expire`, new URLSearchParams());
     if (session.mode !== "payment" || session.currency !== "usd" || session.amount_total !== 500 ||
         !session.url || new URL(session.url).origin !== "https://checkout.stripe.com" ||
@@ -52,7 +56,7 @@ Deno.serve(async request => {
     }
     return Response.json({ check, status: expired.status, payment_status: expired.payment_status });
   } catch (error) {
-    return Response.json({ error: error instanceof Error ? error.message : "Release check failed" }, { status: 502 });
+    return Response.json({ step, error: error instanceof Error ? error.message : "Release check failed" }, { status: 502 });
   }
 });
 EOF
