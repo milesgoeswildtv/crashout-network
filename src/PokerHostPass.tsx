@@ -10,6 +10,14 @@ const folded = 'https://foldedpoker.com/#/tournaments';
 const license = 'Tournament License';
 const price = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(hostOffer.amount / 100);
 
+function clearCheckoutReturn() {
+  const url = new URL(window.location.href);
+  if (url.searchParams.has('poker_host')) {
+    url.searchParams.delete('poker_host');
+    window.history.replaceState(window.history.state, '', url);
+  }
+}
+
 export function usePokerHostPass(session: Session | null, inExchange: boolean) {
   const storageKey = 'crashout.exchange.tournament-license.' + session?.user.id;
   const [inCart, setInCart] = useState(() => {
@@ -47,11 +55,7 @@ export function usePokerHostPass(session: Session | null, inExchange: boolean) {
           setInCart(false);
           setPending(false);
           setMessage('');
-          const url = new URL(window.location.href);
-          if (url.searchParams.has('poker_host')) {
-            url.searchParams.delete('poker_host');
-            window.history.replaceState(window.history.state, '', url);
-          }
+          clearCheckoutReturn();
           return;
         }
       } catch {
@@ -100,7 +104,14 @@ export function usePokerHostPass(session: Session | null, inExchange: boolean) {
     setStatusCheck(value => value + 1);
   }
 
-  return { access, available, inCart, setInCart, busy, pending, message, checkout, checkPayment };
+  function returnToCart() {
+    clearCheckoutReturn();
+    setMessage('');
+    setPending(false);
+    setInCart(true);
+  }
+
+  return { access, available, inCart, setInCart, busy, pending, message, checkout, checkPayment, returnToCart };
 }
 
 type HostPass = ReturnType<typeof usePokerHostPass>;
@@ -133,6 +144,7 @@ function PaymentPending({ pass }: { pass: HostPass }) {
   return <>
     <p role="status">{pass.message || 'Waiting for payment confirmation.'}</p>
     <button type="button" className="social-muted" onClick={pass.checkPayment}>Check payment status</button>
+    <button type="button" className="social-muted" onClick={pass.returnToCart}>Return to cart</button>
   </>;
 }
 

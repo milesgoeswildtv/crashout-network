@@ -10,6 +10,7 @@ The license belongs to the signed-in NetwØrk account. The checkout function val
 2. In Stripe Live mode, add these events to the NetwØrk webhook endpoint at `https://qcmfnkuyinhfdxnuvneb.supabase.co/functions/v1/poker-host-webhook`.
    - `checkout.session.completed`
    - `checkout.session.async_payment_succeeded`
+   - `checkout.session.async_payment_failed`
    - `checkout.session.expired`
    - `charge.refunded`
 3. Save the Live API key as `NETWORK_STRIPE_SECRET_KEY` and the endpoint signing secret as `NETWORK_STRIPE_POKER_WEBHOOK_SECRET` in the [production Edge Function secrets](https://supabase.com/dashboard/project/qcmfnkuyinhfdxnuvneb/functions/secrets). A restricted API key needs Prices read and Checkout Sessions write permissions. The API key and webhook secret must come from the same Stripe account.

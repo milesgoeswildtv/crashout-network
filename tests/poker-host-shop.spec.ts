@@ -113,6 +113,12 @@ for (const width of [320, 1440]) {
     await page.getByRole('link', { name: 'Finish payment' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Waiting for payment confirmation.' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Open FØLDED' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Return to cart' }).click();
+    await expect(page).toHaveURL(/\/exchange\/poker$/);
+    await cartButton.click();
+    await expect(cart.getByRole('button', { name: 'Checkout with Stripe' })).toBeEnabled();
+    await page.goto('/exchange/poker?poker_host=checkout');
+    await expect(page.getByRole('status').filter({ hasText: 'Waiting for payment confirmation.' })).toBeVisible();
     markPaid();
     await page.getByRole('button', { name: 'Check payment status' }).click();
     await expect(page.getByRole('link', { name: 'Open FØLDED' })).toHaveAttribute('href', 'https://foldedpoker.com/#/tournaments');

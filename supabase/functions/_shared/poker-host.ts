@@ -123,7 +123,7 @@ export function checkoutForm(order: HostOrder) {
   const shop = `${order.stripe_shop_origin}/exchange/poker`;
   const fields = new URLSearchParams({
     mode: "payment",
-    "payment_method_types[0]": "card",
+    "managed_payments[enabled]": "false",
     "line_items[0][price]": order.stripe_price_id,
     "line_items[0][quantity]": "1",
     success_url: `${shop}?poker_host=checkout`,
