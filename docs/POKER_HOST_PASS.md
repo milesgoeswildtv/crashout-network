@@ -1,8 +1,8 @@
 # PØker permanent host access
 
-The Network Shop exposes the PØker pass at `/#shop/poker`. A single USD $25 Stripe Checkout purchase enables hosted tables and tournaments. The pass belongs to the signed-in Network Auth UUID. Hosted games can be joined free, and solo practice is free.
+The Network Shop exposes the PØker pass at `/#shop/poker`. A single USD $5 Stripe Checkout purchase enables customizable tournament hosting. The pass belongs to the signed-in Network Auth UUID. Tournament registration does not require a host pass. Standard CØIN tables and solo practice use the game’s existing entry flows.
 
-The Network creates the Checkout Session server-side with fixed price, currency and quantity. An order and Stripe idempotency key are reused during an open checkout. Succeeded payments and full refunds are applied by the verified Stripe webhook. A redirect or a browser request cannot grant hosting. The buyer's wallet and cosmetic inventory are independent of the host-pass ledger. The authenticated buyer can read their own entitlement through `my_poker_host_access`.
+The Network creates the Checkout Session server-side with fixed price, currency and quantity. Apply the order-price migration before deploying the checkout and webhook together. Existing orders retain their original amount for webhook processing and refunds. Before enabling the $5 checkout, reconcile any pending $25 order that has no Stripe session ID and no matching Stripe expiry webhook. An order and Stripe idempotency key are reused during an open checkout. Succeeded payments and full refunds are applied by the verified Stripe webhook. A redirect or a browser request cannot grant hosting. The buyer's wallet and cosmetic inventory are independent of the host-pass ledger. The authenticated buyer can read their own entitlement through `my_poker_host_access`.
 
 ## Test environment configuration
 

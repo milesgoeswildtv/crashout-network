@@ -5,9 +5,10 @@ function equal(got: unknown, expected: unknown) {
 }
 
 Deno.test('checkout is one fixed USD host pass with Network ownership metadata', () => {
-  const order = { id: '2b725ec6-aa90-4df0-8c81-22d7156c69a0', user_id: 'c79e99db-3434-4b7a-b7d7-929c80aa3ac4', status: 'pending' as const, checkout_id: null };
+  const order = { id: '2b725ec6-aa90-4df0-8c81-22d7156c69a0', user_id: 'c79e99db-3434-4b7a-b7d7-929c80aa3ac4', status: 'pending' as const, checkout_id: null, amount_cents: 500 };
   const form = checkoutForm(order);
-  equal(form.get('line_items[0][price_data][unit_amount]'), '2500');
+  equal(form.get('line_items[0][price_data][unit_amount]'), '500');
+  equal(checkoutForm({ ...order, amount_cents: 2500 }).get('line_items[0][price_data][unit_amount]'), '2500');
   equal(form.get('line_items[0][price_data][currency]'), 'usd');
   equal(form.get('line_items[0][quantity]'), '1');
   equal(form.get('payment_intent_data[metadata][user_id]'), order.user_id);

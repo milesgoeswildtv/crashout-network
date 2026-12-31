@@ -11,9 +11,9 @@ test('the Network Shop deep link shows the one-time USD FØLDED Host pass', asyn
   await page.goto('/exchange/poker');
   const pass = page.locator('article').filter({ has: page.getByRole('heading', { name: 'Permanent host access' }) });
   await expect(pass).toBeVisible();
-  await expect(pass).toContainText('$25');
+  await expect(pass).toContainText('$5');
   await expect(pass).toContainText('USD');
-  await expect(pass).toContainText('Playing bots and joining hosted games are free.');
+  await expect(pass).toContainText('Joining a tournament requires no host license.');
   await expect(pass).toContainText('Host checkout is temporarily unavailable.');
   await expect(pass.getByRole('spinbutton')).toHaveCount(0);
   await expect(pass.getByRole('button', { name: 'Buy host access' })).toHaveCount(0);

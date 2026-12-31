@@ -1,5 +1,7 @@
 import { json } from "../_shared/adapter-auth.ts";
-import { hostOrderMetadata, HOST_PASS_AMOUNT, HOST_PASS_CURRENCY, pokerDatabase, stripeMode, verifyStripeEvent, type StripeObject } from "../_shared/poker-host.ts";
+import { hostOrderMetadata, pokerDatabase, stripeMode, verifyStripeEvent, type StripeObject } from "../_shared/poker-host.ts";
+
+import { HOST_PASS_CURRENCY } from "../_shared/poker-host-offer.ts";
 
 Deno.serve(async request => {
   if (request.method !== "POST") return json(405, { error: "method_not_allowed" });
@@ -23,11 +25,17 @@ Deno.serve(async request => {
     if (!expiry && !checkoutPaid && !refunded) return json(200, { ignored: true });
 
     const amount = refunded ? object.amount : object.amount_total;
-    if (amount !== HOST_PASS_AMOUNT || object.currency !== HOST_PASS_CURRENCY) return json(200, { ignored: true });
+    if (object.currency !== HOST_PASS_CURRENCY) return json(200, { ignored: true });
     if (!refunded && object.mode !== "payment") return json(200, { ignored: true });
     if (checkoutPaid && object.payment_status !== "paid") return json(200, { ignored: true });
 
-    const { error } = await pokerDatabase().rpc("update_poker_host_order", {
+    const db = pokerDatabase();
+    const order = await db.from("poker_host_orders").select("amount_cents")
+      .eq("id", meta.p_order).eq("user_id", meta.p_user).maybeSingle();
+    if (order.error) throw new Error(order.error.code || "order lookup failed");
+    if (!order.data || amount !== order.data.amount_cents) return json(200, { ignored: true });
+
+    const { error } = await db.rpc("update_poker_host_order", {
       ...meta, p_event: refunded ? "refunded" : expiry ? "expired" : "paid",
       p_checkout: refunded ? null : object.id, p_payment: expiry ? null : (object.payment_intent || null),
     });
