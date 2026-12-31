@@ -83,7 +83,7 @@ def renders(out, key, tier, center, scale, size, samples):
         ('rear',(0,1,0),center,scale,size),
     ]
     if tier == 'master':
-        target = (.025,-.120,.32) if key == 'snake-eyes' else (.020,-.135,.306)
+        target = {'snake-eyes': (.025,-.120,.32), 'zero-hour': (.020,-.135,.306)}.get(key, center)
         views.append(('detail',(.32,-1,.088),target,scale*.70,max(size,1024)))
         if key == 'zero-hour':
             views.append(('rear-detail',(.46,1,.13),(0,.08,.29),.58,max(size,1024)))

@@ -1,11 +1,12 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { createCatalog } from '../catalog.mjs';
 import { looks } from './looks.mjs';
 import { bodyModel } from './body.mjs';
 import { wardrobeDetails } from './styling.mjs';
 import { accessoryModel } from './accessories.mjs';
 const standard=JSON.parse(await readFile('src/degen/standard.json','utf8'));
-const catalog=JSON.parse(await readFile('src/degen/catalog.json','utf8'));
+const catalog = createCatalog(standard);
 if (!globalThis.FileReader) globalThis.FileReader=class {
   async readAsArrayBuffer(blob){this.result=await blob.arrayBuffer();this.onloadend?.();}
 };

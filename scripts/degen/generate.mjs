@@ -7,6 +7,7 @@ import { MeshoptEncoder } from 'meshoptimizer';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { halo, writeHalo } from './exit-halo.mjs';
 import { model } from './models.mjs';
+import { applyAssetVersions } from './asset-versions.mjs';
 import { createCatalog } from './catalog.mjs';
 
 globalThis.ImageData = ImageData;
@@ -27,7 +28,10 @@ globalThis.FileReader = class {
 
 const standard = JSON.parse(await readFile('src/degen/standard.json', 'utf8'));
 const portraitsOnly = process.argv.includes('--portraits-only');
-const catalog = portraitsOnly ? JSON.parse(await readFile('src/degen/catalog.json', 'utf8')) : createCatalog(standard);
+const legacy = portraitsOnly ? null : createCatalog(standard);
+const catalog = legacy
+  ? await applyAssetVersions(structuredClone(legacy))
+  : JSON.parse(await readFile('src/degen/catalog.json', 'utf8'));
 if (!portraitsOnly) {
   await mkdir('public/assets/degen/v2', { recursive: true });
   await writeFile('src/degen/catalog.json', JSON.stringify(catalog, null, 2) + '\n');
@@ -39,7 +43,7 @@ const exporter = new GLTFExporter();
 const io = new NodeIO()
   .registerExtensions([EXTMeshoptCompression, KHRTextureTransform])
   .registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
-for (const item of portraitsOnly ? [] : catalog.items) {
+for (const item of legacy?.items ?? []) {
   if (item.assetVersion === 4) continue;
   if (item.id === halo.id) { await writeHalo(); continue; }
   const style = catalog.collections.findIndex(collection => collection.id === item.collection);

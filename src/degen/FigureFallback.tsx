@@ -3,7 +3,8 @@ import { itemById, items, type Loadout } from './domain';
 import standard from './standard.json';
 
 const columns = 6;
-const rows = Math.ceil(items.filter(item => item.assetVersion < 4).length / columns);
+// resident-parts.webp is a fixed atlas. Versioned pieces have their own fit thumbnail.
+const rows = 6;
 const order = ['feet', 'legs', 'torso', 'arms', 'head'];
 
 export default function FigureFallback({ parts, poster }: { parts: Loadout; poster?: string }) {

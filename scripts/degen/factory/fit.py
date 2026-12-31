@@ -1,0 +1,253 @@
+"""Prepare a textured source inside the existing Blender authoring, bake and export pipeline."""
+import json
+import math
+from pathlib import Path
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "blender"))
+
+import bmesh
+import bpy
+from mathutils import Euler, Matrix, Vector
+from geometry import activate, group
+from production import REPO, canonical_root, frame, renders, reset, studio
+
+
+def axes(point):
+    return Vector((point[0], -point[2], point[1]))
+
+
+def anchors(standard, profile):
+    a = standard["attachment"]
+    p = standard["profiles"][profile]
+    hips = a["ankleY"] + p["shin"] + p["thigh"]
+    joints = {"hips": (Vector((0, 0, hips)), 0), "torso": (Vector((0, 0, hips)), 0),
+              "head": (Vector((0, 0, hips + a["neckY"])), 0)}
+    for side, sign in (("L", 1), ("R", -1)):
+        angle = sign * a["armAngle"]
+        outward = Vector((math.sin(angle), 0, -math.cos(angle)))
+        shoulder = Vector((p["shoulderX"] * sign, 0, hips + a["shoulderY"]))
+        elbow = shoulder + outward * a["upperArm"]
+        wrist = elbow + outward * a["forearm"]
+        joints["upper_arm." + side] = shoulder, angle
+        joints["forearm." + side] = elbow, angle
+        joints["hand." + side] = wrist, angle
+        joints["thigh." + side] = Vector((a["hipX"] * sign, 0, hips)), 0
+        joints["shin." + side] = Vector((a["hipX"] * sign, 0, hips - p["thigh"])), 0
+        joints["foot." + side] = Vector((a["hipX"] * sign, 0, a["ankleY"])), 0
+    return joints
+
+
+def bounds(objects):
+    points = [ob.matrix_world @ Vector(p) for ob in objects for p in ob.bound_box]
+    return [Vector(tuple(fn(p[i] for p in points) for i in range(3))) for fn in (min, max)]
+
+
+def cut(mesh, planes, name):
+    bm = bmesh.new()
+    try:
+        bm.from_mesh(mesh)
+        for origin, normal in planes:
+            bmesh.ops.bisect_plane(bm, geom=[*bm.verts, *bm.edges, *bm.faces],
+                                   dist=1e-6, plane_co=origin, plane_no=normal, clear_outer=True)
+        if not bm.faces:
+            return None
+        data = bpy.data.meshes.new(name)
+        for material in mesh.materials:
+            data.materials.append(material)
+        bm.to_mesh(data)
+        return data
+    finally:
+        bm.free()
+
+
+def automatic_planes(slot, name, joints, fit):
+    if slot in ("head", "torso"):
+        return []
+    overlap = float(fit.get("seamOverlap", .008))
+    assert 0 <= overlap <= .025, "Seam overlap must be 0–25 mm"
+    if name == "hips":
+        location = joints["hips"][0]
+        return [(location - Vector((0, 0, float(fit.get("hipCutDepth", .10)) + overlap)), Vector((0, 0, -1)))]
+    piece, side = name.split(".")
+    sign = 1 if side == "L" else -1
+    side_plane = (Vector((0, 0, 0)), Vector((-sign, 0, 0)))
+    pivot, angle = joints[name]
+    down = Vector((math.sin(angle), 0, -math.cos(angle)))
+    if slot == "feet":
+        return [side_plane]
+    if slot == "arms":
+        next_bone = {"upper_arm": "forearm", "forearm": "hand"}.get(piece)
+        planes = [side_plane]
+        if piece != "upper_arm":
+            planes.append((pivot - down * overlap, -down))
+        if next_bone:
+            planes.append((joints[next_bone + "." + side][0] + down * overlap, down))
+        return planes
+    if piece == "thigh":
+        return [side_plane, (pivot + down * (float(fit.get("hipCutDepth", .10)) - overlap), -down),
+                (joints["shin." + side][0] + down * overlap, down)]
+    return [side_plane, (pivot - down * overlap, -down)]
+
+
+def normalize(objects, item, standard, joints, fit):
+    allowed = {"rotate", "scale", "sourceAnchor", "targetAnchor", "targetHeight", "segments",
+               "seamOverlap", "hipCutDepth", "verifySourcePbr"}
+    assert set(fit) <= allowed, "Unknown fit option"
+    rotation = Euler([math.radians(float(a)) for a in fit.get("rotate", (0, 0, 0))]).to_matrix().to_4x4()
+    for ob in objects:
+        ob.matrix_world = rotation @ ob.matrix_world
+    bpy.context.view_layer.update()
+    lo, hi = bounds(objects)
+    assert all(math.isfinite(n) for n in (*lo, *hi)) and hi.z - lo.z > 1e-5, "Degenerate source extent"
+    attachment = standard["attachment"]
+    slot = item["slot"]
+    profile = standard["profiles"][item["profile"]]
+    target_height = {"head": .63, "torso": attachment["neckY"], "arms": .72,
+                     "legs": profile["thigh"] + profile["shin"] + .045, "feet": .26}[slot]
+    scale = float(fit.get("scale", float(fit.get("targetHeight", target_height)) / (hi.z - lo.z)))
+    assert math.isfinite(scale) and scale > 0, "Invalid source scale"
+    origin = (lo + hi) * .5
+    origin.z = hi.z if slot in ("legs", "arms") else lo.z
+    if "sourceAnchor" in fit:
+        origin = rotation @ Vector(fit["sourceAnchor"])
+    target_z = {"head": joints["head"][0].z, "torso": joints["torso"][0].z,
+                "arms": joints["upper_arm.L"][0].z + .04, "legs": joints["hips"][0].z + .055, "feet": 0}[slot]
+    target = Vector(fit.get("targetAnchor", (0, 0, target_z)))
+    matrix = Matrix.Translation(target) @ Matrix.Scale(scale, 4) @ Matrix.Translation(-origin)
+    return matrix, scale
+
+
+def build(spec, source, out, size, samples):
+    reset()
+    item, fit = spec["item"], spec["fit"]
+    bpy.ops.import_scene.gltf(filepath=str(source), import_pack_images=True)
+    imported = list(bpy.context.scene.objects)
+    meshes = {ob.name: ob for ob in imported if ob.type == "MESH"}
+    assert meshes, "GLB contains no meshes"
+    if fit.get("verifySourcePbr", True):
+        for ob in meshes.values():
+            assert ob.data.uv_layers and ob.data.materials and all(
+                m and m.use_nodes and m.node_tree.nodes.get("Principled BSDF") for m in ob.data.materials
+            ), "Source mesh must have UVs and PBR materials"
+    standard = json.loads((REPO / "src/degen/standard.json").read_text())
+    joints = anchors(standard, item["profile"])
+    # Flatten source transforms before normalization, preserving imported hierarchy transforms.
+    bpy.context.view_layer.update()
+    matrices = {ob: ob.matrix_world.copy() for ob in meshes.values()}
+    for ob, matrix in matrices.items():
+        ob.parent = None
+        ob.matrix_world = matrix
+    matrix, scale = normalize(list(meshes.values()), item, standard, joints, fit)
+    root, wrappers = canonical_root(item["id"], item["slot"])
+    explicit = fit.get("segments")
+    if explicit:
+        assert set(explicit) == set(wrappers), "Explicit assignment must cover all canonical segments"
+        assigned = [name for names in explicit.values() for name in names]
+        assert len(set(assigned)) == len(assigned) and set(assigned) == set(meshes), "Assign every source mesh exactly once"
+    world_meshes = {}
+    for name, ob in meshes.items():
+        data = ob.data.copy()
+        transform = matrix @ ob.matrix_world
+        assert transform.determinant() > 0, "Apply mirrored source transforms before import"
+        data.transform(transform)
+        world_meshes[name] = data
+    counts = {}
+    created = {}
+    root_height = joints["hips"][0].z
+    for name, wrapper in wrappers.items():
+        pivot, angle = joints[name]
+        inverse = Matrix.Rotation(angle, 4, "Y") @ Matrix.Translation(-pivot)
+        # Blender maps runtime +Z to -Y; an outward arm points along signed X and down Z.
+        stage_transform = Matrix.Translation(pivot - Vector((0, 0, root_height))) @ Matrix.Rotation(-angle, 4, "Y")
+        counts[name] = 0
+        members = explicit[name] if explicit else world_meshes
+        planes = [] if explicit else automatic_planes(item["slot"], name, joints, fit)
+        for mesh_name in members:
+            data = cut(world_meshes[mesh_name], planes, name + " · " + mesh_name)
+            if data is None:
+                continue
+            data.transform(inverse)
+            ob = bpy.data.objects.new(data.name, data)
+            bpy.context.collection.objects.link(ob)
+            ob.parent = wrapper
+            ob["bake_source_maps"] = True
+            ob["factory_neutral_transform"] = [val for row in stage_transform for val in row]
+            counts[name] += len(data.polygons)
+            created[mesh_name] = ob
+        assert counts[name] > 0, "No geometry fitted to " + name + ". Supply an explicit segment map or fit anchors."
+
+    motion = spec.get("motion")
+    motion_ready = not motion
+    if motion and motion.get("nodes"):
+        assert explicit, "Animated components require explicit geometry ownership"
+        behavior, segment = motion["behavior"], motion["segment"]
+        wrapper = wrappers[segment]
+        local = {segment: wrapper}
+        moved = set()
+        assert behavior in ("zero-hour-roulette", "rigid-spin"), "Unknown cosmetic-local behavior"
+        for node in motion["nodes"]:
+            node_name = node["name"]
+            assert node_name not in local, "Duplicate animated pivot"
+            target = group(node_name, local[node["parent"]], axes(node["pivot"]))
+            local[node_name] = target
+            bpy.context.view_layer.update()
+            for name in node["objects"]:
+                assert name in explicit[segment] and name not in moved, "Motion geometry must belong to its declared segment"
+                ob = created[name]
+                original_matrix = ob.matrix_world.copy()
+                ob.parent = target
+                ob.matrix_world = original_matrix
+                ob['motion_dynamic'] = True
+                moved.add(name)
+        wrapper["cosmeticMotion"] = behavior
+        if behavior == "rigid-spin":
+            spin = motion["settings"]
+            wrapper["spinNode"] = spin["node"]
+            wrapper["spinAxis"] = spin["axis"]
+            wrapper["spinRate"] = float(spin["radiansPerSecond"])
+        motion_ready = True
+    for ob in imported:
+        bpy.data.objects.remove(ob, do_unlink=True)
+    root.name = item["id"]
+    for name, wrapper in wrappers.items():
+        wrapper.name = name
+    if motion_ready and motion:
+        for node in motion["nodes"]:
+            local[node["name"]].name = node["name"]
+    for data in world_meshes.values():
+        bpy.data.meshes.remove(data)
+    bpy.context.view_layer.update()
+
+    # Save the canonical master with identity wrappers. Pose geometry for studio renders only.
+    original_matrices = {ob: ob.matrix_world.copy() for ob in root.children_recursive if ob.type == "MESH"}
+    for ob, original in original_matrices.items():
+        values = ob["factory_neutral_transform"]
+        neutral = Matrix([values[i:i + 4] for i in range(0, 16, 4)])
+        ob.matrix_world = neutral @ original
+    bpy.context.view_layer.update()
+    lo, hi = bounds(list(original_matrices))
+    center = float((lo.z + hi.z) * .5)
+    zoom = float(max(hi - lo) * 1.25)
+    for ob, original in original_matrices.items():
+        ob.matrix_world = original
+    root["pilot_key"], root["studio_target"], root["studio_scale"] = item["id"], center, zoom
+    scene = studio()
+    frame(scene, (.48, -1, .12), (0, 0, center), zoom)
+    bpy.ops.file.pack_all()
+    activate(root)
+    bpy.context.preferences.filepaths.save_version = 0
+    bpy.ops.wm.save_as_mainfile(filepath=str(out / (item["id"] + ".blend")))
+    for ob, original in original_matrices.items():
+        values = ob["factory_neutral_transform"]
+        neutral = Matrix([values[i:i + 4] for i in range(0, 16, 4)])
+        ob.matrix_world = neutral @ original
+    renders(out, item["id"], "master", center, zoom, size, samples)
+    (out / "fit.json").write_text(json.dumps({"scale": scale, "segmentPolygons": counts, "explicit": bool(explicit),
+                                             "motionConfigured": motion_ready, "sockets": item["sockets"]}, indent=2))
+
+
+if __name__ == "__main__":
+    path, source, out, size, samples = sys.argv[sys.argv.index("--") + 1:]
+    build(json.loads(Path(path).read_text()), Path(source), Path(out), int(size), int(samples))
