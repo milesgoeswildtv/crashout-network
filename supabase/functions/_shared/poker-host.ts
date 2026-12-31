@@ -87,7 +87,11 @@ export async function stripeRequest<T = StripeObject>(path: string, form?: URLSe
   const result = await fetch(`https://api.stripe.com/v1/${path}`, {
     method: form ? "POST" : "GET", body: form, headers, signal: AbortSignal.timeout(10000)
   });
-  if (!result.ok) throw new Error(`Stripe returned ${result.status}`);
+  if (!result.ok) {
+    const requestId = result.headers.get("request-id") || "";
+    const requestInfo = /^req_[a-zA-Z0-9]+$/.test(requestId) ? ` (${requestId})` : "";
+    throw new Error(`Stripe returned ${result.status}${requestInfo}`);
+  }
   return await result.json();
 }
 
