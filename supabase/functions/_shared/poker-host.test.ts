@@ -11,6 +11,8 @@ Deno.test('checkout is one fixed USD host pass with Network ownership metadata',
     stripe_price_id: 'price_Test500', stripe_shop_origin: 'https://crashout.games',
   };
   const form = checkoutForm(order);
+  equal(form.get('managed_payments[enabled]'), 'false');
+  equal(form.get('payment_method_types[0]'), null);
   equal(form.get('line_items[0][price]'), 'price_Test500');
   equal(form.get('success_url'), 'https://crashout.games/exchange/poker?poker_host=checkout');
   equal(form.get('cancel_url'), 'https://crashout.games/exchange/poker');
