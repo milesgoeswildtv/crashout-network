@@ -106,8 +106,14 @@ async function verifyMatch() {
   const config = JSON.parse(await readFile(fixtureFile,'utf8'));
   const fixtures = [];
   try {
-    const health = await request(game + '/api/health');
-    assert.equal(health.status,200,'Staging Worker did not start');
+    const readinessDeadline = Date.now() + 60_000;
+    let ready = false;
+    while (!ready && Date.now() < readinessDeadline) {
+      const health = await request(game + '/api/health').catch(() => null);
+      ready = !!health?.ok && (await health.json().catch(() => null))?.ok === true;
+      if (!ready) await sleep(2_000);
+    }
+    assert(ready, 'Staging Worker did not become ready');
     for (const account of config.accounts) {
       const player = createClient(database,config.publishableKey,authOptions);
       const fixture = {player};
