@@ -14,7 +14,7 @@ The license belongs to the signed-in NetwØrk account. The checkout function val
    - `charge.refunded`
 3. Save the Live API key as `NETWORK_STRIPE_SECRET_KEY` and the endpoint signing secret as `NETWORK_STRIPE_POKER_WEBHOOK_SECRET` in the [production Edge Function secrets](https://supabase.com/dashboard/project/qcmfnkuyinhfdxnuvneb/functions/secrets). A restricted API key needs Prices read and Checkout Sessions write permissions. The API key and webhook secret must come from the same Stripe account.
 4. Live mode uses Price `price_1UsoMP3QTFSC6caBnKmS0xlu` by default and returns buyers to `https://crashout.games`. Use `NETWORK_STRIPE_POKER_PRICE_ID` to override the default if the live offer changes. Reconcile any earlier pending order without a recorded Stripe session after checking its Stripe payment and expiry history.
-5. Once the staged payment and fulfillment checks pass, set `NETWORK_POKER_HOST_CHECKOUT_ENABLED=true` to open live checkout. Confirm that checkout reports the configured offer and that Stripe can reach the webhook.
+5. Before opening checkout, run **Deploy Supabase migrations** from `main` with `poker_checkout=verify`. It creates and expires an unpaid session using the configured key. Match the check ID in the workflow output to the webhook’s successful delivery log. Run with `poker_checkout=enable` after verification to open the $5 offer.
 
 ## Staging configuration
 

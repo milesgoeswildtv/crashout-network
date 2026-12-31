@@ -18,6 +18,14 @@ on:
         required: true
         type: boolean
         default: false
+      poker_checkout:
+        description: Verify Stripe without a charge or turn on checkout after verification
+        type: choice
+        options:
+          - no-change
+          - verify
+          - enable
+        default: no-change
 
 permissions:
   contents: read
@@ -37,7 +45,7 @@ jobs:
 
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.8.0
 
       - name: Validate required deployment secrets
         env:
@@ -89,10 +97,40 @@ jobs:
         run: |
           set -euo pipefail
           for name in poker-host-access poker-host-webhook poker-host-checkout; do
-            supabase functions deploy "$name" --project-ref "$SUPABASE_PROJECT_ID" --use-api
+            supabase functions deploy "$name" --remote="$SUPABASE_PROJECT_ID" --use-api --yes
           done
           curl -fSs "https://$SUPABASE_PROJECT_ID.supabase.co/functions/v1/poker-host-checkout" |
             jq -e '(.available | type) == "boolean"' >/dev/null
+
+      - name: Verify the configured Stripe key without a charge
+        if: ${{ github.ref == 'refs/heads/main' && inputs.poker_checkout == 'verify' }}
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+        run: bash scripts/verify-poker-host-stripe.sh
+
+      - name: Open Tournament License checkout
+        if: ${{ github.ref == 'refs/heads/main' && inputs.poker_checkout == 'enable' }}
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$SUPABASE_PROJECT_ID" = qcmfnkuyinhfdxnuvneb
+          supabase secrets set NETWORK_POKER_HOST_CHECKOUT_ENABLED=true --remote="$SUPABASE_PROJECT_ID" --yes
+          checkout="https://$SUPABASE_PROJECT_ID.supabase.co/functions/v1/poker-host-checkout"
+          for attempt in {1..12}; do
+            if curl -fSs "$checkout" -H 'Origin: https://crashout.games' -D "$RUNNER_TEMP/poker-headers" |
+                jq -e '.available == true and .offer == {"amount":500,"currency":"usd"}' >/dev/null &&
+                tr -d '\r' < "$RUNNER_TEMP/poker-headers" | grep -Fixq 'access-control-allow-origin: https://crashout.games'; then
+              exit 0
+            fi
+            sleep 5
+          done
+          supabase secrets set NETWORK_POKER_HOST_CHECKOUT_ENABLED=false --remote="$SUPABASE_PROJECT_ID" --yes
+          echo "::error::Tournament License checkout did not become ready"
+          exit 1
 
       - name: Deploy the NetwØrk game event gateway
         if: ${{ inputs.apply_migrations && inputs.deploy_network_game_events }}

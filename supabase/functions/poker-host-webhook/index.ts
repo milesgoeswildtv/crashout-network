@@ -17,6 +17,11 @@ Deno.serve(async request => {
     if (event.livemode !== (stripeMode() === "live")) return json(400, { error: "wrong_stripe_mode" });
     const object = event.data?.object;
     const meta = object && hostOrderMetadata(object);
+    const releaseCheck = object?.metadata?.release_check;
+    if (event.type === "checkout.session.expired" && object?.payment_status === "unpaid"
+        && releaseCheck && /^poker-release-[0-9a-f-]{36}$/.test(releaseCheck)) {
+      console.info("Tournament License Stripe delivery verified", releaseCheck);
+    }
     if (!object || !meta) return json(200, { ignored: true });
 
     const expiry = event.type === "checkout.session.expired";
