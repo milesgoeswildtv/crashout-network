@@ -1,5 +1,5 @@
 import { avatarName } from './degen/brand';
-import { DestinationCatalogProvider } from './useListedGames';
+import { DestinationCatalogProvider, matchesGame, useDestinationCatalog } from './useListedGames';
 import { FigureProvider } from './degen/ActiveFigure';
 import { ResidentLayer } from './degen/ResidentLayer';
 import ProfileStudio from './profile/ProfileStudio';
@@ -14,6 +14,7 @@ import FeedPanel from './FeedPanel';
 import AccountPanel from './AccountPanel';
 import AdminPanel from './AdminPanel';
 import ShopPanel from './ShopPanel';
+import { PokerHostCart, usePokerHostPass } from './PokerHostPass';
 import { RoyaltyPreference } from './ProgressPanel';
 import CosmeticCollection, { WalletExperience } from './CosmeticCollection';
 import Objectives from './Objectives';
@@ -344,6 +345,9 @@ function AppContent({
   const active = route.page;
   const userId = session?.user.id;
   const economy = useNetworkEconomy(userId);
+  const { games } = useDestinationCatalog();
+  const pokerHostPass = usePokerHostPass(session, active === 'shop' &&
+    games.some(game => game.game_key === 'poker' && matchesGame(game, route.detail)));
   const memberKey = userId ?? 'guest';
   const staff = role !== 'player';
   const { ArenaIntro } = appearance;
@@ -426,7 +430,7 @@ function AppContent({
       page = <CosmeticCollection key={route.path + (route.search ?? '') + memberKey} mode="exchange" state={economy}
         signedIn={!!session} detail={route.detail} initialCollection={new URLSearchParams(route.search).get('collection') ?? undefined} onSignIn={signIn} profile={profile}>
         {route.detail && !['featured', 'new', 'network', 'games', 'all', 'profile-layouts', 'degen'].includes(route.detail) &&
-          <ShopPanel key={route.detail + memberKey} session={session} initialGame={route.detail} mode="store" />}
+          <ShopPanel key={route.detail + memberKey} session={session} initialGame={route.detail} mode="store" pokerHostPass={pokerHostPass} />}
       </CosmeticCollection>;
       break;
     case 'rankings':
@@ -445,7 +449,8 @@ function AppContent({
   }
 
   return <ApplicationShell route={route} appearance={appearance} profile={profile} signedIn={!!session} staff={staff}
-        unreadCount={unreadCount} economy={economy} onSignIn={signIn} onSignOut={onSignOut}>
+        unreadCount={unreadCount} economy={economy} onSignIn={signIn} onSignOut={onSignOut}
+        cart={<PokerHostCart pass={pokerHostPass} />}>
         {page}
         <RepFeedback key={'feedback:' + memberKey} state={economy} member={userId} />
       </ApplicationShell>;

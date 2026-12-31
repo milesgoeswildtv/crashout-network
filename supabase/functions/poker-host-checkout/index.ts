@@ -1,5 +1,5 @@
 import { json } from "../_shared/adapter-auth.ts";
-import { checkoutForm, hostOrderMetadata, networkShopOrigin, pokerCheckoutReady, pokerDatabase, stripeRequest, type HostOrder } from "../_shared/poker-host.ts";
+import { checkoutForm, configuredHostPrice, hostOrderMetadata, networkShopOrigin, pokerCheckoutReady, pokerDatabase, stripeRequest, type HostOrder } from "../_shared/poker-host.ts";
 
 import { hostOffer, HOST_PASS_AMOUNT, HOST_PASS_CURRENCY } from "../_shared/poker-host-offer.ts";
 
@@ -29,21 +29,27 @@ Deno.serve(async request => {
     const db = pokerDatabase();
     const { data: { user }, error: authError } = await db.auth.getUser(token);
     if (authError || !user) return reply(401, { error: "sign_in_required" });
+    const price = await configuredHostPrice();
 
     for (let attempt = 0; attempt < 2; attempt++) {
-      const { data, error } = await db.rpc("prepare_poker_host_order_v2", { p_user: user.id, p_amount: HOST_PASS_AMOUNT });
+      const { data, error } = await db.rpc("prepare_poker_host_order_v3", {
+        p_user: user.id, p_amount: HOST_PASS_AMOUNT, p_price: price, p_origin: shopOrigin,
+      });
       if (error || !data?.id) throw new Error("Could not prepare host order");
       const order = data as HostOrder;
       if (order.status === "paid") return reply(200, { host_access: true });
 
       const legacy = order.amount_cents !== HOST_PASS_AMOUNT;
-      // An earlier request may have reached Stripe before recording its session ID.
-      // Wait for its payment or expiry webhook before issuing a new offer to this buyer.
-      if (legacy && !order.checkout_id) return reply(200, { pending: true });
+      // Reuse the exact parameters and key for a retry. An order without a known
+      // session may already have reached Stripe, including before this release.
+      const withinRetryWindow = Date.now() - Date.parse(order.created_at) < 23 * 60 * 60 * 1000;
+      if (!order.checkout_id && (legacy || !order.stripe_price_id || !withinRetryWindow)) {
+        return reply(200, { pending: true });
+      }
 
       let session = order.checkout_id
         ? await stripeRequest(`checkout/sessions/${encodeURIComponent(order.checkout_id)}`)
-        : await stripeRequest("checkout/sessions", checkoutForm(order, shopOrigin), `network-poker-host-${order.id}`);
+        : await stripeRequest("checkout/sessions", checkoutForm(order), `network-poker-host-${order.id}`);
       const meta = hostOrderMetadata(session);
       if (meta?.p_order !== order.id || meta.p_user !== user.id || session.mode !== "payment"
           || session.currency !== HOST_PASS_CURRENCY || session.amount_total !== order.amount_cents) {

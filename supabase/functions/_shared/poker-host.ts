@@ -1,9 +1,11 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-import { HOST_PASS_CURRENCY } from "./poker-host-offer.ts";
+import { HOST_PASS_AMOUNT, HOST_PASS_CURRENCY } from "./poker-host-offer.ts";
 export const HOST_PASS_SKU = "poker-permanent-host";
-export const NETWORK_ORIGIN = "https://crashout-network.pages.dev";
+export const NETWORK_ORIGIN = "https://crashout.games";
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const PRICE_ID = /^price_[A-Za-z0-9]+$/;
+const LIVE_TOURNAMENT_PRICE_ID = "price_1UsoMP3QTFSC6caBnKmS0xlu";
 
 export function networkShopOrigin() {
   const origin = new URL(Deno.env.get("NETWORK_SHOP_ORIGIN") || NETWORK_ORIGIN);
@@ -19,10 +21,15 @@ export function stripeMode() {
   return mode;
 }
 
+function hostPriceId() {
+  return Deno.env.get("NETWORK_STRIPE_POKER_PRICE_ID") || (stripeMode() === "live" ? LIVE_TOURNAMENT_PRICE_ID : "");
+}
+
 export function pokerCheckoutReady() {
   const key = Deno.env.get("NETWORK_STRIPE_SECRET_KEY") || "";
   const webhook = Deno.env.get("NETWORK_STRIPE_POKER_WEBHOOK_SECRET") || "";
   return Deno.env.get("NETWORK_POKER_HOST_CHECKOUT_ENABLED") === "true"
+    && PRICE_ID.test(hostPriceId())
     && new RegExp(`^(?:sk|rk)_${stripeMode()}_`).test(key) && webhook.startsWith("whsec_");
 }
 
@@ -39,6 +46,9 @@ export type HostOrder = {
   status: "pending" | "paid" | "expired" | "refunded";
   checkout_id: string | null;
   amount_cents: number;
+  created_at: string;
+  stripe_price_id: string | null;
+  stripe_shop_origin: string | null;
 };
 export type StripeObject = {
   id: string;
@@ -60,7 +70,7 @@ export function hostOrderMetadata(object: StripeObject) {
   return { p_order: details.order_id, p_user: details.user_id };
 }
 
-export async function stripeRequest(path: string, form?: URLSearchParams, idempotencyKey?: string): Promise<StripeObject> {
+export async function stripeRequest<T = StripeObject>(path: string, form?: URLSearchParams, idempotencyKey?: string): Promise<T> {
   const key = Deno.env.get("NETWORK_STRIPE_SECRET_KEY");
   if (!key || !new RegExp(`^(?:sk|rk)_${stripeMode()}_`).test(key)) throw new Error("Network Stripe is not configured for this mode");
   const headers = new Headers({ authorization: `Bearer ${key}` });
@@ -73,16 +83,38 @@ export async function stripeRequest(path: string, form?: URLSearchParams, idempo
   return await result.json();
 }
 
-export function checkoutForm(order: HostOrder, origin = NETWORK_ORIGIN) {
-  const shop = `${origin}/#shop/poker`;
+type StripePrice = {
+  id: string;
+  active: boolean;
+  type: string;
+  unit_amount: number | null;
+  currency: string;
+  livemode: boolean;
+};
+
+export function matchesHostPrice(price: StripePrice, id: string, mode: "test" | "live") {
+  return price.id === id && price.active === true && price.type === "one_time"
+    && price.unit_amount === HOST_PASS_AMOUNT && price.currency === HOST_PASS_CURRENCY
+    && price.livemode === (mode === "live");
+}
+
+export async function configuredHostPrice() {
+  const id = hostPriceId();
+  if (!PRICE_ID.test(id)) throw new Error("Missing Network Stripe Price ID");
+  const price = await stripeRequest<StripePrice>(`prices/${id}`);
+  if (!matchesHostPrice(price, id, stripeMode())) throw new Error("Stripe Price does not match the host pass offer");
+  return id;
+}
+
+export function checkoutForm(order: HostOrder) {
+  if (!order.stripe_price_id || !order.stripe_shop_origin) throw new Error("Host order is missing its Stripe offer");
+  const shop = `${order.stripe_shop_origin}/exchange/poker`;
   const fields = new URLSearchParams({
     mode: "payment",
     "payment_method_types[0]": "card",
-    "line_items[0][price_data][currency]": HOST_PASS_CURRENCY,
-    "line_items[0][price_data][unit_amount]": String(order.amount_cents),
-    "line_items[0][price_data][product_data][name]": "PØker permanent host access",
+    "line_items[0][price]": order.stripe_price_id,
     "line_items[0][quantity]": "1",
-    success_url: `${origin}/?poker_host=checkout#shop/poker`,
+    success_url: `${shop}?poker_host=checkout`,
     cancel_url: shop
   });
   for (const [name, value] of Object.entries({ sku: HOST_PASS_SKU, order_id: order.id, user_id: order.user_id })) {

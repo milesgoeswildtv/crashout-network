@@ -44,13 +44,14 @@ type ShellProps = {
   economy: EconomyState;
   onSignIn: () => void;
   onSignOut: () => void;
+  cart: ReactNode;
   children: ReactNode;
 };
 
 const shortened = (value: number) => value > 99 ? '99+' : String(value);
 
 export default function ApplicationShell({
-  route, appearance, profile, signedIn, staff, unreadCount, economy, onSignIn, onSignOut, children,
+  route, appearance, profile, signedIn, staff, unreadCount, economy, onSignIn, onSignOut, cart, children,
 }: ShellProps) {
   const { games } = useDestinationCatalog();
   const { names, data } = economy;
@@ -148,6 +149,7 @@ export default function ApplicationShell({
         {signedIn ? <a className="app-icon" href={routes.account} aria-label="Your account" title="Your account">
           <span className="app-avatar"><FigureBadge /></span>
         </a> : <button className="app-icon" type="button" onClick={onSignIn} aria-label="Sign in" title="Sign in"><LogIn size={19} /></button>}
+        {cart}
       </div>
     </header>
     <div className="app-layout">
