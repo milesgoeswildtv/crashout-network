@@ -10,12 +10,20 @@ export const now = () => Math.floor(Date.now() / 1000);
 const active = "('submitting','uncertain','remote','poll-blocked')";
 const lockName = 'operator-lock.sqlite';
 
-export async function openQueue(root, action) {
-  await mkdir(root, { recursive: true, mode: 0o700 });
+export async function openQueue(root, action, { readOnly = false } = {}) {
+  if (!readOnly) await mkdir(root, { recursive: true, mode: 0o700 });
   root = realpathSync(root);
   const boundary = relative(repo, root);
   assert(isAbsolute(boundary) || boundary === '..' || boundary.startsWith('..' + sep) ||
     boundary.startsWith('test-results' + sep), 'Queue must be outside the repository or in test-results/');
+  if (readOnly) {
+    const db = new DatabaseSync(join(root, 'queue.sqlite'), { readOnly: true });
+    try {
+      return await action({ db, root });
+    } finally {
+      db.close();
+    }
+  }
   const lock = new DatabaseSync(join(root, lockName));
   let db;
   try {

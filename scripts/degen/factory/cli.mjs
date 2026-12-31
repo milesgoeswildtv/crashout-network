@@ -183,7 +183,7 @@ async function main() {
       default:
         throw new Error('Unknown command: ' + command);
     }
-  });
+  }, { readOnly: ['status', 'quote'].includes(command) });
 }
 
 try {
