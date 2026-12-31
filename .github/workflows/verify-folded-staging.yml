@@ -1,0 +1,79 @@
+name: Verify FØLDED staging release
+
+on:
+  push:
+    branches: [ops/folded-staging]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: folded-hosted-staging
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 20
+    env:
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: milesgoeswildtv/Blackglass-Poker-Remaster
+          ref: e5cc2c7b3c8513dc06bc1f2cf2543bf82ae91086
+          path: folded
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: supabase/setup-cli@v1
+        with:
+          version: "3.2.0"
+      - name: Install project dependencies
+        run: |
+          npm ci --no-audit --no-fund
+          npm --prefix folded install --no-audit --no-fund
+          npm --prefix folded run build
+      - name: Prepare the isolated staging Worker
+        working-directory: folded
+        run: |
+          node --input-type=module <<'JS'
+          import { readFile, writeFile } from 'node:fs/promises';
+          const project = 'https://ehoiimqjovoecqjgpksl.supabase.co';
+          const config = JSON.parse(await readFile('wrangler.jsonc', 'utf8'));
+          config.name = 'folded-poker-staging';
+          config.secrets.required = ['AUTH_SECRET', 'CRASHOUT_OIDC_CLIENT_ID', 'CRASHOUT_OIDC_CLIENT_SECRET', 'CRASHOUT_POKER_ADAPTER_KEY'];
+          config.vars = {
+            CRASHOUT_OIDC_ISSUER: project + '/auth/v1',
+            CRASHOUT_OIDC_REDIRECT_URI: 'https://folded-poker-staging.afterdarklabs.workers.dev/api/auth/crashout/callback',
+            CRASHOUT_COIN_GATEWAY: project + '/functions/v1/network-game-events',
+            CRASHOUT_POKER_HOST_ACCESS_URL: project + '/functions/v1/poker-host-access',
+            CRASHOUT_TEST_BOTS: 'off'
+          };
+          await writeFile('wrangler.staging.json', JSON.stringify(config));
+          JS
+          npx --no-install wrangler deploy -c wrangler.staging.json --dry-run
+      - name: Deploy staging Edge Functions and configure independent OAuth credentials
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          for name in poker-host-access poker-host-webhook poker-host-checkout; do
+            supabase functions deploy "$name" --project-ref ehoiimqjovoecqjgpksl --use-api
+          done
+          node scripts/verify-folded-hosted-staging.mjs configure-auth
+      - name: Publish the isolated FØLDED Worker
+        working-directory: folded
+        env:
+          CLOUDFLARE_ACCOUNT_ID: 79ccbd1a6b7972cb51ca01329547a726
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx --no-install wrangler deploy -c wrangler.staging.json --secrets-file "$RUNNER_TEMP/folded-staging-secrets.json"
+      - name: Verify the OAuth-backed funded match and refund
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: node scripts/verify-folded-hosted-staging.mjs verify-match
+      - name: Clear temporary credentials
+        if: always()
+        run: rm -f "$RUNNER_TEMP/folded-staging-secrets.json"
