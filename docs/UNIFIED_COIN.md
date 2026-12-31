@@ -63,3 +63,24 @@ The migration replay and upgrade fixture run against PostgreSQL 15. The fixture 
 Production activation requires applying the migration and deploying the updated Edge gateway, then releasing the FØLDED and SABØTAGE Workers. Use the established adapter credentials. In staging, verify the relevant sources, catalog availability, event types and an OAuth-backed match before enabling the corresponding emitters. FØLDED admission starts disabled in the versioned configuration. SABØTAGE emits when `CRASHOUT_ARCADE_PROGRESS=1`. FØLDED match facts emit when `CRASHOUT_POKER_PROGRESS=1`. Their gateway URLs have staging overrides documented by the Worker code. Configure approved discovery inventory through DeØen Fashion using the shared SKU and loot-pool contract. Verify any legacy game CØIN products have shared catalog metadata before enabling their checkout.
 
 Local verification passed 135 SQL assertions, the wallet cutover fixture, and the separate concurrent database acceptance suite. The Network build, the gateway type-check, five Chromium economy scenarios, and the FØLDED build and 28 targeted Worker tests passed. The five Chromium cases passed on a serial run with a 20-second assertion timeout after shorter navigation timeouts. SABØTAGE passed its 87 unit tests and 57 integration tests, then six targeted event and multiplayer tests after delivery moved behind a persisted outbox. The local database used minimal Auth and Storage fixtures. The signed-in DeØen overlay browser scenarios require a full Supabase stack. Production data and hosted OAuth and funded-match verification remain pending.
+
+### Lobby entry and rollout
+
+FØLDED reads quote terms from `network-game-events`. For member balance, the existing
+`poker-host-access` adapter accepts `include_coin: true` with a verified Network Auth
+subject and returns `coin_balance` from the central wallet. FØLDED exposes that read
+only for the signed-in account. Its entry confirmation is informational. The
+`reserve` transaction rechecks the buy-in and current wallet before assigning a
+funded seat.
+
+New rooms use the approved buy-in as the number of starting chips. Initial
+small/big blinds are 1/2, 2/4, and 10/20 for Ð, A, and Ø with the current default
+buy-ins. The Worker uses a ten-minute level by default (`CRASHOUT_COIN_BLIND_MINUTES`).
+`CRASHOUT_COIN_BLIND_LEVELS` overrides the default progression with ascending integer
+multipliers starting at 1, for example `1,2,3,4,6,8,12,16,24,32,48,64`.
+The Network’s four-player minimum remains configurable and should be confirmed
+with blind timing in staging. Disconnected funded entrants stay seated and
+follow normal timeout and reconnection behavior through the final placement.
+Before rollout, let older funded rooms complete or release their holds under
+the existing expiry rules. Verify a staging match, cancellation, directory
+recovery, and refund against the central ledger before enabling funded admission.

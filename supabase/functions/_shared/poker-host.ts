@@ -1,7 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-export const HOST_PASS_AMOUNT = 2500;
-export const HOST_PASS_CURRENCY = "usd";
+import { HOST_PASS_CURRENCY } from "./poker-host-offer.ts";
 export const HOST_PASS_SKU = "poker-permanent-host";
 export const NETWORK_ORIGIN = "https://crashout-network.pages.dev";
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -39,6 +38,7 @@ export type HostOrder = {
   user_id: string;
   status: "pending" | "paid" | "expired" | "refunded";
   checkout_id: string | null;
+  amount_cents: number;
 };
 export type StripeObject = {
   id: string;
@@ -79,7 +79,7 @@ export function checkoutForm(order: HostOrder, origin = NETWORK_ORIGIN) {
     mode: "payment",
     "payment_method_types[0]": "card",
     "line_items[0][price_data][currency]": HOST_PASS_CURRENCY,
-    "line_items[0][price_data][unit_amount]": String(HOST_PASS_AMOUNT),
+    "line_items[0][price_data][unit_amount]": String(order.amount_cents),
     "line_items[0][price_data][product_data][name]": "PØker permanent host access",
     "line_items[0][quantity]": "1",
     success_url: `${origin}/?poker_host=checkout#shop/poker`,

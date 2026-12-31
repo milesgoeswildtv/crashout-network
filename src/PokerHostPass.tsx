@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import type { Session } from '@supabase/supabase-js';
+import { hostOffer } from '../supabase/functions/_shared/poker-host-offer';
 import { supabase } from './lib';
 
 export default function PokerHostPass({ session, gameName }: { session: Session | null; gameName: string }) {
@@ -43,7 +44,7 @@ export default function PokerHostPass({ session, gameName }: { session: Session 
     if (!session || !supabase) return;
     let active = true;
     void supabase.functions.invoke('poker-host-checkout', { method: 'GET' }).then(({ data, error }) => {
-      if (active) setAvailable(!error && data?.available === true);
+      if (active) setAvailable(!error && data?.available === true && data.offer?.amount === hostOffer.amount && data.offer?.currency === hostOffer.currency);
     }).catch(() => { if (active) setAvailable(false); });
     return () => { active = false; };
   }, [session]);
@@ -71,8 +72,8 @@ export default function PokerHostPass({ session, gameName }: { session: Session 
   return <article className="shop-product">
     <div className="shop-product-type">{gameName} / HOST ACCESS</div>
     <h2>Permanent host access</h2>
-    <p>Create hosted tables and tournaments with your CrashØut NetwØrk account. Playing bots and joining hosted games are free.</p>
-    <div className="shop-product-price">$25 <small>USD · ONE-TIME</small></div>
+    <p>Host customizable tournaments with your CrashØut NetwØrk account. Joining a tournament requires no host license.</p>
+    <div className="shop-product-price">${hostOffer.amount / 100} <small>USD · ONE-TIME</small></div>
     {message && <p role="status">{message}</p>}
     {access === true ? <p role="status">Host access active on your Network account.</p>
       : !session ? <p>Sign in to purchase.</p>

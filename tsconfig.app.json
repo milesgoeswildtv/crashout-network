@@ -23,6 +23,7 @@
     "composite": true
   },
   "include": [
-    "src"
+    "src",
+    "supabase/functions/_shared/poker-host-offer.ts"
   ]
 }
