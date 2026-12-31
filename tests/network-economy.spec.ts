@@ -189,7 +189,7 @@ for (const width of [390, 1440]) {
     await capture(page, info, '06-exchange', width, true);
     await page.getByRole('main').getByRole('link', { name: 'FØLDED', exact: true }).click();
     await expect(page).toHaveURL(/\/exchange\/folded$/);
-    await expect(page.getByRole('heading', { name: 'Permanent host access' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Tournament License' })).toBeVisible();
     await capture(page, info, '07-game-store', width, true);
     await page.getByRole('button', { name: 'Preview Low Light Table', exact: true }).click();
     await expect(page.getByRole('dialog')).toContainText('Insufficient CØIN');
@@ -269,7 +269,7 @@ test('keeps destination commerce available when the central catalog is unavailab
     route.fulfill({ status: 404, json: { code: 'PGRST202', message: 'Function is not in the schema cache' } }));
   await page.goto('/#shop/poker');
   await expect(page).toHaveURL(/\/exchange\/poker$/);
-  await expect(page.getByRole('heading', { name: 'Permanent host access' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tournament License' })).toBeVisible();
   await expect(page.getByText('NetwØrk cosmetics are currently unavailable.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'OBJECTIVES', exact: true })).toHaveCount(0);
 });
