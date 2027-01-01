@@ -69,7 +69,6 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
   const destination = detail && !view ? departments.find(game => matchesGame(game, detail)) : undefined;
   const unknownDepartment = !!detail && !view && !destination;
   const storefront = market && (!detail || detail === 'featured');
-  const launchStore = market && (storefront || view === 'degen') && (launchReview || approvedCollections.size > 0);
   const [search, setSearch] = useState('');
   const [rarity, setRarity] = useState('all');
   const [category, setCategory] = useState('all');
@@ -89,6 +88,12 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
   const owned = new Set(stash.map(item => item.id));
   const inventory = market ? (data?.catalog ?? []).filter(item => netItem(item) ||
     departments.some(game => compatibleWith(item, game.slug))) : customize ? stash.filter(profileCompatible) : stash;
+  const publishedLaunch = inventory.some(item => {
+    const collection = item.collection_id?.slice('degen-'.length);
+    return item.category === 'bundle' && item.collection_id?.startsWith('degen-') && collection &&
+      approvedCollections.has(collection) && item.asset === '/assets/degen/v5/' + collection + '.webp';
+  });
+  const launchStore = market && (storefront || view === 'degen') && (launchReview || publishedLaunch);
   const gameName = (slug: string) => gameLabel(games, slug);
   const activeView = view ?? (storefront ? 'featured' : 'all');
   const group = destination ? inventory.filter(item => compatibleWith(item, destination.slug))

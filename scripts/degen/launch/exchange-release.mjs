@@ -77,7 +77,15 @@ for (const item of launchItems) {
   assert.equal(hash(await readFile(join(dir, item.id + '.webp'))), approved.assets[item.id]?.preview, 'Approved preview changed: ' + item.id);
   assert.equal(hash(await readFile(join(dir, item.id + '-fit.webp'))), approved.assets[item.id]?.tile, 'Approved fit tile changed: ' + item.id);
 }
-const pieceData = launchItems.map(item => [item.id, sku(item.id), item.collection, legacyParts.has(item.id) ? 'existing' : 'new', JSON.stringify(item)]);
+// Keep the approved design notes intact and use product copy that fits the shop field.
+const productDescriptions = {
+  'drop-arms-sleeve-claims': 'Asymmetric tobacco wool and distressed leather sleeves, finished with brass claim-ticket loops, wrist wraps and a fingerless glove.',
+  'drop-head-snake-eyes': 'An aged vinyl sneer with ivory dice lodged in the eye socket and cheek, sculpted spikes, a narrowed stare and recessed black pips.',
+  'drop-torso-zero-hour': 'A roulette mechanism built into the body, with a spinning brass rotor, captive ivory ball, exposed gearing and torn oxblood velvet.',
+};
+const releaseItems = launchItems.map(item => ({ ...item, description: productDescriptions[item.id] ?? item.description }));
+assert(releaseItems.every(item => [...item.description].length <= 500), 'A public product description exceeds the shop limit');
+const pieceData = releaseItems.map(item => [item.id, sku(item.id), item.collection, legacyParts.has(item.id) ? 'existing' : 'new', JSON.stringify(item)]);
 const setData = launchCollections.map(set => [set.id, sku('set-' + set.id), set.name, set.description, set.poster,
   originalSets.has(set.id) ? 'existing' : 'new']);
 const memberData = launchCollections.flatMap(set => set.setItems.map(id => [set.id, id]));
@@ -126,16 +134,17 @@ $launch$;
 
 insert into network_economy.collections(id,name)
 select 'degen-'||id,name from launch_set on conflict(id) do update set name=excluded.name;
+-- NetwØrk publishes through network_economy.items. These products stay inactive in the game shop.
 insert into public.shop_products(sku,name,description,currency_code,price,item_type,item_key,active)
-select sku,definition->>'name',definition->>'description','COIN',1300,'cosmetic',lower(sku),true
+select sku,definition->>'name',definition->>'description','COIN',1300,'cosmetic',lower(sku),false
 from launch_part where origin='new';
 insert into public.shop_products(sku,name,description,currency_code,price,item_type,item_key,item_metadata,active)
-select sku,name,description,'COIN',5200,'bundle',lower(sku),'{"completion_price":"proportional"}'::jsonb,true
+select sku,name,description,'COIN',5200,'bundle',lower(sku),'{"completion_price":"proportional"}'::jsonb,false
 from launch_set where origin='new';
 
-update public.shop_products p set name=l.definition->>'name',description=l.definition->>'description',price=1300,active=true
+update public.shop_products p set name=l.definition->>'name',description=l.definition->>'description',price=1300,active=false
 from launch_part l where p.sku=l.sku and p.game_key is null and l.origin='existing';
-update public.shop_products p set name=l.name,description=l.description,price=5200,active=true,
+update public.shop_products p set name=l.name,description=l.description,price=5200,active=false,
  item_metadata=coalesce(p.item_metadata,'{}'::jsonb)||'{"completion_price":"proportional"}'::jsonb
 from launch_set l where p.sku=l.sku and p.game_key is null and l.origin='existing';
 
@@ -192,7 +201,7 @@ for (const set of launchCollections) {
 function merge(existing, incoming) {
   return [...new Map([...existing, ...incoming].map(entry => [entry.id, entry])).values()];
 }
-const nextCatalogue = { items: merge(legacy.items, launchItems), collections: merge(legacy.collections, launchCollections) };
+const nextCatalogue = { items: merge(legacy.items, releaseItems), collections: merge(legacy.collections, launchCollections) };
 await writeFile(join(directory, 'catalog.json'), JSON.stringify(nextCatalogue, null, 2) + '\n');
 await writeFile(join(directory, 'portraits.json'), JSON.stringify(Object.fromEntries(nextCatalogue.items
   .filter(item => item.kind === 'primary' && item.slot === 'head').map(item => [item.id, { name: item.name, preview: item.preview }])), null, 2) + '\n');
