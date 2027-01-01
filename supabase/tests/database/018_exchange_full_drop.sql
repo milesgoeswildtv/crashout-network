@@ -14,10 +14,13 @@ select is(count(*)::int,19,'Every purchasable coordinated set grants its five di
         join network_economy.degen_parts d on d.product_id=m.member join network_economy.items i on i.product_id=b.id
         where d.id like 'drop-%' and i.published and i.collection_id='degen-'||(d.definition->>'collection')
         group by b.id having count(*)=5 and count(distinct d.definition->>'slot')=5) offers;
-select is(count(*)::int,1100,'Every one of the fifty drop accessories has a working socket on all 22 matching hosts')
-  from network_economy.degen_parts a join network_economy.degen_parts h on h.definition->>'slot'=a.definition->>'slot'
-  cross join lateral jsonb_array_elements(h.definition->'sockets') socket
-  where a.id like 'drop-%' and a.definition->>'kind'='accessory' and h.definition->>'kind'='primary'
-    and a.definition->>'fit'='universal' and socket->>'id'=a.definition->>'socket';
+select is(count(*)::int,50,'Each universal drop accessory fits all 25 matching hosts, including the three Starter Originals')
+  from (select a.id
+        from network_economy.degen_parts a join network_economy.degen_parts h on h.definition->>'slot'=a.definition->>'slot'
+        cross join lateral jsonb_array_elements(h.definition->'sockets') socket
+        where a.id like 'drop-%' and a.definition->>'kind'='accessory' and h.definition->>'kind'='primary'
+          and a.definition->>'fit'='universal' and socket->>'id'=a.definition->>'socket'
+        group by a.id having count(distinct h.id)=25
+          and count(distinct h.id) filter (where h.definition->>'unlock'='starter-original')=3) fitted;
 select * from finish();
 rollback;
