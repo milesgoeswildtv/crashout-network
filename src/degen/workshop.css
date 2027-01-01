@@ -46,6 +46,11 @@
 .degen-fallback img { width: 88%; height: 88%; object-fit: contain; }
 .degen-fallback button { pointer-events: auto; background: var(--degen-ink); border: 1px solid var(--degen-line); border-radius: 4px; padding: 7px; }
 .degen-stage-heading { position: absolute; inset: 14px 14px auto; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 12px; pointer-events: none; }
+.degen-animation-controls { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.degen-animation-controls select { max-width: 100%; }
+.degen-replay { display: grid; place-items: center; width: 34px; height: 34px; flex: none; padding: 0;
+  border: 1px solid #454c38; border-radius: 4px; background: #141911ed; color: #d9e1cc; cursor: pointer; pointer-events: auto; }
+.degen-replay:hover, .degen-replay:focus-visible { background: #313b23; }
 .degen-stage-label { display: flex; align-items: center; gap: 7px; border: 1px solid #566441; background: #171d12e8; padding: 7px 8px; border-radius: 3px; color: var(--degen-lime); font: 700 .64rem/1 var(--degen-mono); letter-spacing: .09em; }
 .degen-stage-label span { width: 6px; height: 6px; background: var(--degen-lime); border-radius: 100%; box-shadow: 0 0 10px #d9ff73a0; }
 .degen-stage .degen-pose select, .degen-presets select, .degen-presets input {

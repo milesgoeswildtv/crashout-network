@@ -3,12 +3,16 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 're
 import { assemble } from './rig';
 import { createStage } from './stage';
 import { type Loadout, type Pose } from './domain';
+import type { EmoteSelection } from './emotes/library';
 import FigureFallback from './FigureFallback';
 
 export type ViewportActions = { reset(): void; orbit(angle: number): void; zoom(factor: number): void };
 
-export default forwardRef<ViewportActions, { parts: Loadout; pose: Pose; poster?: string; ambient?: boolean; facing?: number }>(
-  function Viewport({ parts, pose, poster, ambient = false, facing = 1 }, ref) {
+export default forwardRef<ViewportActions, {
+  parts: Loadout; pose: Pose; poster?: string; ambient?: boolean; facing?: number;
+  emote?: EmoteSelection; reducedMotion?: boolean;
+}>(
+  function Viewport({ parts, pose, poster, ambient = false, facing = 1, emote, reducedMotion = false }, ref) {
     const canvas = useRef<HTMLCanvasElement>(null);
     const [status, setStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading');
     const [retry, setRetry] = useState(0);
@@ -70,15 +74,18 @@ export default forwardRef<ViewportActions, { parts: Loadout; pose: Pose; poster?
       void assemble(preview.rig, parts, mounted.current, () => current)
         .then(() => {
           if (!current) return;
-          preview.modelsChanged();
+          preview.modelsChanged(parts);
           setStatus('ready');
         })
         .catch(() => { if (current) setStatus('unavailable'); });
       return () => { current = false; };
     }, [parts, retry, ambient]);
-    useEffect(() => { stage.current?.setPose(pose, facing); }, [pose, facing, retry, ambient]);
+    useEffect(() => {
+      if (emote && status === 'ready') stage.current?.setEmote(emote.id, reducedMotion);
+      else stage.current?.setPose(pose, facing);
+    }, [pose, facing, retry, ambient, emote, reducedMotion, status]);
     return <>
-      <canvas ref={canvas} data-state={status} aria-hidden={ambient || undefined} aria-label={ambient ? undefined : `Interactive 3D ${avatarName}`} />
+      <canvas ref={canvas} data-state={status} data-emote={emote?.id} aria-hidden={ambient || undefined} aria-label={ambient ? undefined : `Interactive 3D ${avatarName}`} />
       {status !== 'ready' && <div className="degen-fallback">
         <FigureFallback parts={parts} poster={poster} />
         {status === 'unavailable' && !ambient && <button type="button" onClick={() => { setStatus('loading'); setRetry(v => v + 1); }}>Retry 3D preview</button>}

@@ -11,6 +11,7 @@ import { routes } from '../navigation';
 import { allItems, collectionLoadout, loadoutPresentation, collections, equipKey, itemById, itemFromModelPath, items, randomize, slots, starter, previewFit, tryEquip,
   type Cosmetic, type Loadout, type Pose, type Slot } from './domain';
 import type { ViewportActions } from './Viewport';
+import { emoteIds, emotes, isEmoteId, type EmoteSelection } from './emotes/library';
 import { useActiveFigure, type SavedLoadout, type WorkshopAccount } from './ActiveFigure';
 import FigureFallback from './FigureFallback';
 import { canChooseOriginal, originalLoadoutSlot } from './originals/catalog';
@@ -49,6 +50,7 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
   const [parts, setParts] = useState<Loadout>(initialParts);
   const [tryOn, setTryOn] = useState<{ item?: Cosmetic; collection?: string; parts: Loadout } | undefined>(() => linkedPreview(search, initialParts));
   const [pose, setPose] = useState<Pose>('idle');
+  const [emote, setEmote] = useState<EmoteSelection>();
   const [saved, setSaved] = useState<SavedLoadout[]>([]);
   const [preset, setPreset] = useState(1);
   const [name, setName] = useState('');
@@ -218,17 +220,31 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
       <div className="degen-stage" style={{ '--degen-figure': set.color } as CSSProperties}>
         <div className="degen-stage-heading">
           <span className="degen-stage-label"><span /> {tryOn ? 'ITEM PREVIEW' : 'FIGURE VIEW'}</span>
-          <label className="degen-pose"><span className="degen-sr">Preview animation</span>
-            <select value={pose} onChange={event => setPose(event.target.value as Pose)}>
-              <option value="idle">Idle</option><option value="still">Still</option>
-              <option value="wave">Wave</option><option value="walk">Walk</option>
-            </select>
-          </label>
+          <div className="degen-animation-controls">
+            <label className="degen-pose"><span className="degen-sr">Preview animation</span>
+              <select value={emote?.id ?? pose} onChange={event => {
+                const value = event.target.value;
+                if (isEmoteId(value)) setEmote({ id: value });
+                else { setEmote(undefined); setPose(value as Pose); }
+              }}>
+                <optgroup label="Standard">
+                  <option value="idle">Idle</option><option value="still">Still</option>
+                  <option value="wave">Wave</option><option value="walk">Walk</option>
+                </optgroup>
+                {(['Gesture', 'Prop scene'] as const).map(kind => <optgroup key={kind} label={kind === 'Gesture' ? 'Emotes' : 'Prop scenes'}>
+                  {emoteIds.filter(id => emotes[id].kind === kind).map(id => <option key={id} value={id}>{emotes[id].label}</option>)}
+                </optgroup>)}
+              </select>
+            </label>
+            {emote && !motion?.reduced && <button type="button" className="degen-replay" aria-label="Replay animation" title="Replay animation"
+              onClick={() => setEmote({ id: emote.id })}><RotateCcw size={15} /></button>}
+          </div>
         </div>
         <Suspense fallback={<div className="degen-fallback">
           <FigureFallback parts={displayed} poster={poster} />
         </div>}>
-          {ready && <Viewport ref={view} parts={displayed} pose={motion?.reduced && pose === 'idle' ? 'still' : pose} poster={poster} />}
+          {ready && <Viewport ref={view} parts={displayed} pose={motion?.reduced && pose === 'idle' ? 'still' : pose} poster={poster}
+            reducedMotion={motion?.reduced} emote={emote} />}
         </Suspense>
         {!ready && <p role="status">{figure.error ? <>Your saved DeØen could not be loaded. <button onClick={figure.refresh}>Retry</button></> : 'Loading your DeØen…'}</p>}
         <div className="degen-stage-id">
