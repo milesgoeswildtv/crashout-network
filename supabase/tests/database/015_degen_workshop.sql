@@ -88,7 +88,8 @@ begin
   reset role;
 
   perform pg_temp.assert((select balance from public.game_wallets where user_id=first_player and game_key is null)=9800,'existing wallet debited once');
-  perform pg_temp.assert((select count(*) from public.player_inventory where user_id=first_player and game_key is null)=10,
+  perform pg_temp.assert((select count(*) from public.player_inventory v join network_economy.degen_parts d using(product_id)
+      where v.user_id=first_player and v.game_key is null)=10,
     'starter and bundle grant their pieces exactly once');
   perform pg_temp.assert(not network_economy.compatible(head_product,'poker'),'DEGEN head excluded from game entitlements');
   perform pg_temp.assert(not network_economy.compatible(dice_bundle,'poker'),'DEGEN bundle excluded from game entitlements');
