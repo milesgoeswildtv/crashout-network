@@ -12,7 +12,7 @@ const supabase = `https://${project}.supabase.co`;
 const issuer = `${supabase}/auth/v1`;
 const callback = `${game}/api/auth/crashout/callback`;
 const scope = { project, game, network };
-const candidate = { folded: '95b2ab33c9572300ea835e8910ec63fe5fb3c1f3', network: '646ab28f07cc1987df0e43029f1ae2386416815a', project };
+const candidate = { folded: '95b2ab33c9572300ea835e8910ec63fe5fb3c1f3', network: '6690cdae740664fbe03259f07a0fb951d57a61f7', project };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const literal = s => `'${String(s).replaceAll("'", "''")}'`;
 const required = name => {
@@ -119,7 +119,8 @@ for (let i=pool.accounts.length; i<requested; i++) {
   const { user } = data(await admin.createUser({ email, password, email_confirm: true,
     app_metadata: { staging_verification: true }, user_metadata: { username: `stage_${tag}` } }), 'Create staging load account');
   assert.ok(uuid.test(user.id));
-  const hostOrder = hosts.has(i) ? `insert into public.poker_host_orders(user_id,status,amount_cents) values (${literal(user.id)},'paid',500);` : '';
+  const hostOrder = hosts.has(i) ? `insert into public.poker_host_orders(user_id,status,amount_cents,complimentary_reason)
+    values (${literal(user.id)},'paid',0,'Isolated hosted capacity fixture');` : '';
   await sql(`begin;
     select network_economy.coin(id,${initialCoin},'test',id,'Final Clearance staging load fixture')
       from public.profiles where id=${literal(user.id)};
