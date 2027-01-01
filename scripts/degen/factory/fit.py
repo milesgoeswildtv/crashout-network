@@ -78,10 +78,12 @@ def automatic_planes(slot, name, joints, fit):
     if slot == "feet":
         return [side_plane]
     if slot == "arms":
+        wrist = float(fit.get("wristOverlap", overlap))
+        assert 0 <= wrist <= .060, "Wrist overlap must be 0–60 mm"
         next_bone = {"upper_arm": "forearm", "forearm": "hand"}.get(piece)
         planes = [side_plane]
         if piece != "upper_arm":
-            planes.append((pivot - down * overlap, -down))
+            planes.append((pivot - down * (wrist if piece == "hand" else overlap), -down))
         if next_bone:
             planes.append((joints[next_bone + "." + side][0] + down * overlap, down))
         return planes
@@ -93,7 +95,7 @@ def automatic_planes(slot, name, joints, fit):
 
 def normalize(objects, item, standard, joints, fit):
     allowed = {"rotate", "scale", "sourceAnchor", "targetAnchor", "targetHeight", "segments",
-               "seamOverlap", "hipCutDepth", "verifySourcePbr"}
+               "seamOverlap", "wristOverlap", "hipCutDepth", "verifySourcePbr"}
     assert set(fit) <= allowed, "Unknown fit option"
     rotation = Euler([math.radians(float(a)) for a in fit.get("rotate", (0, 0, 0))]).to_matrix().to_4x4()
     for ob in objects:
@@ -186,7 +188,7 @@ def build(spec, source, out, size, samples):
         wrapper = wrappers[segment]
         local = {segment: wrapper}
         moved = set()
-        assert behavior in ("zero-hour-roulette", "rigid-spin"), "Unknown cosmetic-local behavior"
+        assert behavior in ("zero-hour-roulette", "rigid-spin", "timeline"), "Unknown cosmetic-local behavior"
         for node in motion["nodes"]:
             node_name = node["name"]
             assert node_name not in local, "Duplicate animated pivot"
@@ -202,6 +204,11 @@ def build(spec, source, out, size, samples):
                 ob['motion_dynamic'] = True
                 moved.add(name)
         wrapper["cosmeticMotion"] = behavior
+        if behavior == "timeline":
+            settings = motion["settings"]
+            assert all(track["node"] in local and track["node"] != segment for track in settings["tracks"])
+            # Blender's nested ID properties cannot carry arrays of heterogeneous objects.
+            wrapper["timelineJson"] = json.dumps(settings, separators=(",", ":"))
         if behavior == "rigid-spin":
             spin = motion["settings"]
             wrapper["spinNode"] = spin["node"]
@@ -243,7 +250,8 @@ def build(spec, source, out, size, samples):
         values = ob["factory_neutral_transform"]
         neutral = Matrix([values[i:i + 4] for i in range(0, 16, 4)])
         ob.matrix_world = neutral @ original
-    renders(out, item["id"], "master", center, zoom, size, samples)
+    if size > 0:
+        renders(out, item["id"], "master", center, zoom, size, samples)
     (out / "fit.json").write_text(json.dumps({"scale": scale, "segmentPolygons": counts, "explicit": bool(explicit),
                                              "motionConfigured": motion_ready, "sockets": item["sockets"]}, indent=2))
 

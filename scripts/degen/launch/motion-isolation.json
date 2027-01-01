@@ -1,0 +1,347 @@
+{
+  "drop-head-four-eyes": {
+    "segment": "head",
+    "regions": [
+      {
+        "node": "antenna_left",
+        "pivotBlender": [
+          0.112,
+          -0.014,
+          0.508
+        ],
+        "planes": [
+          [
+            1,
+            0,
+            0,
+            0.091
+          ],
+          [
+            0.19,
+            0,
+            1,
+            0.524
+          ]
+        ]
+      },
+      {
+        "node": "antenna_right",
+        "pivotBlender": [
+          -0.112,
+          -0.014,
+          0.51
+        ],
+        "planes": [
+          [
+            -1,
+            0,
+            0,
+            0.091
+          ],
+          [
+            -0.19,
+            0,
+            1,
+            0.526
+          ]
+        ]
+      }
+    ]
+  },
+  "drop-torso-subhuman": {
+    "segment": "torso",
+    "regions": [
+      {
+        "node": "speaker_cone",
+        "pivotBlender": [
+          0.013,
+          -0.122,
+          0.242
+        ],
+        "planes": [
+          [
+            0,
+            -1,
+            0,
+            0.082
+          ]
+        ],
+        "disk": [
+          0.013,
+          0.242,
+          0.107,
+          0.125
+        ]
+      }
+    ]
+  },
+  "drop-head-dead-lens": {
+    "segment": "head",
+    "regions": [
+      {
+        "node": "aperture",
+        "pivotBlender": [
+          0.087,
+          -0.161,
+          0.302
+        ],
+        "planes": [
+          [
+            0,
+            -1,
+            0,
+            0.135
+          ]
+        ],
+        "disk": [
+          0.087,
+          0.302,
+          0.042,
+          0.043
+        ]
+      }
+    ]
+  },
+  "drop-torso-dead-inside": {
+    "segment": "torso",
+    "regions": [
+      {
+        "node": "heart",
+        "pivotBlender": [
+          -0.018,
+          -0.172,
+          0.353
+        ],
+        "planes": [
+          [
+            0,
+            -1,
+            0,
+            0.145
+          ]
+        ],
+        "disk": [
+          -0.018,
+          0.353,
+          0.052,
+          0.059
+        ]
+      }
+    ]
+  },
+  "drop-torso-engine-trouble": {
+    "segment": "torso",
+    "regions": [
+      {
+        "node": "belt_drive",
+        "pivotBlender": [
+          0.062,
+          -0.205,
+          0.136
+        ],
+        "planes": [
+          [
+            0,
+            -1,
+            0,
+            0.173
+          ]
+        ],
+        "disk": [
+          0.062,
+          0.136,
+          0.04,
+          0.045
+        ]
+      },
+      {
+        "node": "piston_left",
+        "pivotBlender": [
+          -0.026,
+          -0.133,
+          0.318
+        ],
+        "planes": [
+          [
+            0,
+            -1,
+            0,
+            0.103
+          ]
+        ],
+        "polygon": [
+          [
+            -0.044,
+            0.263
+          ],
+          [
+            -0.011,
+            0.263
+          ],
+          [
+            -0.011,
+            0.382
+          ],
+          [
+            -0.044,
+            0.382
+          ]
+        ]
+      },
+      {
+        "node": "piston_right",
+        "pivotBlender": [
+          0.071,
+          -0.185,
+          0.268
+        ],
+        "planes": [
+          [
+            0,
+            -1,
+            0,
+            0.158
+          ]
+        ],
+        "polygon": [
+          [
+            0.041,
+            0.226
+          ],
+          [
+            0.096,
+            0.226
+          ],
+          [
+            0.096,
+            0.298
+          ],
+          [
+            0.041,
+            0.298
+          ]
+        ]
+      }
+    ]
+  },
+  "drop-head-scrapjaw": {
+    "segment": "head",
+    "regions": [
+      {
+        "node": "jaw",
+        "pivotBlender": [
+          0,
+          -0.074,
+          0.188
+        ],
+        "planes": [
+          [
+            0,
+            -1,
+            0,
+            0.156
+          ]
+        ],
+        "polygon": [
+          [
+            -0.213,
+            0.093
+          ],
+          [
+            -0.208,
+            0.18
+          ],
+          [
+            -0.154,
+            0.154
+          ],
+          [
+            0.154,
+            0.154
+          ],
+          [
+            0.208,
+            0.18
+          ],
+          [
+            0.213,
+            0.093
+          ],
+          [
+            0,
+            0.076
+          ]
+        ]
+      }
+    ]
+  },
+  "drop-torso-zero-hour": {
+    "segment": "torso",
+    "roulette": {
+      "centerBlender": [
+        0,
+        0,
+        0.267
+      ],
+      "ballBlender": [
+        0.077,
+        -0.143,
+        0.163
+      ],
+      "settings": {
+        "pockets": 22,
+        "outerRadius": 0.149,
+        "seatedRadius": 0.127,
+        "travelDepth": 0.173,
+        "outerDepth": 0.153,
+        "seatedDepth": 0.143
+      }
+    },
+    "regions": [
+      {
+        "node": "zero_hour_ball",
+        "pivotBlender": [
+          0,
+          0,
+          0
+        ],
+        "planes": [
+          [
+            0,
+            -1,
+            0,
+            0.129
+          ]
+        ],
+        "disk": [
+          0.077,
+          0.163,
+          0.018,
+          0.02
+        ]
+      },
+      {
+        "node": "zero_hour_rotor",
+        "pivotBlender": [
+          0,
+          0,
+          0.267
+        ],
+        "planes": [
+          [
+            0,
+            -1,
+            0,
+            0.082
+          ]
+        ],
+        "disk": [
+          0,
+          0.267,
+          0.144,
+          0.144
+        ]
+      }
+    ]
+  }
+}

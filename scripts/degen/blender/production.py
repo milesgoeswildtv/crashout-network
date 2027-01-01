@@ -30,7 +30,7 @@ def reset():
     bpy.context.scene.render.engine = 'CYCLES'
     bpy.context.scene.cycles.device = 'CPU'
     bpy.context.scene.render.threads_mode = 'FIXED'
-    bpy.context.scene.render.threads = min(12, __import__('os').cpu_count() or 4)
+    bpy.context.scene.render.threads = min(12, len(__import__('os').sched_getaffinity(0)) if hasattr(__import__('os'), 'sched_getaffinity') else (__import__('os').cpu_count() or 4))
 
 
 def studio():

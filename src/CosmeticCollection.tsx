@@ -1,4 +1,6 @@
 import ExchangeTryOn, { canPreviewFigure, offerSet, offerTier } from './degen/ExchangeTryOn';
+import LaunchExchange, { launchReview } from './degen/launch/LaunchExchange';
+import { approvedCollections } from './degen/launch/data';
 import { itemFromModelPath } from './degen/domain';
 import { avatarName } from './degen/brand';
 import { LifeAtmosphere, useLifeReveal } from './motion/Life';
@@ -67,6 +69,7 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
   const destination = detail && !view ? departments.find(game => matchesGame(game, detail)) : undefined;
   const unknownDepartment = !!detail && !view && !destination;
   const storefront = market && (!detail || detail === 'featured');
+  const launchStore = market && (storefront || view === 'degen') && (launchReview || approvedCollections.size > 0);
   const [search, setSearch] = useState('');
   const [rarity, setRarity] = useState('all');
   const [category, setCategory] = useState('all');
@@ -210,7 +213,8 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
   }
 
   return <section className={'experience collection-page ' + (customize ? 'customize-page' : market ? 'exchange-page' : 'vault-page')}>
-    {storefront ? <header className="experience-hero exchange-hero"><LifeAtmosphere feature ooze />
+    {launchStore ? <LaunchExchange inventory={inventory} stash={stash} inspect={inspect} coin={names.coin} department={!storefront} />
+    : storefront ? <header className="experience-hero exchange-hero"><LifeAtmosphere feature ooze />
       <img className="experience-hero-art" src={experienceArt.exchange} alt="" fetchPriority="high" />
       <div className="experience-hero-currency"><EconomyBalance state={state} /></div>
       <div className="experience-hero-copy">
@@ -247,7 +251,7 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
         aria-current={!destination && key === activeView ? 'page' : undefined}>{label}</a>)}
     </nav>}
 
-    {(!market && !signedIn) ? <div className="experience-empty"><h2>Your collection starts here.</h2><button type="button" className="experience-button" onClick={onSignIn}>Sign in</button></div>
+    {launchStore ? null : (!market && !signedIn) ? <div className="experience-empty"><h2>Your collection starts here.</h2><button type="button" className="experience-button" onClick={onSignIn}>Sign in</button></div>
       : unknownDepartment ? <p className="experience-empty">{loading ? 'Loading departments…' : 'This game department is unavailable.'}</p>
       : state.error ? <div className="experience-empty" role="alert"><p>{state.error}</p><button type="button" className="experience-button" onClick={state.reload}>Retry</button></div>
       : !data ? <p className="experience-loading" role="status">Loading cosmetics…</p>

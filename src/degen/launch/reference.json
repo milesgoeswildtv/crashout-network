@@ -1,0 +1,362 @@
+[
+  {
+    "id": "coat-check",
+    "name": "Coat Check",
+    "wave": 1,
+    "accent": "#b19978",
+    "surface": "#2a2018",
+    "description": "Tobacco wool, tarnished brass and a coat nobody came back for.",
+    "pieces": [
+      {
+        "id": "drop-head-tag-face",
+        "name": "Tag Face",
+        "slot": "head",
+        "description": "HEAD only, Tag Face. Sleepy irritated exaggerated sculpted ivory face, weathered resin, drooping visible right eye, tobacco-brown thick textured newsboy cap, brass paper clip and cream folded claim ticket covering character-left eye; retain slight grimace and individual sculpted ears. Short neck peg only. One head, face forward."
+      },
+      {
+        "id": "drop-arms-sleeve-claims",
+        "name": "Sleeve Claims",
+        "slot": "arms",
+        "description": "ARMS module only, Sleeve Claims: exactly two separated matching-scale articulated arms hanging in neutral straight relaxed position, shoulder openings, elbows and hands visible, pair distinct with clear transparent space between arms; no torso or support. Character-right tobacco wool and worn leather sleeve with brass ticket loops, cream hanging claim tags, bare hand; character-left wrapped forearm and fingerless leather glove; faithfully preserve asymmetry. Both full from shoulder to fingers. No duplicated arms, no extra parts."
+      },
+      {
+        "id": "drop-torso-borrowed-wool",
+        "name": "Borrowed Wool",
+        "slot": "torso",
+        "description": "TORSO only, Borrowed Wool: oversized cropped tobacco wool double-breasted pea jacket body, high popped wide collar and structured lapels, distressed brass buttons, antique stitchwork, layered dark espresso shirt, clearly open shoulder sockets and lower waist connection, NO arms, NO head, NO legs, no hands. Preserve bulky fit and fabric thickness."
+      },
+      {
+        "id": "drop-legs-wrong-pocket",
+        "name": "Wrong Pocket",
+        "slot": "legs",
+        "description": "LEGS module only, Wrong Pocket: one complete paired hip-to-ankle piece, voluminous charcoal/tobacco tailored cargo trousers with unusual character-right giant offset envelope pocket and visible folded claim ticket, aged cream seam stitching, belt loops, articulated knee breaks, matching neutral ankle stubs. No feet or torso. Match reference silhouette, leg lengths and authentic textile detail."
+      },
+      {
+        "id": "drop-feet-back-door-loafers",
+        "name": "Back Door Loafers",
+        "slot": "feet",
+        "description": "FEET module only: one distinct matching pair of chunky black/brown split-toe platform loafers, antique brass staples/hardware, aged pale textured platform soles, visible ankle openings. Keep both shoes separated on same plane, balanced three-quarter frontal product view, both unobscured with no legs. Exactly two shoes, no extra objects."
+      }
+    ]
+  },
+  {
+    "id": "loaded-dice",
+    "name": "Loaded Dice",
+    "wave": 1,
+    "accent": "#ad704f",
+    "surface": "#2d1817",
+    "description": "Oxblood varsity layers, cast ivory and a face that took the bet personally.",
+    "pieces": [
+      {
+        "id": "drop-head-snake-eyes",
+        "name": "Snake Eyes",
+        "slot": "head",
+        "description": "Generate ONE isolated high-detail 3D modular collectible head from the four supplied views of the same approved Snake Eyes sculpt. Preserve asymmetry. The large five-pip ivory/red-edged die is physically embedded in the character's LEFT eye socket (viewer-right from front); the smaller three-pip die is embedded in the character's RIGHT cheek. Sculpt pinched cast-vinyl folds around the dice, narrow exposed right eye, furrowed brow, asymmetric snarl and visible teeth, sculptural spiked black hair and shaved sides/nape. Preserve proportions, material colors and short neck stub. Do not mirror, make the dice goggles, add a second large die, soften the expression, add a body or clothing. Single detached head only. Generate a high-detail master and lower-poly normal-baked variant if available. No automatic humanoid rig."
+      },
+      {
+        "id": "drop-arms-cup-shakers",
+        "name": "Cup Shakers",
+        "slot": "arms",
+        "description": "ARMS module only, Cup Shakers: exactly two separate full arms in neutral hanging position from shoulder openings to hands, no torso. Worn charcoal black leather varsity sleeves, actual brass dice charms on upper arms, dimensional dice cube wrist cuffs, dark fingerless gloves with individually sculpted fingers, articulated elbows. Side-by-side with transparent gap, both complete and clearly separated. Match existing approved streetwear."
+      },
+      {
+        "id": "drop-torso-pit-boss",
+        "name": "Pit Boss",
+        "slot": "torso",
+        "description": "TORSO only, Pit Boss: deep oxblood vintage varsity bomber body with dark leather trim, characteristic cream-and-maroon striped ribbing, realistic metal zipper, chunky gold chain on black knitted shirt, torn off-white undershirt edge, open shoulder connections and waist connection. No sleeves, arms or head. Authentic expensive streetwear texture, preserved cropped oversized shape."
+      },
+      {
+        "id": "drop-legs-bad-roll",
+        "name": "Bad Roll",
+        "slot": "legs",
+        "description": "LEGS module only, Bad Roll: one complete pair of baggy charcoal-black street cargo pants from waist to ankles with oxblood piping, large recessed aged ivory dice-pip panels on thighs, character-right hip chain, cargo pocket and black cuffs, sculpted articulated knee breaks, no shoes. Match reference exactly, avoid generic skinny fit."
+      },
+      {
+        "id": "drop-feet-boxcars",
+        "name": "Boxcars",
+        "slot": "feet",
+        "description": "FEET module only, Boxcars: exactly one separated pair of substantial platform sneakers deep cherry red patent leather and aged charcoal material, scuffed rich texture, robust black soles, recessed ivory dice heel inserts with black pips, laces and gold eyelets. Both boots visible, slightly angled so side dice heel detail reads, no legs or other parts."
+      }
+    ]
+  },
+  {
+    "id": "house-always-wins",
+    "name": "House Always Wins",
+    "wave": 1,
+    "accent": "#ab794a",
+    "surface": "#30191e",
+    "description": "An exposed roulette mechanism, antique brass and ruined velvet.",
+    "pieces": [
+      {
+        "id": "drop-head-house-edge",
+        "name": "House Edge",
+        "slot": "head",
+        "description": "HEAD only, House Edge: original menacing and bored aged ivory vinyl face, narrow emerald green eyes under sharply sculpted heavy black brows, slick sculpted swept-back dark black hair, shaved sides, long subtle crack marks and asymmetrical sneer. Short neutral neck connector only. No roulette on head, no jewelry or costume torso. Match face and proportions closely, keep dark styling."
+      },
+      {
+        "id": "drop-arms-croupier-hands",
+        "name": "Croupier Hands",
+        "slot": "arms",
+        "description": "ARMS module only, Croupier Hands: exactly two full matching-scale separated arms from shoulder socket openings to fingers, hanging in neutral position. Weathered oxblood velvet sleeves with distressed layered black leather straps, antique brass buckles and small chains, aged brass fan-shaped cuffs, black leather articulated gloves, dark gold rings. No torso, no unrelated objects, no weapon. Each arm distinct and both fully visible with transparent gap."
+      },
+      {
+        "id": "drop-torso-zero-hour",
+        "name": "Zero Hour",
+        "slot": "torso",
+        "description": "Generate ONE isolated high-detail 3D torso module matching the three supplied views, with no head, arms, hands, legs or separate objects. Roulette mechanism is structural: thick concentric blackened-gunmetal and brass body, actual recessed red/black pockets and one emerald zero at top, raised brass dividers, front cross-shaped spindle and captive ivory ball in the race. Preserve side depth, exposed gears, rear concentric mechanical casing with fixed radial bars and axle hub, torn oxblood velvet cloak/hood and fixed neck collar. Retain upper shoulder socket openings and waist interface. No wheel on face, flat emblem, normal shirt behind wheel or sleeves. Keep material separation legible and geometry dimensional. High-detail master and lower-poly normal-baked variant if available. Do not auto-rig or animate."
+      },
+      {
+        "id": "drop-legs-inside-bet",
+        "name": "Inside Bet",
+        "slot": "legs",
+        "description": "LEGS module only, Inside Bet: one pair of voluminous black street-tech trousers with oversized sculpted folds, oxblood angular leather panels, brass buckles and hip-mounted chain, broad straps, waist opening and ankle connections, no shoes. Maintain dramatic baggy silhouette and original black-red-brass material architecture."
+      },
+      {
+        "id": "drop-feet-cashout-heels",
+        "name": "Cashout Heels",
+        "slot": "feet",
+        "description": "FEET module only, Cashout Heels: exactly two massive industrial black leather platform cage boots, blackened brass frames that form open side heel cages with clearly visible captive ivory roulette ball in each heel, brass eyelets, leather laces, worn dark thick soles and an ankle opening, three-quarter front view to show cage mechanisms. Feet only, separated pair with transparent gap, no legs."
+      }
+    ]
+  },
+  {
+    "id": "block-boss",
+    "name": "BLØCK BØSS",
+    "wave": 2,
+    "accent": "#839bad",
+    "surface": "#1e242b",
+    "description": "Distressed indigo, concrete platforms and a chrome grin.",
+    "pieces": [
+      {
+        "id": "drop-head-big-talk",
+        "name": "Big Talk",
+        "slot": "head",
+        "description": "Fully exposed dark brown face, braided hair with steel rings, confident asymmetric grin, polished chrome grills. No slab, mask, eye patch or face covering."
+      },
+      {
+        "id": "drop-arms-heavy-hands",
+        "name": "Heavy Hands",
+        "slot": "arms",
+        "description": "Asymmetric sleeve pair: one oversized distressed indigo denim sleeve; opposite rolled ivory thermal and sculpted tattoo forearm; ringed fingerless black gloves."
+      },
+      {
+        "id": "drop-torso-block-tax",
+        "name": "Block Tax",
+        "slot": "torso",
+        "description": "Layered cropped indigo denim shell and torn cream thermal, heavy silver chains and concrete pendant."
+      },
+      {
+        "id": "drop-legs-sidewalk-stacks",
+        "name": "Sidewalk Stacks",
+        "slot": "legs",
+        "description": "Oversized distressed blue denim cargo legs with large layered pockets, chain, black belt and rust-orange strap detail."
+      },
+      {
+        "id": "drop-feet-concrete-kicks",
+        "name": "Concrete Kicks",
+        "slot": "feet",
+        "description": "Blue/ivory/black chunky skate sneakers with concrete heel elements and thick tread."
+      }
+    ]
+  },
+  {
+    "id": "panic-mode",
+    "name": "PANIC MØDE",
+    "wave": 2,
+    "accent": "#c67b45",
+    "surface": "#2b201a",
+    "description": "Emergency orange, industrial hardware and an optical aperture.",
+    "pieces": [
+      {
+        "id": "drop-head-dead-lens",
+        "name": "Dead Lens",
+        "slot": "head",
+        "description": "Graphite face, swept dark sculpted hair, acid-yellow-green mechanical camera iris replacing one orbital region, cracked vinyl, expressive remaining eye."
+      },
+      {
+        "id": "drop-arms-piston-check",
+        "name": "Piston Check",
+        "slot": "arms",
+        "description": "One metal piston forearm, one sculpted black techwear padded sleeve, separate left and right hands."
+      },
+      {
+        "id": "drop-torso-lockdown-shell",
+        "name": "Lockdown Shell",
+        "slot": "torso",
+        "description": "Black ripstop cropped padded vest, reflective trims, acid-lime fluid capsule and short translucent tube on chest."
+      },
+      {
+        "id": "drop-legs-evac-cargos",
+        "name": "Evac Cargos",
+        "slot": "legs",
+        "description": "Graphite parachute cargo trousers with buckles, straps, clear pockets and neon-yellow-green accents."
+      },
+      {
+        "id": "drop-feet-hazard-steps",
+        "name": "Hazard Steps",
+        "slot": "feet",
+        "description": "Black chunky technical trainers with bright yellow-green translucent heel chambers."
+      }
+    ]
+  },
+  {
+    "id": "bassline-bastard",
+    "name": "BASSLINE BASTARD",
+    "wave": 2,
+    "accent": "#ab89c6",
+    "surface": "#262133",
+    "description": "A physical speaker chassis inside an iridescent, torn silhouette.",
+    "pieces": [
+      {
+        "id": "drop-head-feedback",
+        "name": "Feedback",
+        "slot": "head",
+        "description": "Pale cracked vinyl face with vivid violet hair, one enlarged built-in ear speaker, cyan eye and chrome equalizer grill teeth."
+      },
+      {
+        "id": "drop-arms-amped-out",
+        "name": "Amped Out",
+        "slot": "arms",
+        "description": "Black mesh upper sleeves, shiny violet club-puffer sections, silver hardware and cuffs, fingerless gloves, sculpted hands."
+      },
+      {
+        "id": "drop-torso-subhuman",
+        "name": "Subhuman",
+        "slot": "torso",
+        "description": "Physical oversized subwoofer forms the BODY, circular steel surround and ragged violet iridescent cropped vest. Cyan central accent. Not a speaker decal or held object."
+      },
+      {
+        "id": "drop-legs-afterhours-stacks",
+        "name": "Afterhours Stacks",
+        "slot": "legs",
+        "description": "Glossy black and purple oversized rave cargo pants, reflective panels, straps, pockets, zips and hip belt."
+      },
+      {
+        "id": "drop-feet-pressure-drop",
+        "name": "Pressure Drop",
+        "slot": "feet",
+        "description": "Chunky black/violet platforms with iridescent panels, translucent heels and cyan coils."
+      }
+    ]
+  },
+  {
+    "id": "doll-damage",
+    "name": "DØLL DAMAGE",
+    "wave": 3,
+    "accent": "#cc889e",
+    "surface": "#321e2a",
+    "description": "Candy vinyl, shredded layers and a mechanical heart.",
+    "pieces": [
+      {
+        "id": "drop-head-pretty-psycho",
+        "name": "Pretty Psycho",
+        "slot": "head",
+        "description": "Cracked porcelain feminine face with pink heart pupils, fanged grin, lashes, tall black-pink spiked bubble pigtails and chrome barb ties. Both eyes exposed."
+      },
+      {
+        "id": "drop-arms-heartbreakers",
+        "name": "Heartbreakers",
+        "slot": "arms",
+        "description": "Asymmetric quilted plush pink sleeves, black lace inserts; black fingerless gloves, metal hearts, dark-pink nails and small charm."
+      },
+      {
+        "id": "drop-torso-dead-inside",
+        "name": "Dead Inside",
+        "slot": "torso",
+        "description": "Cropped sleeveless pink fuzzy moto jacket, black patent lapels, ribbed black underlayer and mechanical heart in clear chest window."
+      },
+      {
+        "id": "drop-legs-brat-behavior",
+        "name": "Brat Behavior",
+        "slot": "legs",
+        "description": "Black and pink plaid knee-length asymmetrical tailored shorts with pleated thigh panels, opaque black tights, hip heart belt and charms."
+      },
+      {
+        "id": "drop-feet-candy-crushers",
+        "name": "Candy Crushers",
+        "slot": "feet",
+        "description": "Pink/black patent sneakers with huge transparent candy-pink platform soles, heart lace locks."
+      }
+    ]
+  },
+  {
+    "id": "moth-mami",
+    "name": "MØTH MAMI",
+    "wave": 3,
+    "accent": "#b3a184",
+    "surface": "#29231e",
+    "description": "Nocturnal textures, four eyes and an antennae silhouette.",
+    "pieces": [
+      {
+        "id": "drop-head-four-eyes",
+        "name": "Four Eyes",
+        "slot": "head",
+        "description": "Warm brown feminine face, all four amber eyes visible, blonde swooping sculpted bob, fluffy moth antennae and gold hoops."
+      },
+      {
+        "id": "drop-arms-soft-touch",
+        "name": "Soft Touch",
+        "slot": "arms",
+        "description": "Cream shaggy fur sleeves, embossed leather panels, brass cuffs, fingerless black gloves and gold painted nails."
+      },
+      {
+        "id": "drop-torso-fatal-attraction",
+        "name": "Fatal Attraction",
+        "slot": "torso",
+        "description": "Cream cropped faux-fur bomber with embroidered realistic moth markings, dark brown fitted zipped ribbed underlayer and brass trim."
+      },
+      {
+        "id": "drop-legs-nightcrawler",
+        "name": "Nightcrawler",
+        "slot": "legs",
+        "description": "Dramatic wide flared dark espresso/olive leather brocade trousers with moth-wing panels, relief patterns and antique-gold studs."
+      },
+      {
+        "id": "drop-feet-light-chasers",
+        "name": "Light Chasers",
+        "slot": "feet",
+        "description": "Chunky brown platform biker shoes with gold wing motifs, brass buckle and stacked gum tread."
+      }
+    ]
+  },
+  {
+    "id": "junkyard-dog",
+    "name": "JUNKYARD DØG",
+    "wave": 3,
+    "accent": "#9da3a0",
+    "surface": "#272b29",
+    "description": "A mechanical jaw, exposed engine parts and repurposed industrial steel.",
+    "pieces": [
+      {
+        "id": "drop-head-scrapjaw",
+        "name": "Scrapjaw",
+        "slot": "head",
+        "description": "Completely mechanical orange rusted bulldog head, amber dual headlamp eyes, floppy metal ears, crown fins and mechanical grille jaw. No skin."
+      },
+      {
+        "id": "drop-arms-heavy-machinery",
+        "name": "Heavy Machinery",
+        "slot": "arms",
+        "description": "Both mechanical piston arms, steel finger segments, orange elbow plates, knuckle panels, visible hinge joints. No flesh."
+      },
+      {
+        "id": "drop-torso-engine-trouble",
+        "name": "Engine Trouble",
+        "slot": "torso",
+        "description": "Exposed miniature car engine torso with chrome piping, amber oil reservoir, compact visible pistons, cropped battered orange/black workwear vest."
+      },
+      {
+        "id": "drop-legs-wreckage",
+        "name": "Wreckage",
+        "slot": "legs",
+        "description": "Black distressed canvas segmented cargo panels on all-mechanical legs, chrome knee hinges and orange accent stitching."
+      },
+      {
+        "id": "drop-feet-burnouts",
+        "name": "Burnouts",
+        "slot": "feet",
+        "description": "Chunky industrial street sneakers with black tire-tread soles and chipped orange steel toes, black laces and steel hardware."
+      }
+    ]
+  }
+]

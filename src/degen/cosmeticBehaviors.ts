@@ -1,8 +1,10 @@
 import type { CosmeticBehaviors } from './cosmeticMotion';
+import { timelineBehavior } from './launch/timelineMotion';
 import { experimentalCosmeticBehaviors } from './rouletteMotion';
 
 export const cosmeticBehaviors: CosmeticBehaviors = {
   ...experimentalCosmeticBehaviors,
+  timeline: timelineBehavior,
   'rigid-spin': module => {
     const { spinNode, spinAxis, spinRate } = module.userData;
     if (typeof spinNode !== 'string' || !['x', 'y', 'z'].includes(spinAxis) ||

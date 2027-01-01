@@ -13,7 +13,10 @@ function render(page: React.ReactNode) {
   root.render(<React.StrictMode>{page}</React.StrictMode>);
 }
 
-if (path === '/oauth/consent') {
+if (import.meta.env.VITE_DEOEN_LAUNCH_REVIEW === 'true' && /^\/exchange(?:\/degen)?\/?$/.test(path)) {
+  void import('./degen/launch/LaunchExchange').then(({ default: LaunchExchange }) =>
+    render(<main><LaunchExchange inventory={[]} stash={[]} inspect={() => {}} coin="CØIN" /></main>));
+} else if (path === '/oauth/consent') {
   render(<DestinationCatalogProvider><OAuthConsent /></DestinationCatalogProvider>);
 } else {
   void import('./asset08/Asset08').then(({ default: Asset08 }) => render(<Asset08 />));
