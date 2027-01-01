@@ -11,8 +11,11 @@ const origin = 'https://deoen-launch-fixture.invalid';
 const reports = join(output, 'evidence');
 await mkdir(reports, { recursive: true });
 const baseline = process.argv.includes('--baseline');
-const quick = process.argv.includes('--tiles-only');
+const quick = process.argv.includes('--tiles-only') || process.argv.includes('--arms-only-renders');
+const armRenders = process.argv.includes('--arms-only-renders');
 const matrixOnly = process.argv.includes('--matrix-only');
+const benchmarkOnly = process.argv.includes('--benchmark-only');
+const combinedOnly = process.argv.includes('--combined-motion');
 const motionOnly = process.argv.includes('--motion');
 const requestedMotion = motionOnly && process.argv[process.argv.indexOf('--motion') + 1];
 const shortMotion = requestedMotion === 'all';
@@ -59,7 +62,16 @@ try {
   await page.goto(origin);
   await page.waitForFunction(() => typeof window.launchLoad === 'function');
   const load = await page.evaluate(({ items, sets }) => window.launchLoad(items, sets), { items: candidates, sets: launchCollections });
-  if (motionOnly) {
+  if (combinedOnly) {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const enabled = await page.evaluate(() => window.launchCombinedMotion());
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const reduced = await page.evaluate(() => window.launchCombinedMotion());
+    const passed = enabled.active.every(Boolean) && reduced.active.every(active => !active) && enabled.fixed && reduced.fixed;
+    await writeFile(join(reports, 'combined-motion.json'), JSON.stringify({ enabled, reduced, passed }, null, 2));
+    console.log({ enabled, reduced, passed });
+    if (!passed) process.exitCode = 1;
+  } else if (motionOnly) {
     if (!requestedMotion) throw Error('Specify one motion item ID');
     const motions = shortMotion ? Object.keys(motionParts) : [requestedMotion];
     for (const id of motions) {
@@ -87,19 +99,19 @@ try {
       if (!motion.passed) process.exitCode = 1;
     }
   } else {
-  const neutral = quick ? null : await page.evaluate(() => window.launchNeutral());
-  const pose = quick || baseline ? null : await page.evaluate(() => window.launchPoses());
+  const neutral = quick || benchmarkOnly ? null : await page.evaluate(() => window.launchNeutral());
+  const pose = quick || baseline || benchmarkOnly ? null : await page.evaluate(() => window.launchPoses());
   const performance = quick || matrixOnly ? null : await page.evaluate(mobile => window.launchClips(mobile), pageType === 'mobile');
-  if (!quick) await writeFile(join(reports, (baseline ? 'legacy-' : 'launch-') + pageType + '.json'),
+  if (!quick) await writeFile(join(reports, (benchmarkOnly ? 'benchmark-' : '') + (baseline ? 'legacy-' : 'launch-') + pageType + '.json'),
     JSON.stringify({ loaded: candidates.length, load, neutral, pose, performance,
       driver: 'Chromium SwiftShader software rendering. Synchronized frame time includes software rendering and is not a physical device GPU measurement.' }, null, 2));
-  if (pageType === 'desktop' && !baseline && !matrixOnly) {
+  if (pageType === 'desktop' && !baseline && !matrixOnly && !benchmarkOnly) {
     const views = quick ? [['hero', .35], ['mixed', .42]] : [['hero', .35], ['front', 0], ['rear', Math.PI], ['left', Math.PI / 2], ['mixed', .42]];
     for (const set of launchCollections) for (const [view, angle] of views) {
       const png = await page.evaluate(({ id, angle, mix }) => window.launchOutfit(id, angle, mix), { id: set.id, angle, mix: view === 'mixed' });
       if (png) await sharp(Buffer.from(png, 'base64')).webp({ quality: 91 }).toFile(join(reports, set.id + '-' + view + '.webp'));
     }
-    for (const item of candidates) {
+    for (const item of candidates.filter(entry => !armRenders || entry.slot === 'arms')) {
       for (const isTile of [false, true]) {
         const png = await page.evaluate(({ id, tile }) => window.launchPart(id, tile), { id: item.id, tile: isTile });
         await sharp(Buffer.from(png, 'base64')).webp({ quality: 89 })

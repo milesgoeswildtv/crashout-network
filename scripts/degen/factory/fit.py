@@ -2,6 +2,7 @@
 import json
 import math
 from pathlib import Path
+from statistics import median
 import sys
 
 sys.dont_write_bytecode = True
@@ -95,7 +96,7 @@ def automatic_planes(slot, name, joints, fit):
 
 def normalize(objects, item, standard, joints, fit):
     allowed = {"rotate", "scale", "sourceAnchor", "targetAnchor", "targetHeight", "segments",
-               "seamOverlap", "wristOverlap", "hipCutDepth", "verifySourcePbr"}
+               "seamOverlap", "wristOverlap", "alignArms", "shoulderInset", "hipCutDepth", "verifySourcePbr"}
     assert set(fit) <= allowed, "Unknown fit option"
     rotation = Euler([math.radians(float(a)) for a in fit.get("rotate", (0, 0, 0))]).to_matrix().to_4x4()
     for ob in objects:
@@ -119,6 +120,37 @@ def normalize(objects, item, standard, joints, fit):
     target = Vector(fit.get("targetAnchor", (0, 0, target_z)))
     matrix = Matrix.Translation(target) @ Matrix.Scale(scale, 4) @ Matrix.Translation(-origin)
     return matrix, scale
+
+
+def align_arm_pairs(meshes, joints, standard, rotation_limit=.40):
+    """Fit the generated arms' measured shoulder-to-wrist axes to the two canonical chains."""
+    result = {}
+    arm_length = standard["attachment"]["upperArm"] + standard["attachment"]["forearm"]
+    for side, sign in (("L", 1), ("R", -1)):
+        axis = Vector((-sign, 0, 0))
+        pieces = {name: cut(mesh, [(Vector(), axis)], side + " · " + name) for name, mesh in meshes.items()}
+        pieces = {name: mesh for name, mesh in pieces.items() if mesh is not None}
+        points = [v.co for mesh in pieces.values() for v in mesh.vertices]
+        assert points, "Could not identify independent source arm " + side
+        top = max(point.z for point in points)
+        shoulder_z = top - .04
+        wrist_z = shoulder_z - arm_length * math.cos(standard["attachment"]["armAngle"])
+
+        def center_x(z):
+            section = [point.x for point in points if abs(point.z - z) < .040]
+            assert section, f"Cannot measure the shoulder/wrist landmarks for {side}"
+            return median(section)
+
+        shoulder_x, wrist_x = center_x(shoulder_z), center_x(wrist_z)
+        pivot, angle = joints["upper_arm." + side]
+        measured = math.atan2(wrist_x - shoulder_x, shoulder_z - wrist_z)
+        correction = max(-rotation_limit, min(rotation_limit, measured - angle))
+        source = Vector((shoulder_x, 0, shoulder_z))
+        transform = Matrix.Translation(pivot) @ Matrix.Rotation(correction, 4, "Y") @ Matrix.Translation(-source)
+        for mesh in pieces.values():
+            mesh.transform(transform)
+        result[side] = pieces
+    return result
 
 
 def build(spec, source, out, size, samples):
@@ -155,6 +187,7 @@ def build(spec, source, out, size, samples):
         assert transform.determinant() > 0, "Apply mirrored source transforms before import"
         data.transform(transform)
         world_meshes[name] = data
+    arm_pairs = align_arm_pairs(world_meshes, joints, standard) if item["slot"] == "arms" and not explicit and fit.get("alignArms") else {}
     counts = {}
     created = {}
     root_height = joints["hips"][0].z
@@ -164,13 +197,26 @@ def build(spec, source, out, size, samples):
         # Blender maps runtime +Z to -Y; an outward arm points along signed X and down Z.
         stage_transform = Matrix.Translation(pivot - Vector((0, 0, root_height))) @ Matrix.Rotation(-angle, 4, "Y")
         counts[name] = 0
-        members = explicit[name] if explicit else world_meshes
+        available = arm_pairs.get(name[-1], world_meshes)
+        members = explicit[name] if explicit else available
         planes = [] if explicit else automatic_planes(item["slot"], name, joints, fit)
+        if arm_pairs:
+            # Each independently aligned arm has already been partitioned by side.
+            planes = planes[1:]
         for mesh_name in members:
-            data = cut(world_meshes[mesh_name], planes, name + " · " + mesh_name)
+            data = cut(available[mesh_name], planes, name + " · " + mesh_name)
             if data is None:
                 continue
             data.transform(inverse)
+            if arm_pairs and name.startswith("upper_arm.") and fit.get("shoulderInset"):
+                side = name[-1]
+                inset = float(fit["shoulderInset"].get(side, 0))
+                assert 0 <= inset <= .075, "Shoulder inset must be 0–75 mm"
+                sign = 1 if side == "L" else -1
+                for vertex in data.vertices:
+                    phase = min(1, max(0, (vertex.co.z + .235) / .16))
+                    vertex.co.x -= sign * inset * phase * phase * (3 - 2 * phase)
+                data.update()
             ob = bpy.data.objects.new(data.name, data)
             bpy.context.collection.objects.link(ob)
             ob.parent = wrapper
@@ -225,6 +271,9 @@ def build(spec, source, out, size, samples):
             local[node["name"]].name = node["name"]
     for data in world_meshes.values():
         bpy.data.meshes.remove(data)
+    for pair in arm_pairs.values():
+        for data in pair.values():
+            bpy.data.meshes.remove(data)
     bpy.context.view_layer.update()
 
     # Save the canonical master with identity wrappers. Pose geometry for studio renders only.
@@ -253,7 +302,7 @@ def build(spec, source, out, size, samples):
     if size > 0:
         renders(out, item["id"], "master", center, zoom, size, samples)
     (out / "fit.json").write_text(json.dumps({"scale": scale, "segmentPolygons": counts, "explicit": bool(explicit),
-                                             "motionConfigured": motion_ready, "sockets": item["sockets"]}, indent=2))
+                                             "motionConfigured": motion_ready, "armLandmarksAligned": bool(arm_pairs), "sockets": item["sockets"]}, indent=2))
 
 
 if __name__ == "__main__":

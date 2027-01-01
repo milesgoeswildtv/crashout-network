@@ -60,6 +60,7 @@ export default function LaunchExchange({ inventory, stash, inspect, coin, depart
       <div className="launch-feature-photo">
         <img src={shopArt(featured.id)} alt={featured.name + ' approved collection artwork'} fetchPriority="high" />
       </div>
+      <div className="launch-dust" aria-hidden="true" />
       <div className="launch-feature-content">
         <span className="launch-kicker">DeØen Fashion / A-tier</span>
         <h2>{featured.name}</h2>

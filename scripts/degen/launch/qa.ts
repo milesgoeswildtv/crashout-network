@@ -112,6 +112,7 @@ Object.assign(window, {
     const examples: { parts: string[]; gaps: string[] }[] = [];
     const perItem: Record<string, number> = {};
     const bySeam: Record<string, number> = {};
+    const byArm: Record<string, number> = {};
     let failures = 0, tested = 0;
     for (const head of primary[0]) for (const arms of primary[1]) for (const torso of primary[2])
       for (const legs of primary[3]) for (const feet of primary[4]) {
@@ -123,11 +124,12 @@ Object.assign(window, {
         if (!gaps.length) continue;
         failures++;
         for (const gap of gaps) bySeam[gap] = (bySeam[gap] ?? 0) + 1;
+        if (gaps.some(gap => /upper_arm|forearm|hand/.test(gap))) byArm[arms.id] = (byArm[arms.id] ?? 0) + 1;
         const parts = outfit.map(piece => piece.id);
         for (const part of parts) perItem[part] = (perItem[part] ?? 0) + 1;
         if (examples.length < 120) examples.push({ parts, gaps });
       }
-    return { tested, expected, failures, perItem, bySeam, examples };
+    return { tested, expected, failures, perItem, bySeam, byArm, examples };
   },
   async launchPoses() {
     const complete = collect();
@@ -200,6 +202,27 @@ Object.assign(window, {
     await equip(parts);
     seek(rotateMix ? 'walk' : 'still', rotateMix ? .35 : 0);
     return render(new Box3().setFromObject(stage.rig.root), angle);
+  },
+  async launchCombinedMotion() {
+    const required = ['drop-head-four-eyes', 'drop-torso-zero-hour'];
+    if (!required.every(id => launches.has(id))) throw Error('Combined motion assets are missing');
+    await equip({});
+    await equip({ ...starter, head: required[0], torso: required[1] });
+    seek('walk', .3);
+    const owners = required.map(id => mounted.get(id)?.nodes.find(node => node.userData.cosmeticMotion));
+    if (owners.some(owner => !owner)) throw Error('Combined outfit has an unbound motion owner');
+    const pivots = [owners[0]!.getObjectByName('antenna_left'), owners[1]!.getObjectByName('zero_hour_rotor')];
+    if (pivots.some(pivot => !pivot)) throw Error('Combined outfit has a missing moving pivot');
+    const start = pivots.map(pivot => pivot!.matrix.clone()), base = owners.map(owner => owner!.matrix.clone());
+    const observed = [false, false];
+    for (let i = 0; i < 105; i++) {
+      seek('walk', i / 20);
+      stage.cosmeticMotion.tick(.125);
+      stage.rig.root.updateMatrixWorld(true);
+      pivots.forEach((pivot, index) => { observed[index] ||= !pivot!.matrix.equals(start[index]); });
+    }
+    return { active: observed, fixed: owners.every((owner, i) => owner!.matrix.equals(base[i])),
+      reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches };
   },
   async launchMechanism(id: string, short = false) {
     const item = launches.get(id)!;

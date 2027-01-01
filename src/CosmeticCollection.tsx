@@ -245,7 +245,7 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
       {!customize && <EconomyBalance state={state} />}
     </CollectionHeading>}
 
-    {notice && <div className="experience-notice life-feedback" role="status"><Check size={18} /> <span>{notice}{market && <small className="life-quip">{purchaseCopy}</small>}</span> {market && <a href={routes.stash}>View {names.stash.toLowerCase()}</a>}</div>}
+    {notice && <div className="experience-notice life-feedback" data-launch-acquisition={launchStore || undefined} role="status"><Check size={18} /> <span>{notice}{market && <small className="life-quip">{purchaseCopy}</small>}</span> {market && <a href={routes.stash}>View {names.stash.toLowerCase()}</a>}</div>}
     {!customize && <nav className="experience-tabs" aria-label={market ? 'Exchange departments' : 'Vault views'}>
       {views.map(([key, label]) => <a key={key} href={key === (market ? 'featured' : 'all') ? base : gameRoute(base, key)}
         aria-current={!destination && key === activeView ? 'page' : undefined}>{label}</a>)}
@@ -343,7 +343,7 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
     {activeView === 'degen' && <a className="experience-button" href={routes.degen}>Open {avatarName} Workshop <ArrowUpRight size={16} /></a>}
     {children}
 
-    <dialog className="experience-dialog cosmetic-dialog" ref={dialog} aria-labelledby="cosmetic-title"
+    <dialog className="experience-dialog cosmetic-dialog" data-launch-purchase={launchStore || undefined} ref={dialog} aria-labelledby="cosmetic-title"
       onClose={() => setSelected(undefined)} onCancel={event => { if (busy) event.preventDefault(); }}
       onClick={event => { if (event.target === event.currentTarget && !busy) dialog.current?.close(); }}>
       {item && <div className="cosmetic-dialog-layout">

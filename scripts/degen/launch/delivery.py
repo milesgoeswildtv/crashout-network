@@ -116,18 +116,45 @@ def main(root, output, reference):
 
     performance = {}
     for variant in ('legacy-desktop', 'legacy-mobile', 'launch-desktop', 'launch-mobile'):
-        report = get(evidence / (variant + '.json'), {})
+        report = get(evidence / ('benchmark-' + variant + '.json'), get(evidence / (variant + '.json'), {}))
         frames = [value for sample in report.get('performance') or [] for value in sample['drawMilliseconds']]
         performance[variant] = dict(raw=bool(report), measuredParts=report.get('loaded', 0), renderFrames=len(frames),
              medianDrawMs=round(median(frames), 3) if frames else None,
-             medianDecodeMs=round(median(load['ms'] for load in report.get('load', [])), 2) if report.get('load') else None)
+             medianDecodeMs=round(median(load['ms'] for load in report.get('load', [])), 2) if report.get('load') else None,
+             drawCalls=[sample['render']['calls'] for sample in report.get('performance') or []],
+             triangles=[sample['render']['triangles'] for sample in report.get('performance') or []],
+             textureObjects=[sample['render']['textures'] for sample in report.get('performance') or []],
+             driver=report.get('driver'))
+    first_three = {}
+    for key in ('legacy-desktop','legacy-mobile','launch-desktop','launch-mobile'):
+        source = get(evidence / ('benchmark-' + key + '.json'), {})
+        frames = [time for sample in (source.get('performance') or [])[:3] for time in sample['drawMilliseconds']]
+        loads = [record['ms'] for record in (source.get('load') or [])[:15]]
+        if frames and loads:
+            first_three[key] = {'medianSynchronizedFrameMs':round(median(frames),2), 'medianLoadAndDecodeMs':round(median(loads),2)}
+    performance['likeForLikeOpeningFifteen'] = first_three
+    sizes = {row['id']: row for row in rows if row['runtime_bytes']}
+    performance['launchSets'] = {}
+    for collection in sets:
+        group = [sizes.get(piece['id']) for piece in collection['pieces']]
+        if any(not row for row in group):
+            continue
+        performance['launchSets'][collection['id']] = {
+            'GLBBytes': sum(row['runtime_bytes'] for row in group),
+            'triangles': sum(row['runtime_triangles'] for row in group),
+            'primitives': sum(row['runtime_primitives'] for row in group),
+            'estimatedRGBA8TextureBytesWithMips': int(sum(w*h*4*4/3 for row in group for w,h in row['runtime_textures'])),
+        }
     (output / 'performance-summary.json').write_text(json.dumps(performance, indent=2) + '\n')
     launch_cards = ''
     for collection in sets:
         id, name = collection['id'], escape(collection['name'])
         launch_cards += f'<section><h2>{name}</h2><a href="comparisons/{id}.jpg">Five-piece comparison sheet</a> · '
-        launch_cards += ' · '.join(f'<a href="renders/{id}-{view}.webp">{view}</a>' for view in ('hero','front','left','rear','mixed'))
+        launch_cards += ' · '.join(f'<a href="renders/{id}-{view}.webp">{view}</a>'
+            for view in ('hero','front','left','rear','mixed') if (output / 'renders' / (id + '-' + view + '.webp')).exists())
         launch_cards += f'<img src="renders/{id}-hero.webp" alt="{name} runtime set render" loading="lazy"></section>'
+    videos = ' · '.join(f'<a href="renders/{escape(file.name)}">{escape(file.stem.removesuffix("-motion").removeprefix("drop-head-").removeprefix("drop-torso-").replace("-", " ").title())}</a>'
+        for file in sorted((output / 'renders').glob('*.mp4')))
     (output / 'review.html').write_text(
         '<!doctype html><meta charset="utf-8"><title>DeØen launch review</title>'
         '<style>body{background:#1f1920;color:#eee5df;font:16px system-ui;margin:2rem}a{color:#e5b6a7}main{display:grid;'
@@ -136,7 +163,9 @@ def main(root, output, reference):
         '<p>Images below are generated-model runtime renders. Some candidates have unresolved fit or motion findings.</p>'
         '<p><a href="archives.html">Download archives</a> · <a href="itemized-production.csv">Production ledger</a>'
         ' · <a href="renders/launch-desktop.json">Compatibility</a> · <a href="checkout-verification.json">Checkout test</a>'
-        ' · <a href="performance-summary.json">Performance</a></p><main>' + launch_cards + '</main>')
+        ' · <a href="performance-summary.json">Performance</a></p>'
+        + ('<h2>Mechanism footage</h2><p>' + videos + '</p>' if videos else '')
+        + '<main>' + launch_cards + '</main>')
     print(json.dumps({'models': sum(bool(row['runtime_bytes']) for row in rows), 'rendered_outfits': len(list((output / 'renders').glob('*-hero.webp'))),
                       'neutral': {'tested': neutral.get('tested'), 'failed': neutral.get('failures')}, 'credits': sum(row['charged_credits'] for row in rows)}))
 
