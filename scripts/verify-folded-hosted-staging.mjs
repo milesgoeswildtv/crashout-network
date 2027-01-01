@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict';
-import { randomBytes, randomUUID } from 'node:crypto';
-import { readFile, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { createClient } from '@supabase/supabase-js';
+const { createClient } = createRequire(resolve('network/package.json'))('@supabase/supabase-js');
 
 const database = 'https://ehoiimqjovoecqjgpksl.supabase.co';
 const issuer = database + '/auth/v1';
 const game = 'https://folded-poker-staging.afterdarklabs.workers.dev';
 const callback = game + '/api/auth/crashout/callback';
 const consentSite = 'https://crashout-network-staging.pages.dev';
-const workerSecrets = join(process.env.RUNNER_TEMP, 'folded-staging-secrets.json');
 const fixtureFile = join(process.env.RUNNER_TEMP, 'folded-staging-fixtures.json');
 const authOptions = { auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false } };
 
@@ -21,38 +21,6 @@ function request(url, options) {
 function authData({ data, error }, operation) {
   if (error) throw new Error(`${operation} failed (${error.code ?? error.status ?? error.name})`);
   return data;
-}
-
-async function configureAuth() {
-  const oidcUrl = new URL(process.env.ACTIONS_ID_TOKEN_REQUEST_URL);
-  oidcUrl.searchParams.set('audience', 'folded-staging-bootstrap-v1');
-  const identity = await request(oidcUrl, {
-    headers: { authorization: 'Bearer ' + process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN },
-  });
-  assert.equal(identity.status, 200, 'GitHub staging identity could not be issued');
-  const { value } = await identity.json();
-  const provisioned = await request(database + '/functions/v1/folded-test-bootstrap', {
-    method: 'POST', headers: { authorization: 'Bearer ' + value },
-  });
-  const config = await provisioned.json();
-  assert.equal(provisioned.status, 200, config.error ?? 'Staging fixture setup failed');
-  assert.equal(config.fixture.length,4);
-  for (const secret of [config.clientSecret,config.adapterKey,...config.fixture.map(item=>item.password)]) {
-    assert.equal(typeof secret,'string');
-    console.log(`::add-mask::${secret}`);
-  }
-  const authSecret = randomBytes(32).toString('base64url');
-  console.log(`::add-mask::${authSecret}`);
-  await writeFile(workerSecrets,JSON.stringify({
-    AUTH_SECRET:authSecret,
-    CRASHOUT_OIDC_CLIENT_ID:config.clientId,
-    CRASHOUT_OIDC_CLIENT_SECRET:config.clientSecret,
-    CRASHOUT_POKER_ADAPTER_KEY:config.adapterKey,
-  }),{mode:0o600});
-  await writeFile(fixtureFile,JSON.stringify({
-    clientId:config.clientId,publishableKey:config.publishableKey,accounts:config.fixture,
-  }),{mode:0o600});
-  console.log('Provisioned four isolated staging fixture accounts.');
 }
 
 async function openGameSession(player, clientId) {
@@ -85,7 +53,8 @@ async function openGameSession(player, clientId) {
   const session = result.headers.getSetCookie().find((cookie) => cookie.startsWith('ftp_account='))?.split(';')[0];
   assert(session, 'The Worker did not create a session');
   const status = await request(`${game}/api/auth/me`, { headers: { cookie: session } });
-  assert(status.ok && (await status.json()).identity, 'The Worker did not recognize the hosted OAuth session');
+  assert.ok(status.ok, 'The Worker did not recognize the hosted OAuth session');
+  await status.body?.cancel();
   return session;
 }
 
@@ -114,16 +83,34 @@ async function verifyMatch() {
       if (!ready) await sleep(2_000);
     }
     assert(ready, 'Staging Worker did not become ready');
+    await gameRequest('', '/api/auth/me', undefined, 401);
     for (const account of config.accounts) {
       const player = createClient(database,config.publishableKey,authOptions);
       const fixture = {player};
       fixtures.push(fixture);
-      authData(await player.auth.signInWithPassword({ email:account.email,password:account.password }),
+      const signedIn = authData(await player.auth.signInWithPassword({ email:account.email,password:account.password }),
         'Sign in to staging Supabase Auth');
+      assert.equal(signedIn.user.id, account.id);
+      const refreshed = authData(await player.auth.refreshSession(), 'Refresh staging NetwØrk session');
+      assert.equal(refreshed.user.id, account.id);
       fixture.cookie = await openGameSession(player,config.clientId);
-      assert.equal((await gameRequest(fixture.cookie,'/api/coin-wallet')).balance,100);
+      const identity = await gameRequest(fixture.cookie, '/api/auth/me');
+      assert.equal(identity.identity.providerId, account.id);
+      assert.equal(identity.hostAccess, false);
+      const network = authData(await player.rpc('network_member_economy_v1'), 'Read the staging NetwØrk wallet');
+      assert.equal(network.balance, 100);
+      assert.equal((await gameRequest(fixture.cookie,'/api/coin-wallet')).balance, network.balance);
     }
-    console.log('Staging OAuth and four centralized wallet reads passed.');
+    assert.equal(new Set(fixtures.map(fixture=>fixture.cookie)).size,4);
+    const session = await request(`${game}/api/auth/logout`,{method:'POST',headers:{cookie:fixtures[0].cookie,origin:game}});
+    assert.equal(session.status,200);
+    assert.match(session.headers.get('set-cookie'),/ftp_account=;[^\n]*Max-Age=0/i);
+    await session.body?.cancel();
+    await gameRequest('', '/api/auth/me', undefined, 401);
+    fixtures[0].cookie = await openGameSession(fixtures[0].player,config.clientId);
+    console.log('Hosted staging OAuth, refresh, sign-out and four centralized wallet reads passed.');
+    await mkdir('.clearance-evidence',{recursive:true});
+    await writeFile('.clearance-evidence/hosted-oauth.json', JSON.stringify({timestamp:new Date().toISOString(),folded:process.env.FOLDED_CANDIDATE,network:process.env.NETWORK_CANDIDATE,accounts:4,oauth:true,refresh:true,logoutClearsSessionCookie:true,centralizedWallet:true,unlicensedHostDenied:true},null,2));
     const [host, ...guests] = fixtures;
     const terms = await gameRequest(host.cookie, '/api/tables/coin-terms');
     assert.deepEqual(terms.buy_ins, { d: 50, a: 250, o: 1500 });
@@ -172,6 +159,7 @@ async function verifyMatch() {
     const hostFinish = result.players.find(item=>item.id===host.seat).finishPlace;
     assert.equal((await gameRequest(host.cookie,'/api/coin-wallet')).balance, 50+([125,50,25,0][hostFinish-1]));
     console.log('Hosted FØLDED OAuth, tier quote, immediate listing, repeated seating, completed funded match, and cancellation refund passed.');
+    await writeFile('.clearance-evidence/hosted-casual.json', JSON.stringify({timestamp:new Date().toISOString(),completed:1,reserved:200,paid:200,refunded:50},null,2));
   } finally {
     for (const fixture of fixtures) {
       if (fixture.cookie) await gameRequest(fixture.cookie,'/api/auth/logout',{}).catch(()=>{});
@@ -180,7 +168,7 @@ async function verifyMatch() {
   }
 }
 
-const operations = { 'configure-auth':configureAuth, 'verify-match':verifyMatch };
+const operations = { 'verify-match':verifyMatch };
 const run = operations[process.argv[2]];
 if (!run) throw new Error('Choose a FØLDED staging operation');
 await run();
