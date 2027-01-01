@@ -12,8 +12,12 @@ const PROJECT = 'ehoiimqjovoecqjgpksl';
 const SUPABASE = `https://${PROJECT}.supabase.co`;
 const revisions = { folded: 'dec49585b78f088cecf5b3284761526b04542276', network: '280bd94440b4bef2f6e7131caa66c0d3f0b9a602' };
 const identifier = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const [mode, directory] = process.argv.slice(2);
-assert.ok(['preflight', 'capacity', 'soak'].includes(mode) && directory, 'Usage: hosted-workload.mjs preflight|capacity|soak OUTPUT_DIR');
+const [mode, directory, pilotTournamentCount = '2'] = process.argv.slice(2);
+assert.ok(['preflight', 'pilot', 'capacity', 'soak'].includes(mode) && directory,
+  'Usage: hosted-workload.mjs preflight|pilot|capacity|soak OUTPUT_DIR [PILOT_TOURNAMENTS]');
+const capacityLevels = [[2, 2], [5, 5], [10, 10], [20, 15]];
+const pilotLevel = capacityLevels.find(([tournaments]) => tournaments === Number(pilotTournamentCount));
+if (mode === 'pilot') assert.ok(pilotLevel, 'Choose a hosted capacity ramp level for the pilot');
 const output = resolve(directory);
 mkdirSync(output, { recursive: true, mode: 0o700 });
 const runId = randomUUID();
@@ -42,7 +46,11 @@ function required(name) {
 
 async function json(url, options = {}, acceptable = [200]) {
   const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(25_000), ...options });
-  assert.ok(acceptable.includes(response.status), `${options.method ?? 'GET'} ${new URL(url).pathname} HTTP ${response.status}`);
+  if (!acceptable.includes(response.status)) {
+    const error = await response.json().catch(() => null);
+    const detail = typeof error?.error === 'string' ? ` (${error.error.slice(0, 160)})` : '';
+    throw new Error(`${options.method ?? 'GET'} ${new URL(url).pathname} HTTP ${response.status}${detail}`);
+  }
   return { status: response.status, state: await response.json(), timing: response.headers.get('server-timing') };
 }
 
@@ -248,7 +256,8 @@ async function wave(plan, shape, services) {
     const actor = room.seats.find(player => player.playerId === (room.isTable ? turn.id : turn.id.replace(/^mtt-/, '')));
     if (!actor) return;
     const current = reader === actor ? view : await request(actor, room.path + suffix + tokenQuery(actor.token), undefined, [200, 409]);
-    if (!current.players?.some(player => player.id === turn.id && player.turn)) return;
+    if (current.code !== view.code || !current.started || current.paused || ['showdown', 'finished'].includes(current.street)) return;
+    if (!current.players?.some(player => player.id === turn.id && player.turn && !player.folded && !player.eliminated && player.chips > 0)) return;
     const response = await request(actor, room.path + endpoint, {
       token: actor.token, turnSerial: current.turnSerial, turnTable: current.code,
       type: current.canAllIn ? 'allin' : current.toCall ? 'call' : 'check',
@@ -280,12 +289,15 @@ async function wave(plan, shape, services) {
       award(room, view.players.map(p => ({ id: p.id, place: p.finishPlace })).sort((a,b)=>a.place-b.place), payouts);
       return true;
     }
+    const scannedTables = new Set();
     await Promise.all(view.tables.filter(table => table.status !== 'closed').map(async table => {
       const player = view.players.find(p => p.tableNumber === table.tableNumber && !p.eliminated && p.chips > 0);
       if (!player) return;
       const reader = room.seats.find(a => a.playerId === player.id);
       assert.ok(reader, 'Staging table assigned an unexpected seat');
       const state = await request(reader, room.path + '/table' + tokenQuery(reader.token), undefined, [200, 409]);
+      if (!state.code || scannedTables.has(state.code)) return;
+      scannedTables.add(state.code);
       countHands(room, state);
       await takeTurn(room, state, reader, '/table/action', '/table');
     }));
@@ -303,6 +315,7 @@ async function wave(plan, shape, services) {
       ...Array.from({ length: shape.tournaments }, (_, i) => [i % 2 ? 'free' : 'coin', accounts.slice(shape.tables * 8 + i * 50, shape.tables * 8 + (i + 1) * 50)]),
     ];
     const gameRooms = await Promise.all(gameSpecs.map(([kind, roster]) => createRoom(kind, roster)));
+    record('rooms-registered', { wave: waveNumber, rooms: gameRooms.map(({ code, mode }) => ({ code, mode })) });
     await Promise.all(gameRooms.map(room => request(room.host, room.path + (room.isTable ? '/action' : '/start'), { token: room.host.token, ...(room.isTable ? { type: 'start' } : {}) })));
     assert.ok(gameRooms.length > 0);
     for (let i = 0; i < gameRooms.length; i += 2) await Promise.all(gameRooms.slice(i, i + 2).flatMap(room => room.seats.map(player => connect(room, player))));
@@ -359,8 +372,9 @@ try {
         record('monitor-failed', { reason: error.message });
       } finally { monitoring = false; }
     }, sampleTime);
-    if (mode === 'capacity') {
-      for (const [tournaments, tables] of [[2, 2], [5, 5], [10, 10], [20, 15]]) {
+    if (mode === 'capacity' || mode === 'pilot') {
+      const levels = mode === 'pilot' ? [pilotLevel] : capacityLevels;
+      for (const [tournaments, tables] of levels) {
         if (tournaments > plan.maxTournaments || tables > plan.maxTables || tournaments * 50 + tables * 8 > plan.maxSockets) break;
         await wave(plan, { tournaments, tables }, services);
         const observed = report.waves.at(-1).latency['coin /api/tournaments/:game/join'];
@@ -373,7 +387,8 @@ try {
           snapshot();
         }
       }
-      assert.equal(report.waves.at(-1)?.simultaneousSockets, 1120, 'The authorized ramp did not reach the capacity gate');
+      const targetSockets = mode === 'pilot' ? pilotLevel[0] * 50 + pilotLevel[1] * 8 : 1120;
+      assert.equal(report.waves.at(-1)?.simultaneousSockets, targetSockets, 'The hosted run did not reach its target connection count');
     } else {
       const begin = performance.now();
       do { await wave(plan, plan.soak, services); }
