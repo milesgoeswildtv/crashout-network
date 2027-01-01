@@ -13,21 +13,21 @@ begin
  select id into strict one from public.shop_products where sku='DEGEN-DROP-HEAD-TAG-FACE' and game_key is null;
  select id into strict offer from public.shop_products where sku='DEGEN-SET-COAT-CHECK' and game_key is null;
  select value into strict resale from jsonb_array_elements(network_economy.catalog(buyer,false)) where value->>'id'=offer::text;
- if (resale->>'price')::int<>2000 then raise exception 'Wrong new set price'; end if;
+ if (resale->>'price')::int<>5200 then raise exception 'Wrong new set price'; end if;
  perform set_config('request.jwt.claims',jsonb_build_object('sub',buyer,'role','authenticated','aud','authenticated')::text,true);
- perform public.network_purchase_v1(one,gen_random_uuid(),500);
+ perform public.network_purchase_v1(one,gen_random_uuid(),1300);
  select value into strict resale from jsonb_array_elements(network_economy.catalog(buyer,false)) where value->>'id'=offer::text;
- if (resale->>'price')::int<>1600 then raise exception 'Wrong four-piece quote'; end if;
+ if (resale->>'price')::int<>4160 then raise exception 'Wrong four-piece quote'; end if;
  begin
-   perform public.network_purchase_v1(offer,gen_random_uuid(),2000);
+   perform public.network_purchase_v1(offer,gen_random_uuid(),5200);
    raise exception 'Old quote accepted';
  exception when raise_exception then
    if sqlerrm not like 'Price changed%' then raise; end if;
  end;
- perform public.network_purchase_v1(offer,ticket,1600);
- perform public.network_purchase_v1(offer,ticket,1600);
+ perform public.network_purchase_v1(offer,ticket,4160);
+ perform public.network_purchase_v1(offer,ticket,4160);
  perform public.network_purchase_v1((select id from public.shop_products where sku='DEGEN-SET-LOADED-DICE'),gen_random_uuid(),5200);
- perform public.network_purchase_v1((select id from public.shop_products where sku='DEGEN-SET-HOUSE-ALWAYS-WINS'),gen_random_uuid(),18000);
+ perform public.network_purchase_v1((select id from public.shop_products where sku='DEGEN-SET-HOUSE-ALWAYS-WINS'),gen_random_uuid(),5200);
  select count(*) into n from public.player_inventory v join network_economy.degen_parts p using(product_id) where v.user_id=buyer;
  if n<>15 then raise exception 'Expected fifteen unique body pieces, got %',n; end if;
  select jsonb_object_agg(definition->>'slot',id) into outfit from network_economy.degen_parts

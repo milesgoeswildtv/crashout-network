@@ -2,25 +2,24 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions,pg_temp;
 select plan(4);
-select is(count(*)::int,145,'The full drop contains 145 individually published DeØen models')
+select is(count(*)::int,60,'Exactly sixty current pieces are published')
   from network_economy.degen_parts d join network_economy.items i using(product_id)
-  where d.id like 'drop-%' and i.published and i.acquisition='market' and not i.placeholder;
-select is(count(*)::int,5,'All five body regions have ten priced accessories')
-  from (select d.definition->>'slot' from network_economy.degen_parts d join network_economy.items i using(product_id)
-        where d.id like 'drop-%' and d.definition->>'kind'='accessory' and i.published and i.price_override in (300,780,2700)
-        group by 1 having count(*)=10) slots;
-select is(count(*)::int,19,'Every purchasable coordinated set grants its five different body slots')
+  where i.published and i.acquisition='market' and not i.placeholder and d.definition->>'assetVersion'='5';
+select is(count(*)::int,12,'Each collection includes five differently assigned primary slots')
+  from (select d.definition->>'collection' from network_economy.degen_parts d
+        join network_economy.items i using(product_id)
+        where i.published and d.definition->>'kind'='primary'
+        group by 1 having count(*)=5 and count(distinct d.definition->>'slot')=5) slots;
+select is(count(*)::int,12,'Every purchasable set grants five pieces at the correct tier price')
   from (select b.id from public.shop_products b join network_economy.bundle_members m on m.bundle=b.id
-        join network_economy.degen_parts d on d.product_id=m.member join network_economy.items i on i.product_id=b.id
-        where d.id like 'drop-%' and i.published and i.collection_id='degen-'||(d.definition->>'collection')
-        group by b.id having count(*)=5 and count(distinct d.definition->>'slot')=5) offers;
-select is(count(*)::int,50,'Each universal drop accessory fits all 25 matching hosts, including the three Starter Originals')
-  from (select a.id
-        from network_economy.degen_parts a join network_economy.degen_parts h on h.definition->>'slot'=a.definition->>'slot'
-        cross join lateral jsonb_array_elements(h.definition->'sockets') socket
-        where a.id like 'drop-%' and a.definition->>'kind'='accessory' and h.definition->>'kind'='primary'
-          and a.definition->>'fit'='universal' and socket->>'id'=a.definition->>'socket'
-        group by a.id having count(distinct h.id)=25
-          and count(distinct h.id) filter (where h.definition->>'unlock'='starter-original')=3) fitted;
+        join network_economy.degen_parts d on d.product_id=m.member
+        join network_economy.items i on i.product_id=b.id
+        where i.published and i.collection_id='degen-'||(d.definition->>'collection')
+        group by b.id,i.price_override having count(*)=5 and count(distinct d.definition->>'slot')=5
+          and bool_and(case d.definition->>'tier' when 'A' then i.price_override=5200 when 'Ð' then i.price_override=2000 end)) offers;
+select is(count(*)::int,0,'No legacy cosmetic, accessory, or set remains registered')
+  from network_economy.items where (category in ('degen-primary','degen-accessory')
+    or (category='bundle' and collection_id like 'degen-%'))
+    and (not published or asset not like '/assets/degen/v5/%');
 select * from finish();
 rollback;

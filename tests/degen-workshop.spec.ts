@@ -12,7 +12,7 @@ test.use({
   },
 });
 
-test('swaps individual GLBs, resolves accessory fit, and previews coordinated sets', async ({ page }) => {
+test('swaps current GLBs, excludes retired cosmetics, and previews coordinated sets', async ({ page }) => {
   const member = await seedNetworkSession(page, 'Workshop collection QA');
   localSql(`select network_economy.grant_item('${member}', product_id, 'test', null) from network_economy.degen_parts`);
   const downloaded: string[] = [];
@@ -23,30 +23,20 @@ test('swaps individual GLBs, resolves accessory fit, and previews coordinated se
   await expect(page.getByRole('heading', { name: /^De\s*Ø\s*en$/ })).toBeVisible({ timeout: 20000 });
   await expect(page.locator('canvas[data-state=ready]')).toBeVisible({ timeout: 15000 });
   expect(downloaded).toHaveLength(5);
-  await expect(page.locator('.degen-card-art img').first()).toHaveAttribute('src', /\/assets\/degen\/v2\//);
+  await expect(page.locator('.degen-card-art img').first()).toHaveAttribute('src', /\/assets\/degen\/v5\//);
   await expect(page.getByRole('button', { name: /Night Visor/ })).toHaveCount(0);
-  await page.getByRole('button', { name: /Street Icons Vanta Riot/ }).click();
-  await expect(page.locator('.degen-stage-id h2')).toHaveText('Vanta Riot', { timeout: 15000 });
-  await expect.poll(() => downloaded.slice(5)).toEqual(['02-head-vanta-riot.glb']);
-  await page.getByRole('button', { name: 'Accessories', exact: true }).click();
-  await page.getByRole('button', { name: /Dead Frequency/ }).click();
-  await expect(page.locator('.degen-error')).toContainText('compatible attachment');
-  await page.getByRole('button', { name: /Night Visor/ }).click();
-  await expect(page.getByRole('button', { name: 'Remove Night Visor' })).toBeVisible();
-  await page.getByRole('button', { name: 'Remove Night Visor' }).click();
-  await expect(page.getByRole('button', { name: 'Remove Night Visor' })).toHaveCount(0);
-  await page.getByRole('button', { name: /Night Visor/ }).click();
-  await page.getByRole('button', { name: 'Body parts', exact: true }).click();
-  await page.getByRole('button', { name: /Little Menaces Muckjaw/ }).click();
-  await expect(page.locator('.degen-feedback')).toContainText('Removed Night Visor');
-  await page.locator('.degen-set').filter({ hasText: 'Little Menaces' }).getByRole('button', { name: /Try on set|Preview set/ }).click();
-  await expect(page.getByRole('button', { name: /torso Hazard Shell/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Accessories', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: /Loaded Dice Snake Eyes/ }).click();
+  await expect(page.locator('.degen-stage-id h2')).toHaveText('Snake Eyes', { timeout: 15000 });
+  await expect.poll(() => downloaded.slice(5)).toEqual(['drop-head-snake-eyes.glb']);
+  await page.locator('.degen-set').filter({ hasText: 'House Always Wins' }).getByRole('button', { name: /Try on set|Preview set/ }).click();
+  await expect(page.getByRole('button', { name: /torso Zero Hour/ })).toBeVisible();
   await page.getByLabel('Preview animation').selectOption('wave');
   await page.getByRole('button', { name: 'Rotate right' }).click();
   await page.getByRole('button', { name: 'Zoom in' }).click();
   await page.getByRole('button', { name: 'Reset camera' }).click();
   await page.getByRole('button', { name: 'Owned', exact: true }).click();
-  await expect(page.getByRole('button', { name: /Little Menaces Muckjaw/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Loaded Dice Snake Eyes/ })).toBeVisible();
   const animation = page.getByLabel('Preview animation');
   const canvas = page.locator('.degen-stage canvas');
   await animation.selectOption('office-menace');
@@ -66,13 +56,13 @@ test('mobile deep links show an isolated try-on and fall back to a portrait with
       return Reflect.apply(getContext, this, [type, ...args]);
     } as typeof getContext;
   });
-  await page.goto('/degen?item=03-head-muckjaw');
+  await page.goto('/degen?item=drop-head-house-edge');
   await expect(page.getByText('ITEM PREVIEW')).toBeVisible();
-  await expect(page.locator('.degen-stage-id h2')).toHaveText('Muckjaw');
+  await expect(page.locator('.degen-stage-id h2')).toHaveText('House Edge');
   await expect(page.getByRole('button', { name: 'Retry 3D preview' })).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   await page.getByRole('button', { name: 'End preview' }).click();
-  await expect(page.locator('.degen-stage-id h2')).toHaveText('Static Wraith');
+  await expect(page.locator('.degen-stage-id h2')).toHaveText('Side Hustle');
 });
 
 test('takes a new member from empty Home through Equip and restores the active mixed loadout', async ({ page }, info) => {
@@ -82,15 +72,19 @@ test('takes a new member from empty Home through Equip and restores the active m
   const member = '97210000-0000-4000-8000-000000000021';
   const now = new Date().toISOString();
   const { items } = JSON.parse(await readFile('src/degen/catalog.json', 'utf8')) as { items: Cosmetic[] };
-  const starter = items.filter(item => item.unlock === 'starter');
-  const sale = items.find(item => item.id === '02-head-vanta-riot')!;
+  const starter = items.filter(item => item.collection === 'no-change');
+  const sale = items.find(item => item.id === 'drop-head-snake-eyes')!;
   const toProduct = (item: typeof sale) => ({
     id: item.id, name: item.name, category: 'degen-' + item.kind,
-    asset: item.model.replace('/v2/', '/v1/'), preview: item.preview.replace('/v2/', '/v1/'),
+    asset: item.model, preview: item.preview,
     eligible: true, placeholder: false, price: 1300, games: [], equipped: [],
   });
   let claimed = false;
   let bought = false;
+  const account = () => ({
+    loadouts,
+    starterOriginals: { choices: ['mold-money', 'no-change', 'pavement-possum'], selected: claimed ? 'no-change' : null },
+  });
   const loadouts: { slot: number; name: string; items: Record<string, string>; active: boolean; revision: number }[] = [];
   await page.addInitScript(({ stamp, url, uuid }) => {
     localStorage.setItem('sb-' + new URL(url).hostname.split('.')[0] + '-auth-token', JSON.stringify({
@@ -108,8 +102,17 @@ test('takes a new member from empty Home through Equip and restores the active m
       enabled: true, balance: bought ? 700 : 2000, catalog: [toProduct(sale)],
       stash: [...(claimed ? starter : []), ...(bought ? [sale] : [])].map(toProduct),
     });
-    if (endpoint === 'network_degen_loadouts_v1') return respond({ loadouts });
-    if (endpoint === 'network_degen_claim_starter_v1') { claimed = true; return respond(null); }
+    if (endpoint === 'network_degen_loadouts_v1') return respond(account());
+    if (endpoint === 'network_degen_choose_original_v2') {
+      expect(req.postDataJSON()).toEqual({ p_set: 'no-change' });
+      claimed = true;
+      loadouts.push({
+        slot: 6, name: 'NØ CHANGE', active: true, revision: 1,
+        items: Object.fromEntries(starter.map(piece => [piece.slot, piece.id])),
+      });
+      return respond(account());
+    }
+    if (endpoint === 'network_degen_claim_starter_v1') throw new Error('The retired starter RPC should never be called');
     if (endpoint === 'network_purchase_v1') {
       expect(req.postDataJSON()).toMatchObject({ p_product: sale.id, p_request: expect.any(String), p_quote: 1300 });
       bought = true;
@@ -124,7 +127,7 @@ test('takes a new member from empty Home through Equip and restores the active m
       const entry = { slot: body.p_slot, name: body.p_name, items: body.p_items, active: true, revision: body.p_revision + 1 };
       if (previous < 0) loadouts.push(entry);
       else loadouts[previous] = entry;
-      return respond({ loadouts });
+      return respond(account());
     }
     return respond([]);
   });
@@ -134,38 +137,38 @@ test('takes a new member from empty Home through Equip and restores the active m
   await page.goto('/home');
   await expect(page.getByLabel('Your Workshop figure')).toHaveCount(0);
   await page.getByRole('link', { name: 'Add your DeØen' }).click();
-  await page.getByRole('textbox', { name: 'Loadout name' }).fill('Original');
-  await page.getByRole('button', { name: 'Equip', exact: true }).click();
-  await expect(page.locator('.degen-feedback').getByRole('link', { name: 'Return Home' })).toBeVisible({ timeout: 20_000 });
+  await page.getByRole('button', { name: 'Choose this set' }).click();
+  await page.getByRole('button', { name: 'Claim and equip' }).click();
+  await expect(page.getByText('Your Starter Original is in your Stash.')).toBeVisible({ timeout: 20_000 });
   expect(claimed).toBe(true);
-  await expect(page.locator('.resident img')).toHaveAttribute('src', '/assets/degen/v2/designer-vinyl-base.webp');
+  await expect(page.locator('.resident img')).toHaveAttribute('src', '/assets/degen/v5/no-change.webp');
   await expect(page).toHaveURL(/\/degen$/);
   await page.locator('.degen-stage').scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath('workshop-equipped.png') });
-  await page.getByRole('link', { name: 'Return Home' }).click();
+  await page.goto('/home');
   await expect(page.getByLabel('Your Workshop figure')).toBeVisible();
-  await expect(page.locator('.resident img')).toHaveAttribute('src', '/assets/degen/v2/designer-vinyl-base.webp');
+  await expect(page.locator('.resident img')).toHaveAttribute('src', '/assets/degen/v5/no-change.webp');
   await page.screenshot({ path: info.outputPath('equipped-mobile.png') });
   await page.getByRole('link', { name: 'Customize DeØen' }).click();
-  await page.getByRole('button', { name: /Street Icons Vanta Riot/ }).click();
+  await page.getByRole('button', { name: /Loaded Dice Snake Eyes/ }).click();
   await expect(page.getByText('ITEM PREVIEW')).toBeVisible();
-  await expect(page.locator('.resident img')).toHaveAttribute('src', '/assets/degen/v2/designer-vinyl-base.webp');
+  await expect(page.locator('.resident img')).toHaveAttribute('src', '/assets/degen/v5/no-change.webp');
   await expect(page.getByRole('button', { name: 'Equip', exact: true })).toBeDisabled();
   await page.getByRole('button', { name: /Acquire/ }).click();
   await page.getByRole('button', { name: 'Confirm purchase' }).click();
-  await expect(page.getByText('Vanta Riot added to your Vault.')).toBeVisible();
+  await expect(page.getByText('Snake Eyes added to your Vault.')).toBeVisible();
   await page.getByLabel('Saved loadout').selectOption('2');
-  await page.getByRole('button', { name: /Street Icons Vanta Riot/ }).click();
+  await page.getByRole('button', { name: /Loaded Dice Snake Eyes/ }).click();
   await expect(page.getByRole('button', { name: 'End preview' })).toHaveCount(0);
-  await page.getByRole('textbox', { name: 'Loadout name' }).fill('Riot Mix');
+  await page.getByRole('textbox', { name: 'Loadout name' }).fill('Dice Mix');
   await page.getByRole('button', { name: 'Equip', exact: true }).click();
   await expect(page.locator('.degen-feedback').getByRole('link', { name: 'Return Home' })).toBeVisible({ timeout: 20_000 });
-  await expect(page.locator('.resident [data-item="02-head-vanta-riot"]')).toBeVisible();
+  await expect(page.locator('.resident [data-item="drop-head-snake-eyes"]')).toBeVisible();
   await page.getByRole('link', { name: 'Return Home' }).click();
   await expect(page).toHaveURL(/\/home$/);
   await page.reload();
   await expect(page.getByLabel('Your Workshop figure')).toBeVisible();
-  await expect(page.locator('.app-header img[src$="02-head-vanta-riot.webp"]')).toHaveCount(1);
+  await expect(page.locator('.app-header img[src$="drop-head-snake-eyes.webp"]')).toHaveCount(1);
   await expect(page.locator('.resident')).toHaveAttribute('data-pose', 'still');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await expect(page.locator('.resident canvas[data-state=ready]')).toBeVisible({ timeout: 20000 });
@@ -180,11 +183,11 @@ test('takes a new member from empty Home through Equip and restores the active m
   await expect(page).toHaveURL(/\/home$/);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.reload();
-  await expect(page.locator('.resident .figure-paperdoll [data-item="02-head-vanta-riot"]')).toBeVisible();
+  await expect(page.locator('.resident .figure-paperdoll [data-item="drop-head-snake-eyes"]')).toBeVisible();
   await expect(page.locator('.resident .figure-paperdoll i')).toHaveCount(5);
   await page.getByRole('link', { name: 'Customize DeØen' }).click();
-  await expect(page.locator('.degen-stage-id h2')).toHaveText('Vanta Riot', { timeout: 15000 });
+  await expect(page.locator('.degen-stage-id h2')).toHaveText('Snake Eyes', { timeout: 15000 });
   await expect(page.getByLabel('Saved loadout')).toHaveValue('2');
-  await page.getByLabel('Saved loadout').selectOption('1');
-  await expect(page.locator('.degen-stage-id h2')).toHaveText('Static Wraith');
+  await page.getByLabel('Saved loadout').selectOption('6');
+  await expect(page.locator('.degen-stage-id h2')).toHaveText('Side Hustle');
 });

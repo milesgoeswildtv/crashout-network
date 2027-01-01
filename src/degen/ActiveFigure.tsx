@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { economyRequest } from '../NetworkEconomy';
-import { starter, type Loadout } from './domain';
+import { loadoutWithFallback, type Loadout } from './domain';
 import DegenPortrait from './Portrait';
 import './workshop.css';
 
@@ -29,7 +29,7 @@ export function FigureProvider({ children }: { children: ReactNode }) {
     window.addEventListener('focus', refresh);
     return () => { version.current++; window.removeEventListener('focus', refresh); };
   }, [refresh]);
-  const parts = useMemo(() => account && ({ ...starter, ...account.loadouts.find(row => row.active)?.items }), [account]);
+  const parts = useMemo(() => account && loadoutWithFallback(account.loadouts.find(row => row.active)?.items), [account]);
   function applySaved(result: WorkshopAccount) {
     version.current++;
     setAccount(result);

@@ -43,7 +43,16 @@ export function collectionLoadout(id: string, available: ReadonlySet<string>, in
 }
 
 export const allItems = new Set(items.map(item => item.id));
-export const starter = collectionLoadout(collections[0].id, allItems, false);
+export const starterCollection = collections.find(collection => collection.id === 'no-change')!;
+export const starter = collectionLoadout(starterCollection.id, allItems, false);
+
+export function loadoutWithFallback(parts?: Loadout): Loadout {
+  const equipped = Object.entries(parts ?? {}).filter(([key, id]) => {
+    const item = itemById.get(id);
+    return item && equipKey(item) === key;
+  });
+  return { ...starter, ...Object.fromEntries(equipped) };
+}
 
 export function socketFor(item: Cosmetic, parts: Loadout) {
   return itemById.get(parts[item.slot])?.sockets?.find(socket => socket.id === item.socket &&

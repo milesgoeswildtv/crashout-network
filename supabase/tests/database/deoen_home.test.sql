@@ -24,7 +24,7 @@ select set_config('test.deoen.writer', (select player_id from public.profiles
 
 set local role authenticated;
 select set_config('request.jwt.claims','{"role":"authenticated","aud":"authenticated","sub":"ded00000-0000-4000-8000-000000000001"}',true);
-select is(public.read_my_deoen_v1()->>'portrait', '/assets/degen/v2/01-head-static-wraith.webp',
+select is(public.read_my_deoen_v1()->>'portrait', '/assets/degen/v5/starter-no-change-head.webp',
   'The default DeØen is a Workshop asset even when an account photo exists');
 select is(public.read_my_deoen_v1()->>'finish', 'flash', 'A new member gets the starter finish');
 select is(public.save_my_deoen_v1('silver', ' New here ')->>'status', 'New here', 'A member can save their look and status');
@@ -42,7 +42,7 @@ select is(public.read_my_deoen_v1()->>'finish', 'flash', 'Changing the first loo
 select is(public.read_network_feed_v1(p_post_id => 'ded00000-0000-4000-8000-000000000010')->'items'->0->'author'->>'finish',
   'silver', 'The second member sees the saved look alongside the first member’s reply');
 select is(public.read_network_feed_v1(p_post_id => 'ded00000-0000-4000-8000-000000000010')->'items'->0->'author'->>'portrait',
-  '/assets/degen/v2/01-head-static-wraith.webp', 'Replies carry the same Workshop portrait');
+  '/assets/degen/v5/starter-no-change-head.webp', 'Replies carry the same Workshop portrait');
 select public.block_player(current_setting('test.deoen.writer'));
 select is(jsonb_array_length(public.read_network_feed_v1(p_post_id => 'ded00000-0000-4000-8000-000000000010')->'items'), 0,
   'A blocked member’s reply is hidden by existing moderation');
