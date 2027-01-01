@@ -19,7 +19,7 @@ jobs:
     env:
       WRANGLER_SEND_METRICS: 'false'
       CLOUDFLARE_ACCOUNT_ID: 79ccbd1a6b7972cb51ca01329547a726
-      FOLDED_CANDIDATE: 95b2ab33c9572300ea835e8910ec63fe5fb3c1f3
+      FOLDED_CANDIDATE: dec49585b78f088cecf5b3284761526b04542276
       NETWORK_CANDIDATE: 6690cdae740664fbe03259f07a0fb951d57a61f7
     steps:
       - uses: actions/checkout@v4
@@ -94,7 +94,7 @@ jobs:
       - uses: actions/checkout@v4
         if: startsWith(github.event.head_commit.message, 'Run FØLDED hosted capacity')
         with:
-          ref: c05c0d9e288aaf2388cb0ccba8c303352aa8c8d4
+          ref: d8e205ef60f9bc9a8975785809cc925ba1a765ab
           path: clearance-runner
           persist-credentials: false
       - name: Run the isolated hosted capacity ramp
