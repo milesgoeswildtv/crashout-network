@@ -4,6 +4,7 @@ import { Backpack, Bell, MessageCircle, Pause, Play, Wrench } from 'lucide-react
 import { useMotion } from '../motion/Motion';
 import { useActiveFigure } from './ActiveFigure';
 import { loadoutPresentation, type Loadout, type Pose } from './domain';
+import { emotes, type EmoteSelection } from './emotes/library';
 import FigureFallback from './FigureFallback';
 import { navigate, routes } from '../navigation';
 import { economySchemaMissing } from '../NetworkEconomy';
@@ -15,7 +16,8 @@ import './life/life.css';
 
 const Viewport = lazy(() => import('./Viewport'));
 const activities = ['sit', 'wave', 'idle', 'smoke', 'dice', 'sleep', 'blunt'] as const;
-const home = { x: 72, y: 23, depth: .96, facing: 1, pose: 'idle' as Pose };
+type ResidentSpot = { x: number; y: number; depth: number; facing: number; pose: Pose; emote?: EmoteSelection };
+const home: ResidentSpot = { x: 72, y: 23, depth: .96, facing: 1, pose: 'idle' };
 
 // Use a fresh bag each time through so every resident eventually does all seven things.
 type FigurePhase = 'roaming' | 'idle' | 'interacting' | 'departing' | 'returned' | 'awaiting-reward' | 'notification';
@@ -27,6 +29,7 @@ function Resident({ parts, moving, staticScene, phase, pose, children }: {
   const lastX = useRef(home.x);
   const figure = useRef<HTMLDivElement>(null);
   const { poster } = loadoutPresentation(parts);
+  const possum = parts.head === 'starter-pavement-possum-head';
   useEffect(() => {
     if (!moving) return;
     const bag: Pose[] = [];
@@ -34,7 +37,8 @@ function Resident({ parts, moving, staticScene, phase, pose, children }: {
     let timer: number;
     function wander() {
       if (!bag.length) bag.push(...activities);
-      const action = bag.splice(Math.floor(Math.random() * bag.length), 1)[0];
+      const emote: EmoteSelection | undefined = possum && Math.random() < .12 ? { id: 'play-dead' } : undefined;
+      const action = emote ? 'still' : bag.splice(Math.floor(Math.random() * bag.length), 1)[0];
       let nextX = x < 50 ? 55 + Math.random() * 20 : 24 + Math.random() * 18;
       if (action === 'sit') nextX = x < 50 ? 96 : 4;
       if (action === 'wave') nextX = 50;
@@ -44,13 +48,13 @@ function Resident({ parts, moving, staticScene, phase, pose, children }: {
       x = nextX;
       lastX.current = nextX;
       timer = window.setTimeout(() => {
-        setSpot(current => ({ ...current, pose: action }));
-        timer = window.setTimeout(wander, 4500 + Math.random() * 4000);
+        setSpot(current => ({ ...current, pose: action, emote }));
+        timer = window.setTimeout(wander, (emote ? emotes[emote.id].duration * 1000 : 4500) + Math.random() * 4000);
       }, 2350);
     }
     timer = window.setTimeout(wander, 2100);
     return () => window.clearTimeout(timer);
-  }, [moving]);
+  }, [moving, possum]);
   function pauseAtCurrentPosition() {
     const element = figure.current;
     const range = element?.parentElement;
@@ -62,11 +66,11 @@ function Resident({ parts, moving, staticScene, phase, pose, children }: {
     lastX.current = x;
     setSpot({ ...spot, x, y, depth });
   }
-  const current = moving ? spot : { ...spot, pose: pose ?? 'still' as Pose };
+  const current = moving ? spot : { ...spot, pose: pose ?? 'still' as Pose, emote: undefined };
   return <div className="resident-range" data-moving={moving} data-companion-phase={phase} role="group" aria-label="Your Workshop figure">
     <div ref={figure} className="resident" data-pose={current.pose} style={{ '--x': current.x + '%', '--y': current.y + '%', '--depth': current.depth, '--facing': current.facing } as CSSProperties}>
       {staticScene ? <FigureFallback parts={parts} poster={poster} /> : <Suspense fallback={<FigureFallback parts={parts} poster={poster} />}>
-        <Viewport ambient facing={current.facing} parts={parts} pose={current.pose} poster={poster} />
+        <Viewport ambient facing={current.facing} parts={parts} pose={current.pose} emote={current.emote} poster={poster} />
       </Suspense>}
       {children(pauseAtCurrentPosition)}
     </div>

@@ -47,6 +47,13 @@ test('swaps individual GLBs, resolves accessory fit, and previews coordinated se
   await page.getByRole('button', { name: 'Reset camera' }).click();
   await page.getByRole('button', { name: 'Owned', exact: true }).click();
   await expect(page.getByRole('button', { name: /Little Menaces Muckjaw/ })).toBeVisible();
+  const animation = page.getByLabel('Preview animation');
+  const canvas = page.locator('.degen-stage canvas');
+  await animation.selectOption('office-menace');
+  await expect(canvas).toHaveAttribute('data-emote', 'office-menace');
+  await expect(page.getByRole('button', { name: 'Replay animation' })).toHaveCount(0);
+  await animation.selectOption('wave');
+  await expect(canvas).not.toHaveAttribute('data-emote');
 });
 
 test('mobile deep links show an isolated try-on and fall back to a portrait without WebGL', async ({ page }) => {

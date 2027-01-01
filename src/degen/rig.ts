@@ -1,4 +1,4 @@
-import { AnimationClip, AnimationMixer, Bone, Group, Mesh, NumberKeyframeTrack } from 'three';
+import { AnimationAction, AnimationClip, AnimationMixer, Bone, Group, LoopOnce, LoopRepeat, Mesh, NumberKeyframeTrack } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import type { Object3D } from 'three';
@@ -166,8 +166,19 @@ const poses: Record<Pose, AnimationClip> = {
 
 export function rigPlayer(root: Group) {
   const mixer = new AnimationMixer(root);
+  let action: AnimationAction | undefined;
+  function play(clip: AnimationClip, once = false) {
+    mixer.stopAllAction();
+    action = mixer.clipAction(clip).reset().setLoop(once ? LoopOnce : LoopRepeat, once ? 1 : Infinity);
+    action.clampWhenFinished = once;
+    action.play();
+    mixer.update(0);
+  }
   return {
-    set(pose: Pose) { mixer.stopAllAction(); mixer.clipAction(poses[pose]).reset().play(); mixer.update(0); },
+    set(pose: Pose) { play(poses[pose]); },
+    play,
+    get time() { return action?.time ?? 0; },
+    get playing() { return action?.isRunning() ?? false; },
     tick: (elapsed: number) => mixer.update(elapsed),
     seek: (seconds: number) => mixer.setTime(seconds),
     dispose() { mixer.stopAllAction(); mixer.uncacheRoot(root); },
