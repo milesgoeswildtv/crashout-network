@@ -56,12 +56,13 @@ Deno.serve(async (request) => {
     const { data, error } = await db.rpc("network_folded_terms_v1");
     return error ? json(503, { outcome: "unavailable" }) : json(200, data);
   }
-  if (source === "poker" && body?.operation === "coin-table") {
+  if (source === "poker" && (body?.operation === "coin-table" || body?.operation === "coin-tournament")) {
     const command = body.command;
     if (!command || typeof command !== "object" || Array.isArray(command)) {
       return json(400, { outcome: "invalid" });
     }
-    const { data, error } = await db.rpc("network_folded_command_v1", { p: command });
+    const rpc = body.operation === "coin-table" ? "network_folded_command_v1" : "network_folded_event_command_v1";
+    const { data, error } = await db.rpc(rpc, { p: command });
     if (!error) return json(200, data);
     if (error.code === "P0001" || error.code?.startsWith("22") || error.code?.startsWith("23")) {
       return json(409, { outcome: "rejected", error: error.code === "P0001" ? error.message : "Invalid table command" });
