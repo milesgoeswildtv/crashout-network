@@ -1,0 +1,25 @@
+[Unit]
+Description=FOLDED staging Final Clearance %i
+Wants=network-online.target
+After=network-online.target
+OnFailure=folded-clearance-alert@%i.service
+
+[Service]
+Type=exec
+User=folded-clearance
+Group=folded-clearance
+WorkingDirectory=/opt/folded-clearance
+EnvironmentFile=/etc/folded-clearance/runner.env
+StateDirectory=folded-clearance
+Environment=FOLDED_CLEARANCE_STATE_DIR=/var/lib/folded-clearance
+ExecStart=/usr/bin/bash /opt/folded-clearance/scripts/clearance/unattended.sh %i
+Restart=no
+RuntimeMaxSec=26h
+TimeoutStopSec=45
+LimitNOFILE=8192
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/folded-clearance

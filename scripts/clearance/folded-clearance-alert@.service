@@ -1,0 +1,15 @@
+[Unit]
+Description=Alert for a failed FOLDED staging Final Clearance %i
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=folded-clearance
+Group=folded-clearance
+EnvironmentFile=/etc/folded-clearance/runner.env
+ExecStart=/usr/bin/node /opt/folded-clearance/scripts/clearance/failure-alert.mjs %i
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
