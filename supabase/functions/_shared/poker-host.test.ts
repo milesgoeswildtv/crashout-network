@@ -1,19 +1,36 @@
-import { checkoutForm, hostOrderMetadata, verifyStripeEvent } from './poker-host.ts';
+import { checkoutForm, hostOrderMetadata, matchesHostPrice, verifyStripeEvent } from './poker-host.ts';
 
 function equal(got: unknown, expected: unknown) {
   if (JSON.stringify(got) !== JSON.stringify(expected)) throw new Error(`Expected ${JSON.stringify(expected)} but received ${JSON.stringify(got)}`);
 }
 
 Deno.test('checkout is one fixed USD host pass with Network ownership metadata', () => {
-  const order = { id: '2b725ec6-aa90-4df0-8c81-22d7156c69a0', user_id: 'c79e99db-3434-4b7a-b7d7-929c80aa3ac4', status: 'pending' as const, checkout_id: null };
+  const order = {
+    id: '2b725ec6-aa90-4df0-8c81-22d7156c69a0', user_id: 'c79e99db-3434-4b7a-b7d7-929c80aa3ac4',
+    status: 'pending' as const, checkout_id: null, amount_cents: 500, created_at: '2026-12-31T00:00:00Z',
+    stripe_price_id: 'price_Test500', stripe_shop_origin: 'https://crashout.games',
+  };
   const form = checkoutForm(order);
-  equal(form.get('line_items[0][price_data][unit_amount]'), '2500');
-  equal(form.get('line_items[0][price_data][currency]'), 'usd');
+  equal(form.get('managed_payments[enabled]'), 'false');
+  equal(form.get('payment_method_types[0]'), null);
+  equal(form.get('line_items[0][price]'), 'price_Test500');
+  equal(form.get('success_url'), 'https://crashout.games/exchange/poker?poker_host=checkout');
+  equal(form.get('cancel_url'), 'https://crashout.games/exchange/poker');
   equal(form.get('line_items[0][quantity]'), '1');
   equal(form.get('payment_intent_data[metadata][user_id]'), order.user_id);
   equal(hostOrderMetadata({ id: 'test', metadata: { sku: 'poker-permanent-host', order_id: order.id, user_id: order.user_id } }),
     { p_order: order.id, p_user: order.user_id });
   equal(hostOrderMetadata({ id: 'test', metadata: { sku: 'another-product', order_id: order.id, user_id: order.user_id } }), null);
+});
+
+Deno.test('checkout accepts only the active $5 USD one-time Price in the configured Stripe mode', () => {
+  const price = { id: 'price_Test500', active: true, type: 'one_time', unit_amount: 500, currency: 'usd', livemode: false };
+  equal(matchesHostPrice(price, price.id, 'test'), true);
+  equal(matchesHostPrice(price, price.id, 'live'), false);
+  equal(matchesHostPrice(price, 'price_other', 'test'), false);
+  for (const mismatch of [{ unit_amount: 2500 }, { currency: 'eur' }, { type: 'recurring' }, { active: false }]) {
+    equal(matchesHostPrice({ ...price, ...mismatch }, price.id, 'test'), false);
+  }
 });
 
 Deno.test('Stripe HMAC verification accepts only signed fresh event bodies', async () => {

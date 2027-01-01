@@ -1,20 +1,26 @@
-# PØker permanent host access
+# FØLDED Tournament License
 
-The Network Shop exposes the PØker pass at `/#shop/poker`. A single USD $25 Stripe Checkout purchase enables hosted tables and tournaments. The pass belongs to the signed-in Network Auth UUID. Hosted games can be joined free, and solo practice is free.
+Members add the one-time $5 USD Tournament License at `https://crashout.games/exchange/poker` and use the cart in the upper right to open Stripe Checkout. The Buy Tournament License link in FØLDED opens the same page. Stripe returns buyers to Exchange, where they can see payment confirmation and go back to the tournament lobby. An account can join tournaments without a license.
 
-The Network creates the Checkout Session server-side with fixed price, currency and quantity. An order and Stripe idempotency key are reused during an open checkout. Succeeded payments and full refunds are applied by the verified Stripe webhook. A redirect or a browser request cannot grant hosting. The buyer's wallet and cosmetic inventory are independent of the host-pass ledger. The authenticated buyer can read their own entitlement through `my_poker_host_access`.
+The license belongs to the signed-in NetwØrk account. The checkout function validates the configured Stripe Price and opens a fixed-quantity session. The order stores its price and return origin for idempotent retries. Existing orders keep their original amount for payment and refund processing. A verified Stripe webhook applies payments and full refunds. The payment return page reads the buyer’s confirmed entitlement through `my_poker_host_access`. FØLDED checks the same account through its game adapter. Standard CØIN tables and cosmetic purchases use their existing flows.
 
-## Test environment configuration
+## Live configuration
 
-- Apply `20261207081611_poker_host_access.sql`, then serve `poker-host-checkout`, `poker-host-webhook` and `poker-host-access`. The checkout function verifies the Supabase access token itself. The webhook validates the Stripe signature. The game adapter function authenticates the existing Poker-specific credential digest.
-- Configure `NETWORK_STRIPE_SECRET_KEY` and `NETWORK_STRIPE_POKER_WEBHOOK_SECRET` in the Network project. Set up Stripe events `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired` and `charge.refunded` at the webhook endpoint. Use a test-mode key and signing secret with `NETWORK_STRIPE_MODE=test` in the isolated project. The default mode is live. Set `NETWORK_POKER_HOST_CHECKOUT_ENABLED=true` after verifying the registered Stripe endpoint and matching signing secret. The store keeps checkout unavailable until that setting and the credentials are present.
-- Set `CRASHOUT_POKER_ADAPTER_KEY_SHA256` to the digest of the matching Poker Worker credential. Preserve the existing registered OAuth client and exact PØker callback. The default Checkout origin and return links target the Network Pages site. Set `NETWORK_SHOP_ORIGIN` to the approved Network preview origin for test checkout.
-- In a configured test environment, verify pending, successful payment, duplicate webhook delivery, different-account denial and full refund. Confirm the Network checkout and Poker Worker use matching account IDs before any production enablement.
+1. Apply the NetwØrk migrations, including `20261231050000_poker_host_stripe_price.sql`, before deploying the checkout function.
+2. In Stripe Live mode, add these events to the NetwØrk webhook endpoint at `https://qcmfnkuyinhfdxnuvneb.supabase.co/functions/v1/poker-host-webhook`.
+   - `checkout.session.completed`
+   - `checkout.session.async_payment_succeeded`
+   - `checkout.session.async_payment_failed`
+   - `checkout.session.expired`
+   - `charge.refunded`
+3. Save the Live API key as `NETWORK_STRIPE_SECRET_KEY` and the endpoint signing secret as `NETWORK_STRIPE_POKER_WEBHOOK_SECRET` in the [production Edge Function secrets](https://supabase.com/dashboard/project/qcmfnkuyinhfdxnuvneb/functions/secrets). A restricted API key needs Prices read and Checkout Sessions write permissions. The API key and webhook secret must come from the same Stripe account.
+4. Live mode uses Price `price_1UsoMP3QTFSC6caBnKmS0xlu` by default and returns buyers to `https://crashout.games`. Use `NETWORK_STRIPE_POKER_PRICE_ID` to override the default if the live offer changes. Reconcile any earlier pending order without a recorded Stripe session after checking its Stripe payment and expiry history.
+5. Before opening checkout, run **Deploy Supabase migrations** from `main` with `poker_checkout=verify`. It creates and expires an unpaid session using the configured key. Match the check ID in the workflow output to the webhook’s successful delivery log. Run with `poker_checkout=enable` after verification to open the $5 offer.
 
-The local checks exercise SQL access controls and payment transitions, the signed Stripe webhook helper and the storefront.
+## Staging configuration
 
-## Production release record
+The dedicated NetwØrk staging project defaults to Stripe Test mode and the dedicated staging Pages origin. Set `NETWORK_STRIPE_POKER_PRICE_ID` to an active $5 USD one-time Test price. Register the same Stripe events at `https://ehoiimqjovoecqjgpksl.supabase.co/functions/v1/poker-host-webhook` and store the Test API key and that endpoint’s signing secret in the [staging Edge Function secrets](https://supabase.com/dashboard/project/ehoiimqjovoecqjgpksl/functions/secrets). Set the checkout flag in staging after configuring the endpoint.
 
-Production Supabase recorded `20261207081611_poker_host_access` when the approved migration was applied through the Supabase connector. The repository uses that version so the next GitHub Actions deployment does not attempt to recreate the same objects. The GitHub Actions `SUPABASE_ACCESS_TOKEN` is a separate credential.
+Verify that cancellation preserves the cart, a paid order unlocks hosting on the purchasing account, duplicate webhook deliveries are safe, another account cannot host, and a full refund revokes hosting. Use the NetwØrk OAuth client and FØLDED Worker connected to the same staging project.
 
-The three functions are deployed. The release smoke check confirmed that checkout reports `available: false`, unauthenticated entitlement requests return `401`, and the webhook returns `503` without a signing secret. Configure Stripe and verify fulfillment and hosting before merging the PØker production release.
+Supabase recorded the checkout migration as `20261231191226_poker_host_stripe_price` in the dedicated staging project. Production uses the repository migration version.
