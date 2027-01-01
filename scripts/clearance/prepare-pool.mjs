@@ -12,7 +12,7 @@ const supabase = `https://${project}.supabase.co`;
 const issuer = `${supabase}/auth/v1`;
 const callback = `${game}/api/auth/crashout/callback`;
 const scope = { project, game, network };
-const candidate = { folded: 'c333f3744fe82a6fab24b8c103461293d4be52da', network: 'c200e8c136594c3271035f65dcedeea30f4af445', project };
+const candidate = { folded: '95b2ab33c9572300ea835e8910ec63fe5fb3c1f3', network: '646ab28f07cc1987df0e43029f1ae2386416815a', project };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const literal = s => `'${String(s).replaceAll("'", "''")}'`;
 const required = name => {
