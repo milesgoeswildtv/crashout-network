@@ -19,8 +19,8 @@ jobs:
     env:
       WRANGLER_SEND_METRICS: 'false'
       CLOUDFLARE_ACCOUNT_ID: 79ccbd1a6b7972cb51ca01329547a726
-      FOLDED_CANDIDATE: c333f3744fe82a6fab24b8c103461293d4be52da
-      NETWORK_CANDIDATE: c200e8c136594c3271035f65dcedeea30f4af445
+      FOLDED_CANDIDATE: 95b2ab33c9572300ea835e8910ec63fe5fb3c1f3
+      NETWORK_CANDIDATE: 646ab28f07cc1987df0e43029f1ae2386416815a
     steps:
       - uses: actions/checkout@v4
         with:
@@ -54,7 +54,7 @@ jobs:
           VITE_SUPABASE_URL: https://ehoiimqjovoecqjgpksl.supabase.co
           VITE_SUPABASE_ANON_KEY: sb_publishable_KdU-xd2FAM8_grbKzHJ__g_mP4NNU-d
           BLACKGLASS_SOURCE_SHA: ${{ env.FOLDED_CANDIDATE }}
-          BLACKGLASS_SOURCE_REF: refs/heads/ops/final-clearance-folded
+          BLACKGLASS_SOURCE_REF: refs/heads/ops/launch-giveaway-folded
         run: |
           npm ci --prefix network --no-audit --no-fund
           npm run build --prefix network

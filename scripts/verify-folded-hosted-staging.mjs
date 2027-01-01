@@ -4,7 +4,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-const { createClient } = createRequire(resolve('network/package.json'))('@supabase/supabase-js');
+const { createClient } = createRequire(resolve(process.env.FOLDED_NETWORK_CHECKOUT ?? 'network', 'package.json'))('@supabase/supabase-js');
 
 const database = 'https://ehoiimqjovoecqjgpksl.supabase.co';
 const issuer = database + '/auth/v1';
@@ -12,6 +12,7 @@ const game = 'https://folded-poker-staging.afterdarklabs.workers.dev';
 const callback = game + '/api/auth/crashout/callback';
 const consentSite = 'https://crashout-network-staging.pages.dev';
 const fixtureFile = join(process.env.RUNNER_TEMP, 'folded-staging-fixtures.json');
+const evidenceDir = process.env.FOLDED_HOSTED_EVIDENCE_DIR ?? '.clearance-evidence';
 const authOptions = { auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false } };
 
 function request(url, options) {
@@ -35,6 +36,9 @@ async function openGameSession(player, clientId) {
   assert.equal(authorizationResponse.status, 302, 'Supabase rejected the staged OAuth authorization request');
   const consent = new URL(authorizationResponse.headers.get('location'));
   assert.equal(consent.origin + consent.pathname, `${consentSite}/oauth/consent`);
+  const consentPage = await request(consent);
+  assert.ok(consentPage.ok, 'Candidate Pages consent route did not load');
+  await consentPage.body?.cancel();
   const consentId = consent.searchParams.get('authorization_id');
   assert(consentId, 'The hosted OAuth server did not create an authorization');
   // Loading consent details binds the pending authorization to the signed-in user.
@@ -71,7 +75,7 @@ async function gameRequest(cookie, path, payload, expected = 200) {
 }
 
 
-async function verifyMatch() {
+async function verifyMatch(checkMatch = true) {
   const config = JSON.parse(await readFile(fixtureFile,'utf8'));
   const fixtures = [];
   try {
@@ -96,10 +100,7 @@ async function verifyMatch() {
       fixture.cookie = await openGameSession(player,config.clientId);
       const identity = await gameRequest(fixture.cookie, '/api/auth/me');
       assert.equal(identity.identity.providerId, account.id);
-      assert.equal(identity.hostAccess, false);
-      const network = authData(await player.rpc('network_member_economy_v1'), 'Read the staging NetwØrk wallet');
-      assert.equal(network.balance, 100);
-      assert.equal((await gameRequest(fixture.cookie,'/api/coin-wallet')).balance, network.balance);
+      fixture.hostAccess = identity.hostAccess;
     }
     assert.equal(new Set(fixtures.map(fixture=>fixture.cookie)).size,4);
     const session = await request(`${game}/api/auth/logout`,{method:'POST',headers:{cookie:fixtures[0].cookie,origin:game}});
@@ -108,9 +109,17 @@ async function verifyMatch() {
     await session.body?.cancel();
     await gameRequest('', '/api/auth/me', undefined, 401);
     fixtures[0].cookie = await openGameSession(fixtures[0].player,config.clientId);
-    console.log('Hosted staging OAuth, refresh, sign-out and four centralized wallet reads passed.');
-    await mkdir('.clearance-evidence',{recursive:true});
-    await writeFile('.clearance-evidence/hosted-oauth.json', JSON.stringify({timestamp:new Date().toISOString(),folded:process.env.FOLDED_CANDIDATE,network:process.env.NETWORK_CANDIDATE,accounts:4,oauth:true,refresh:true,logoutClearsSessionCookie:true,centralizedWallet:true,unlicensedHostDenied:true},null,2));
+    assert.equal((await gameRequest(fixtures[0].cookie, '/api/auth/me')).identity.providerId, config.accounts[0].id);
+    console.log('Hosted staging sign-in, consent, callback, identity, refresh, logout and re-login passed.');
+    await mkdir(evidenceDir,{recursive:true,mode:0o700});
+    await writeFile(join(evidenceDir,'hosted-oauth.json'), JSON.stringify({timestamp:new Date().toISOString(),folded:process.env.FOLDED_CANDIDATE,network:process.env.NETWORK_CANDIDATE,accounts:fixtures.length,oauth:true,refresh:true,logoutClearsSessionCookie:true,relogin:true,hostAdapterAvailable:fixtures.every(fixture=>fixture.hostAccess!==null)},null,2));
+    if (!checkMatch) return;
+    for (const fixture of fixtures) {
+      assert.equal(fixture.hostAccess, false, 'Authoritative staging host entitlement unavailable or unexpectedly granted');
+      const network = authData(await fixture.player.rpc('network_member_economy_v1'), 'Read the staging NetwØrk wallet');
+      assert.equal(network.balance, 100);
+      assert.equal((await gameRequest(fixture.cookie,'/api/coin-wallet')).balance, network.balance);
+    }
     const [host, ...guests] = fixtures;
     const terms = await gameRequest(host.cookie, '/api/tables/coin-terms');
     assert.deepEqual(terms.buy_ins, { d: 50, a: 250, o: 1500 });
@@ -159,7 +168,7 @@ async function verifyMatch() {
     const hostFinish = result.players.find(item=>item.id===host.seat).finishPlace;
     assert.equal((await gameRequest(host.cookie,'/api/coin-wallet')).balance, 50+([125,50,25,0][hostFinish-1]));
     console.log('Hosted FØLDED OAuth, tier quote, immediate listing, repeated seating, completed funded match, and cancellation refund passed.');
-    await writeFile('.clearance-evidence/hosted-casual.json', JSON.stringify({timestamp:new Date().toISOString(),completed:1,reserved:200,paid:200,refunded:50},null,2));
+    await writeFile(join(evidenceDir,'hosted-casual.json'), JSON.stringify({timestamp:new Date().toISOString(),completed:1,reserved:200,paid:200,refunded:50},null,2));
   } finally {
     for (const fixture of fixtures) {
       if (fixture.cookie) await gameRequest(fixture.cookie,'/api/auth/logout',{}).catch(()=>{});
@@ -168,7 +177,7 @@ async function verifyMatch() {
   }
 }
 
-const operations = { 'verify-match':verifyMatch };
+const operations = { 'verify-match':verifyMatch, 'verify-oauth':()=>verifyMatch(false) };
 const run = operations[process.argv[2]];
 if (!run) throw new Error('Choose a FØLDED staging operation');
 await run();
