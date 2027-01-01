@@ -5,6 +5,7 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { Pose } from './domain';
+import { cosmeticBehaviors } from './cosmeticBehaviors';
 import { createCosmeticMotion, type CosmeticMotionOptions } from './cosmeticMotion';
 import { residentProps } from './residentProps';
 import { createRig, rigPlayer } from './rig';
@@ -18,7 +19,7 @@ export function createStage(canvas: HTMLCanvasElement, live = true, ambient = fa
   const camera = new PerspectiveCamera(31, 1, .05, 30);
   const pivot = new Group();
   const rig = createRig();
-  const cosmeticMotion = motion && createCosmeticMotion(rig.root, canvas, motion);
+  const cosmeticMotion = createCosmeticMotion(rig.root, canvas, motion ?? { behaviors: cosmeticBehaviors });
   pivot.add(rig.root);
   scene.add(pivot);
   // A generated softbox studio gives leather, glass and metal real reflections at every angle.

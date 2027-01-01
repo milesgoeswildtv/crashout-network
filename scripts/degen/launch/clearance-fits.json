@@ -1,0 +1,16 @@
+{
+  "drop-arms-heartbreakers": {
+    "seamOverlap": 0.025,
+    "wristOverlap": 0.048,
+    "alignArms": true,
+    "shoulderInset": { "L": 0.025, "R": 0.105 }
+  },
+  "drop-torso-zero-hour": {
+    "shoulderCollar": [0.024, 0.014],
+    "shoulderCouplings": { "baseInset": 0.15, "baseDrop": 0.061, "bronze": [0.27, 0.16, 0.067] }
+  },
+  "drop-torso-fatal-attraction": {
+    "shoulderCollar": [0.04, 0.016],
+    "shoulderCouplings": { "baseInset": 0.16, "baseDrop": 0.05, "bronze": [0.22, 0.13, 0.064] }
+  }
+}

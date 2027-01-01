@@ -13,3 +13,5 @@ test-results/
 
 # Reproducible rigged assets baked before development and production builds.
 /public/assets/degen/v4/*.glb
+
+/src/degen/launch/staging.generated.json

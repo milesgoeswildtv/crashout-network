@@ -13,15 +13,15 @@
   },
   "drop-head-tag-face": {
     "name": "Tag Face",
-    "preview": "/assets/degen/v4/drop-head-tag-face.webp"
+    "preview": "/assets/degen/v5/drop-head-tag-face.webp"
   },
   "drop-head-snake-eyes": {
     "name": "Snake Eyes",
-    "preview": "/assets/degen/v4/drop-head-snake-eyes.webp"
+    "preview": "/assets/degen/v5/drop-head-snake-eyes.webp"
   },
   "drop-head-house-edge": {
     "name": "House Edge",
-    "preview": "/assets/degen/v4/drop-head-house-edge.webp"
+    "preview": "/assets/degen/v5/drop-head-house-edge.webp"
   },
   "drop-head-cherry-slush": {
     "name": "Cherry Slush",
@@ -86,5 +86,29 @@
   "drop-head-seven-years": {
     "name": "Seven Years",
     "preview": "/assets/degen/v4/drop-head-seven-years.webp"
+  },
+  "drop-head-big-talk": {
+    "name": "Big Talk",
+    "preview": "/assets/degen/v5/drop-head-big-talk.webp"
+  },
+  "drop-head-dead-lens": {
+    "name": "Dead Lens",
+    "preview": "/assets/degen/v5/drop-head-dead-lens.webp"
+  },
+  "drop-head-feedback": {
+    "name": "Feedback",
+    "preview": "/assets/degen/v5/drop-head-feedback.webp"
+  },
+  "drop-head-pretty-psycho": {
+    "name": "Pretty Psycho",
+    "preview": "/assets/degen/v5/drop-head-pretty-psycho.webp"
+  },
+  "drop-head-four-eyes": {
+    "name": "Four Eyes",
+    "preview": "/assets/degen/v5/drop-head-four-eyes.webp"
+  },
+  "drop-head-scrapjaw": {
+    "name": "Scrapjaw",
+    "preview": "/assets/degen/v5/drop-head-scrapjaw.webp"
   }
 }

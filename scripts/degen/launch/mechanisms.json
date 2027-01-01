@@ -1,0 +1,32 @@
+{
+  "drop-torso-subhuman": {
+    "duration": [0.55, 0.85],
+    "idle": [1.4, 3.7],
+    "tracks": [{"node":"speaker_cone","channel":"position","axis":"z","keys":[[0,0],[0.18,0.014],[0.34,-0.006],[0.51,0.01],[0.7,-0.003],[1,0]]}]
+  },
+  "drop-head-dead-lens": {
+    "duration": [1.9, 3.2],
+    "idle": [2.5, 6.8],
+    "tracks": [{"node":"aperture","channel":"rotation","axis":"z","keys":[[0,0],[0.58,1.38],[0.9,1.56],[1,0]]}]
+  },
+  "drop-torso-dead-inside": {
+    "duration": [0.58, 0.78],
+    "idle": [0.12, 0.28],
+    "tracks": [{"node":"heart","channel":"scale","axis":"x","keys":[[0,0],[0.2,0.1],[0.38,0.025],[0.57,0.07],[1,0]]},{"node":"heart","channel":"scale","axis":"y","keys":[[0,0],[0.2,0.08],[0.38,0.02],[0.57,0.055],[1,0]]},{"node":"heart","channel":"scale","axis":"z","keys":[[0,0],[0.2,0.09],[0.38,0.024],[0.57,0.06],[1,0]]}]
+  },
+  "drop-head-four-eyes": {
+    "duration": [1.6, 2.8],
+    "idle": [0.8, 2.9],
+    "tracks": [{"node":"antenna_right","channel":"rotation","axis":"z","keys":[[0,0],[0.17,0.1],[0.47,-0.075],[0.7,0.026],[1,0]]},{"node":"antenna_left","channel":"rotation","axis":"z","keys":[[0,0],[0.24,-0.03],[0.4,-0.105],[0.68,0.071],[1,0]]}]
+  },
+  "drop-torso-engine-trouble": {
+    "duration": [0.72, 1.02],
+    "idle": [0.3, 1.1],
+    "tracks": [{"node":"piston_left","channel":"position","axis":"y","keys":[[0,0],[0.25,0.021],[0.48,0],[0.7,0.016],[1,0]]},{"node":"piston_right","channel":"position","axis":"y","keys":[[0,0],[0.31,-0.012],[0.55,0.017],[0.82,-0.013],[1,0]]},{"node":"belt_drive","channel":"rotation","axis":"z","keys":[[0,0],[1,6.283185307]]}]
+  },
+  "drop-head-scrapjaw": {
+    "duration": [1.05, 1.55],
+    "idle": [2.7, 6.5],
+    "tracks": [{"node":"jaw","channel":"rotation","axis":"x","keys":[[0,0],[0.32,0.33],[0.51,0.31],[0.78,0.09],[1,0]]}]
+  }
+}

@@ -30,7 +30,7 @@ def reset():
     bpy.context.scene.render.engine = 'CYCLES'
     bpy.context.scene.cycles.device = 'CPU'
     bpy.context.scene.render.threads_mode = 'FIXED'
-    bpy.context.scene.render.threads = min(12, __import__('os').cpu_count() or 4)
+    bpy.context.scene.render.threads = min(12, len(__import__('os').sched_getaffinity(0)) if hasattr(__import__('os'), 'sched_getaffinity') else (__import__('os').cpu_count() or 4))
 
 
 def studio():
@@ -83,7 +83,7 @@ def renders(out, key, tier, center, scale, size, samples):
         ('rear',(0,1,0),center,scale,size),
     ]
     if tier == 'master':
-        target = (.025,-.120,.32) if key == 'snake-eyes' else (.020,-.135,.306)
+        target = {'snake-eyes': (.025,-.120,.32), 'zero-hour': (.020,-.135,.306)}.get(key, center)
         views.append(('detail',(.32,-1,.088),target,scale*.70,max(size,1024)))
         if key == 'zero-hour':
             views.append(('rear-detail',(.46,1,.13),(0,.08,.29),.58,max(size,1024)))

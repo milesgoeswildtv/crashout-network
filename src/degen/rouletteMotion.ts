@@ -87,13 +87,23 @@ export function sampleSpin(spin: Spin, seconds: number, settings = zeroHourSetti
 
 export function rouletteBehavior(settings = zeroHourSettings): CosmeticBehaviorFactory {
   return (module, random) => {
+    let modelSettings = settings;
+    if (typeof module.userData.rouletteJson === 'string') {
+      try {
+        const raw = JSON.parse(module.userData.rouletteJson);
+        const keys = ['outerRadius', 'seatedRadius', 'travelDepth', 'outerDepth', 'seatedDepth'] as const;
+        if (!Number.isInteger(raw.pockets) || raw.pockets < 8 || raw.pockets > 60 ||
+            keys.some(key => typeof raw[key] !== 'number' || !Number.isFinite(raw[key]) || raw[key] < .015 || raw[key] > .4)) return;
+        modelSettings = { ...settings, pockets: raw.pockets, ...Object.fromEntries(keys.map(key => [key, raw[key]])) };
+      } catch { return; }
+    }
     const rotor = module.getObjectByName('zero_hour_rotor');
     const race = module.getObjectByName('zero_hour_ball_race');
     const ball = module.getObjectByName('zero_hour_ball');
     if (!rotor || !race || !ball || ball.parent !== race) return;
     let state: RouletteState = { rotor: rotor.rotation.z, race: race.rotation.z,
       radius: ball.position.x, depth: ball.position.z };
-    let delay = idleTime(random, settings);
+    let delay = idleTime(random, modelSettings);
     let spin: Spin | undefined;
     let elapsed = 0;
 
@@ -115,20 +125,20 @@ export function rouletteBehavior(settings = zeroHourSettings): CosmeticBehaviorF
             delay -= step;
             remaining -= step;
             if (delay > 0) break;
-            spin = planSpin(state, random, settings);
+            spin = planSpin(state, random, modelSettings);
             elapsed = 0;
           }
           if (remaining > 0) {
             const step = Math.min(remaining, spin.duration - elapsed);
             elapsed += step;
             remaining -= step;
-            state = sampleSpin(spin, elapsed, settings);
+            state = sampleSpin(spin, elapsed, modelSettings);
             moving = true;
             if (elapsed >= spin.duration) {
               state.rotor = wrap(state.rotor);
               state.race = wrap(state.race);
               spin = undefined;
-              delay = idleTime(random, settings);
+              delay = idleTime(random, modelSettings);
             }
           }
         }

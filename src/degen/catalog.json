@@ -1,428 +1,4 @@
 {
-  "collections": [
-    {
-      "id": "designer-vinyl",
-      "name": "Designer Vinyl",
-      "number": "01",
-      "character": "Static Wraith",
-      "color": "#d5fb62",
-      "description": "Bone-white resin, oversized hardware and a signal that never quite comes through.",
-      "rarity": "common",
-      "poster": "/assets/degen/v2/designer-vinyl.webp",
-      "basePoster": "/assets/degen/v2/designer-vinyl-base.webp",
-      "setItems": [
-        "01-head-static-wraith",
-        "01-head-dead-frequency",
-        "01-arms-dead-air-sleeves",
-        "01-arms-copper-cuff",
-        "01-torso-signal-bomber",
-        "01-torso-signal-pack",
-        "01-legs-concrete-cargos",
-        "01-legs-utility-pouch",
-        "01-feet-grave-runners",
-        "01-feet-lucky-bolt"
-      ]
-    },
-    {
-      "id": "street-icons",
-      "name": "Street Icons",
-      "number": "02",
-      "character": "Vanta Riot",
-      "color": "#ae90ff",
-      "description": "After-dark streetwear with sharp edges and a violet streak.",
-      "rarity": "rare",
-      "poster": "/assets/degen/v2/street-icons.webp",
-      "basePoster": "/assets/degen/v2/street-icons-base.webp",
-      "setItems": [
-        "02-head-vanta-riot",
-        "02-head-night-visor",
-        "02-arms-riot-sleeves",
-        "02-arms-voltage-watch",
-        "02-torso-midnight-vest",
-        "02-torso-crossbody-rig",
-        "02-legs-rift-trousers",
-        "02-legs-drop-chain",
-        "02-feet-alley-stompers",
-        "02-feet-violet-tag"
-      ]
-    },
-    {
-      "id": "little-menaces",
-      "name": "Little Menaces",
-      "number": "03",
-      "character": "Muckjaw",
-      "color": "#ffaa72",
-      "description": "Short fuse, reinforced limbs and enough teeth to void the warranty.",
-      "rarity": "legendary",
-      "poster": "/assets/degen/v2/little-menaces.webp",
-      "basePoster": "/assets/degen/v2/little-menaces-base.webp",
-      "setItems": [
-        "03-head-muckjaw",
-        "03-head-scrap-antenna",
-        "03-arms-scrap-claws",
-        "03-arms-hazard-band",
-        "03-torso-hazard-shell",
-        "03-torso-sludge-cell",
-        "03-legs-junkyard-shorts",
-        "03-legs-scrap-case",
-        "03-feet-swamp-crushers",
-        "03-feet-fang-charm"
-      ]
-    },
-    {
-      "id": "coat-check",
-      "name": "Coat Check",
-      "number": "04",
-      "character": "Tag Face",
-      "color": "#e8d6ab",
-      "description": "Tobacco wool, ivory claim tickets and worn brass.",
-      "rarity": "common",
-      "poster": "/assets/degen/v4/coat-check.webp",
-      "basePoster": "/assets/degen/v4/coat-check.webp",
-      "setItems": [
-        "drop-head-tag-face",
-        "drop-arms-sleeve-claims",
-        "drop-torso-borrowed-wool",
-        "drop-legs-wrong-pocket",
-        "drop-feet-back-door-loafers"
-      ]
-    },
-    {
-      "id": "loaded-dice",
-      "name": "Loaded Dice",
-      "number": "05",
-      "character": "Snake Eyes",
-      "color": "#f8dfbd",
-      "description": "Ivory dice, cherry lacquer and recessed black pips.",
-      "rarity": "rare",
-      "poster": "/assets/degen/v4/loaded-dice.webp",
-      "basePoster": "/assets/degen/v4/loaded-dice.webp",
-      "setItems": [
-        "drop-head-snake-eyes",
-        "drop-arms-cup-shakers",
-        "drop-torso-pit-boss",
-        "drop-legs-bad-roll",
-        "drop-feet-boxcars"
-      ]
-    },
-    {
-      "id": "house-always-wins",
-      "name": "House Always Wins",
-      "number": "06",
-      "character": "House Edge",
-      "color": "#1f7a60",
-      "description": "A nightclub oracle in roulette lacquer, black enamel and oxblood felt.",
-      "rarity": "degen",
-      "poster": "/assets/degen/v4/house-always-wins.webp",
-      "basePoster": "/assets/degen/v4/house-always-wins.webp",
-      "setItems": [
-        "drop-head-house-edge",
-        "drop-arms-croupier-hands",
-        "drop-torso-zero-hour",
-        "drop-legs-inside-bet",
-        "drop-feet-cashout-heels"
-      ]
-    },
-    {
-      "id": "corner-store",
-      "name": "Corner Store",
-      "number": "07",
-      "character": "Cherry Slush",
-      "color": "#f13849",
-      "description": "Bottle green, foil silver and cherry red under fluorescent light.",
-      "rarity": "common",
-      "poster": "/assets/degen/v4/corner-store.webp",
-      "basePoster": "/assets/degen/v4/corner-store.webp",
-      "setItems": [
-        "drop-head-cherry-slush",
-        "drop-arms-receipt-rollers",
-        "drop-torso-fridge-door-fleece",
-        "drop-legs-carryout-cargos",
-        "drop-feet-aisle-slides"
-      ]
-    },
-    {
-      "id": "closing-time",
-      "name": "Closing Time",
-      "number": "08",
-      "character": "Last Lime",
-      "color": "#b2cd39",
-      "description": "Black twill, lime peel and tarnished nickel after last call.",
-      "rarity": "common",
-      "poster": "/assets/degen/v4/closing-time.webp",
-      "basePoster": "/assets/degen/v4/closing-time.webp",
-      "setItems": [
-        "drop-head-last-lime",
-        "drop-arms-glass-polishers",
-        "drop-torso-barback-vest",
-        "drop-legs-spill-trousers",
-        "drop-feet-well-shoes"
-      ]
-    },
-    {
-      "id": "lost-property",
-      "name": "Lost Property",
-      "number": "09",
-      "character": "Spare Key",
-      "color": "#b56847",
-      "description": "Mismatched finds in ochre, navy and faded cream.",
-      "rarity": "common",
-      "poster": "/assets/degen/v4/lost-property.webp",
-      "basePoster": "/assets/degen/v4/lost-property.webp",
-      "setItems": [
-        "drop-head-spare-key",
-        "drop-arms-found-gloves",
-        "drop-torso-claim-jumper",
-        "drop-legs-mislaid-plaids",
-        "drop-feet-unpaired-shoes"
-      ]
-    },
-    {
-      "id": "soundcheck",
-      "name": "Soundcheck",
-      "number": "10",
-      "character": "Foam Dome",
-      "color": "#37a5a1",
-      "description": "A venue crew uniform in washed charcoal, teal foam and aluminum.",
-      "rarity": "common",
-      "poster": "/assets/degen/v4/soundcheck.webp",
-      "basePoster": "/assets/degen/v4/soundcheck.webp",
-      "setItems": [
-        "drop-head-foam-dome",
-        "drop-arms-cable-winders",
-        "drop-torso-patch-bay-vest",
-        "drop-legs-load-in-jeans",
-        "drop-feet-road-soles"
-      ]
-    },
-    {
-      "id": "house-laundry",
-      "name": "House Laundry",
-      "number": "11",
-      "character": "Spin Cycle",
-      "color": "#adcfce",
-      "description": "Lilac enamel, lint gray and chipped porcelain.",
-      "rarity": "common",
-      "poster": "/assets/degen/v4/house-laundry.webp",
-      "basePoster": "/assets/degen/v4/house-laundry.webp",
-      "setItems": [
-        "drop-head-spin-cycle",
-        "drop-arms-peg-cuffs",
-        "drop-torso-lint-trap",
-        "drop-legs-press-lines",
-        "drop-feet-sock-hop"
-      ]
-    },
-    {
-      "id": "late-fare",
-      "name": "Late Fare",
-      "number": "12",
-      "character": "Stop Request",
-      "color": "#e6af46",
-      "description": "Bus-seat moquette, ink blue and transit yellow.",
-      "rarity": "common",
-      "poster": "/assets/degen/v4/late-fare.webp",
-      "basePoster": "/assets/degen/v4/late-fare.webp",
-      "setItems": [
-        "drop-head-stop-request",
-        "drop-arms-pull-cords",
-        "drop-torso-night-route",
-        "drop-legs-fare-folds",
-        "drop-feet-curb-hoppers"
-      ]
-    },
-    {
-      "id": "flypost",
-      "name": "Flypost",
-      "number": "13",
-      "character": "Tear Sheet",
-      "color": "#e92377",
-      "description": "Wheat paste, hot pink ink and torn black-and-white bills.",
-      "rarity": "common",
-      "poster": "/assets/degen/v4/flypost.webp",
-      "basePoster": "/assets/degen/v4/flypost.webp",
-      "setItems": [
-        "drop-head-tear-sheet",
-        "drop-arms-paste-brushes",
-        "drop-torso-bill-jacket",
-        "drop-legs-paste-ups",
-        "drop-feet-corner-peels"
-      ]
-    },
-    {
-      "id": "rental-lane",
-      "name": "Rental Lane",
-      "number": "14",
-      "character": "Split Pin",
-      "color": "#e6d4a8",
-      "description": "Bowling alley oxblood, maple and chalk cream.",
-      "rarity": "common",
-      "poster": "/assets/degen/v4/rental-lane.webp",
-      "basePoster": "/assets/degen/v4/rental-lane.webp",
-      "setItems": [
-        "drop-head-split-pin",
-        "drop-arms-score-sleeves",
-        "drop-torso-league-shirt",
-        "drop-legs-lane-wax",
-        "drop-feet-house-rentals"
-      ]
-    },
-    {
-      "id": "all-nighter",
-      "name": "All-Nighter",
-      "number": "15",
-      "character": "Bottomless",
-      "color": "#aac6bc",
-      "description": "Diner vinyl, speckled crockery and coffee-ring brown.",
-      "rarity": "common",
-      "poster": "/assets/degen/v4/all-nighter.webp",
-      "basePoster": "/assets/degen/v4/all-nighter.webp",
-      "setItems": [
-        "drop-head-bottomless",
-        "drop-arms-sugar-sleeves",
-        "drop-torso-booth-seat",
-        "drop-legs-counter-checks",
-        "drop-feet-griddle-creepers"
-      ]
-    },
-    {
-      "id": "soft-launch",
-      "name": "Soft Launch",
-      "number": "16",
-      "character": "Dust Jacket",
-      "color": "#c6ab81",
-      "description": "Dusty rose, smoke vinyl and kraft card from a record store.",
-      "rarity": "common",
-      "poster": "/assets/degen/v4/soft-launch.webp",
-      "basePoster": "/assets/degen/v4/soft-launch.webp",
-      "setItems": [
-        "drop-head-dust-jacket",
-        "drop-arms-side-b-sleeves",
-        "drop-torso-crate-digger",
-        "drop-legs-sleeve-notes",
-        "drop-feet-needle-drops"
-      ]
-    },
-    {
-      "id": "green-room",
-      "name": "Green Room",
-      "number": "17",
-      "character": "Vanity Bulb",
-      "color": "#d2b48e",
-      "description": "Moss velvet, cracked ivory paint and dull gold.",
-      "rarity": "common",
-      "poster": "/assets/degen/v4/green-room.webp",
-      "basePoster": "/assets/degen/v4/green-room.webp",
-      "setItems": [
-        "drop-head-vanity-bulb",
-        "drop-arms-curtain-calls",
-        "drop-torso-sofa-king",
-        "drop-legs-stage-drapes",
-        "drop-feet-doorstops"
-      ]
-    },
-    {
-      "id": "velvet-rope",
-      "name": "Velvet Rope",
-      "number": "18",
-      "character": "Guest Denied",
-      "color": "#b66576",
-      "description": "Door host tailoring in oxblood velvet and champagne metal.",
-      "rarity": "rare",
-      "poster": "/assets/degen/v4/velvet-rope.webp",
-      "basePoster": "/assets/degen/v4/velvet-rope.webp",
-      "setItems": [
-        "drop-head-guest-denied",
-        "drop-arms-queue-cutters",
-        "drop-torso-house-list",
-        "drop-legs-door-policy",
-        "drop-feet-last-entry"
-      ]
-    },
-    {
-      "id": "pirate-signal",
-      "name": "Pirate Signal",
-      "number": "19",
-      "character": "Dead Channel",
-      "color": "#a078ec",
-      "description": "Pirate radio hardware in smoked acrylic, violet cable and tin.",
-      "rarity": "rare",
-      "poster": "/assets/degen/v4/pirate-signal.webp",
-      "basePoster": "/assets/degen/v4/pirate-signal.webp",
-      "setItems": [
-        "drop-head-dead-channel",
-        "drop-arms-coil-sleeves",
-        "drop-torso-off-air",
-        "drop-legs-scanline-slacks",
-        "drop-feet-ground-loops"
-      ]
-    },
-    {
-      "id": "funeral-guest",
-      "name": "Funeral Guest",
-      "number": "20",
-      "character": "Wake Veil",
-      "color": "#80758c",
-      "description": "Mourning dress in ink lace, jet glass and tarnished silver.",
-      "rarity": "rare",
-      "poster": "/assets/degen/v4/funeral-guest.webp",
-      "basePoster": "/assets/degen/v4/funeral-guest.webp",
-      "setItems": [
-        "drop-head-wake-veil",
-        "drop-arms-condolence-gloves",
-        "drop-torso-black-envelope",
-        "drop-legs-procession",
-        "drop-feet-pallbearers"
-      ]
-    },
-    {
-      "id": "afterparty-aquarium",
-      "name": "Afterparty Aquarium",
-      "number": "21",
-      "character": "Tank Face",
-      "color": "#fc897f",
-      "description": "Blue glass, coral vinyl and pearl satin on a sleepy aquarium mascot.",
-      "rarity": "rare",
-      "poster": "/assets/degen/v4/afterparty-aquarium.webp",
-      "basePoster": "/assets/degen/v4/afterparty-aquarium.webp",
-      "setItems": [
-        "drop-head-tank-face",
-        "drop-arms-fin-fans",
-        "drop-torso-bubble-tank",
-        "drop-legs-gill-pleats",
-        "drop-feet-reef-walkers"
-      ]
-    },
-    {
-      "id": "mirror-ball-debt",
-      "name": "Mirror Ball Debt",
-      "number": "22",
-      "character": "Seven Years",
-      "color": "#a7bec9",
-      "description": "Broken mirror, black velvet and exposed copper solder.",
-      "rarity": "rare",
-      "poster": "/assets/degen/v4/mirror-ball-debt.webp",
-      "basePoster": "/assets/degen/v4/mirror-ball-debt.webp",
-      "setItems": [
-        "drop-head-seven-years",
-        "drop-arms-solder-sleeves",
-        "drop-torso-ballroom-debt",
-        "drop-legs-shattered-flares",
-        "drop-feet-last-dance"
-      ]
-    },
-    {
-      "id": "individual-release",
-      "name": "Individual release",
-      "number": "23",
-      "character": "Accessories",
-      "color": "#cdab7d",
-      "description": "Individual accessories for the DeØen Workshop.",
-      "rarity": "common",
-      "poster": "/assets/degen/v4/drop-head-ticket-stub-halo.webp",
-      "setItems": []
-    }
-  ],
   "items": [
     {
       "id": "01-head-static-wraith",
@@ -1653,17 +1229,16 @@
     {
       "id": "drop-head-tag-face",
       "name": "Tag Face",
+      "description": "HEAD only, Tag Face. Sleepy irritated exaggerated sculpted ivory face, weathered resin, drooping visible right eye, tobacco-brown thick textured newsboy cap, brass paper clip and cream folded claim ticket covering character-left eye; retain slight grimace and individual sculpted ears. Short neck peg only. One head, face forward.",
       "collection": "coat-check",
       "kind": "primary",
       "slot": "head",
-      "rarity": "common",
-      "tier": "Ð",
-      "description": "A curled paper claim ticket shades one sleepy eye.",
-      "model": "/assets/degen/v4/drop-head-tag-face.glb",
-      "preview": "/assets/degen/v4/drop-head-tag-face.webp",
+      "rarity": "rare",
+      "tier": "A",
       "rig": "degen-rigid-v1",
       "profile": "standard",
-      "assetVersion": 4,
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
       "materials": "embedded-pbr",
       "unlock": "exchange",
       "sockets": [
@@ -1707,22 +1282,23 @@
           ],
           "fit": "universal"
         }
-      ]
+      ],
+      "model": "/assets/degen/v5/drop-head-tag-face.glb",
+      "preview": "/assets/degen/v5/drop-head-tag-face.webp"
     },
     {
       "id": "drop-arms-sleeve-claims",
       "name": "Sleeve Claims",
+      "description": "Asymmetric tobacco wool and distressed leather sleeves, finished with brass claim-ticket loops, wrist wraps and a fingerless glove.",
       "collection": "coat-check",
       "kind": "primary",
       "slot": "arms",
-      "rarity": "common",
-      "tier": "Ð",
-      "description": "Rolled cuffs carry double brass ticket loops.",
-      "model": "/assets/degen/v4/drop-arms-sleeve-claims.glb",
-      "preview": "/assets/degen/v4/drop-arms-sleeve-claims.webp",
+      "rarity": "rare",
+      "tier": "A",
       "rig": "degen-rigid-v1",
       "profile": "standard",
-      "assetVersion": 4,
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
       "materials": "embedded-pbr",
       "unlock": "exchange",
       "sockets": [
@@ -1751,22 +1327,23 @@
           ],
           "fit": "universal"
         }
-      ]
+      ],
+      "model": "/assets/degen/v5/drop-arms-sleeve-claims.glb",
+      "preview": "/assets/degen/v5/drop-arms-sleeve-claims.webp"
     },
     {
       "id": "drop-torso-borrowed-wool",
       "name": "Borrowed Wool",
+      "description": "TORSO only, Borrowed Wool: oversized cropped tobacco wool double-breasted pea jacket body, high popped wide collar and structured lapels, distressed brass buttons, antique stitchwork, layered dark espresso shirt, clearly open shoulder sockets and lower waist connection, NO arms, NO head, NO legs, no hands. Preserve bulky fit and fabric thickness.",
       "collection": "coat-check",
       "kind": "primary",
       "slot": "torso",
-      "rarity": "common",
-      "tier": "Ð",
-      "description": "A cropped pea coat closes with one mismatched brass button.",
-      "model": "/assets/degen/v4/drop-torso-borrowed-wool.glb",
-      "preview": "/assets/degen/v4/drop-torso-borrowed-wool.webp",
+      "rarity": "rare",
+      "tier": "A",
       "rig": "degen-rigid-v1",
       "profile": "standard",
-      "assetVersion": 4,
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
       "materials": "embedded-pbr",
       "unlock": "exchange",
       "sockets": [
@@ -1810,22 +1387,23 @@
           ],
           "fit": "universal"
         }
-      ]
+      ],
+      "model": "/assets/degen/v5/drop-torso-borrowed-wool.glb",
+      "preview": "/assets/degen/v5/drop-torso-borrowed-wool.webp"
     },
     {
       "id": "drop-legs-wrong-pocket",
       "name": "Wrong Pocket",
+      "description": "LEGS module only, Wrong Pocket: one complete paired hip-to-ankle piece, voluminous charcoal/tobacco tailored cargo trousers with unusual character-right giant offset envelope pocket and visible folded claim ticket, aged cream seam stitching, belt loops, articulated knee breaks, matching neutral ankle stubs. No feet or torso. Match reference silhouette, leg lengths and authentic textile detail.",
       "collection": "coat-check",
       "kind": "primary",
       "slot": "legs",
-      "rarity": "common",
-      "tier": "Ð",
-      "description": "A deep envelope pocket wraps one pleated thigh.",
-      "model": "/assets/degen/v4/drop-legs-wrong-pocket.glb",
-      "preview": "/assets/degen/v4/drop-legs-wrong-pocket.webp",
+      "rarity": "rare",
+      "tier": "A",
       "rig": "degen-rigid-v1",
       "profile": "standard",
-      "assetVersion": 4,
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
       "materials": "embedded-pbr",
       "unlock": "exchange",
       "sockets": [
@@ -1869,22 +1447,23 @@
           ],
           "fit": "universal"
         }
-      ]
+      ],
+      "model": "/assets/degen/v5/drop-legs-wrong-pocket.glb",
+      "preview": "/assets/degen/v5/drop-legs-wrong-pocket.webp"
     },
     {
       "id": "drop-feet-back-door-loafers",
       "name": "Back Door Loafers",
+      "description": "FEET module only: one distinct matching pair of chunky black/brown split-toe platform loafers, antique brass staples/hardware, aged pale textured platform soles, visible ankle openings. Keep both shoes separated on same plane, balanced three-quarter frontal product view, both unobscured with no legs. Exactly two shoes, no extra objects.",
       "collection": "coat-check",
       "kind": "primary",
       "slot": "feet",
-      "rarity": "common",
-      "tier": "Ð",
-      "description": "Brass staples close the split seams of low loafers.",
-      "model": "/assets/degen/v4/drop-feet-back-door-loafers.glb",
-      "preview": "/assets/degen/v4/drop-feet-back-door-loafers.webp",
+      "rarity": "rare",
+      "tier": "A",
       "rig": "degen-rigid-v1",
       "profile": "standard",
-      "assetVersion": 4,
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
       "materials": "embedded-pbr",
       "unlock": "exchange",
       "sockets": [
@@ -1928,22 +1507,23 @@
           ],
           "fit": "universal"
         }
-      ]
+      ],
+      "model": "/assets/degen/v5/drop-feet-back-door-loafers.glb",
+      "preview": "/assets/degen/v5/drop-feet-back-door-loafers.webp"
     },
     {
       "id": "drop-head-snake-eyes",
       "name": "Snake Eyes",
+      "description": "An aged vinyl sneer with ivory dice lodged in the eye socket and cheek, sculpted spikes, a narrowed stare and recessed black pips.",
       "collection": "loaded-dice",
       "kind": "primary",
       "slot": "head",
       "rarity": "rare",
       "tier": "A",
-      "description": "Two offset die-shaped eye sockets share a beveled brow.",
-      "model": "/assets/degen/v4/drop-head-snake-eyes.glb",
-      "preview": "/assets/degen/v4/drop-head-snake-eyes.webp",
       "rig": "degen-rigid-v1",
       "profile": "street",
-      "assetVersion": 4,
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
       "materials": "embedded-pbr",
       "unlock": "exchange",
       "sockets": [
@@ -1987,22 +1567,23 @@
           ],
           "fit": "universal"
         }
-      ]
+      ],
+      "model": "/assets/degen/v5/drop-head-snake-eyes.glb",
+      "preview": "/assets/degen/v5/drop-head-snake-eyes.webp"
     },
     {
       "id": "drop-arms-cup-shakers",
       "name": "Cup Shakers",
+      "description": "ARMS module only, Cup Shakers: exactly two separate full arms in neutral hanging position from shoulder openings to hands, no torso. Worn charcoal black leather varsity sleeves, actual brass dice charms on upper arms, dimensional dice cube wrist cuffs, dark fingerless gloves with individually sculpted fingers, articulated elbows. Side-by-side with transparent gap, both complete and clearly separated. Match existing approved streetwear.",
       "collection": "loaded-dice",
       "kind": "primary",
       "slot": "arms",
       "rarity": "rare",
       "tier": "A",
-      "description": "Leather dice-cup cuffs flare over the wrists.",
-      "model": "/assets/degen/v4/drop-arms-cup-shakers.glb",
-      "preview": "/assets/degen/v4/drop-arms-cup-shakers.webp",
       "rig": "degen-rigid-v1",
       "profile": "street",
-      "assetVersion": 4,
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
       "materials": "embedded-pbr",
       "unlock": "exchange",
       "sockets": [
@@ -2031,22 +1612,23 @@
           ],
           "fit": "universal"
         }
-      ]
+      ],
+      "model": "/assets/degen/v5/drop-arms-cup-shakers.glb",
+      "preview": "/assets/degen/v5/drop-arms-cup-shakers.webp"
     },
     {
       "id": "drop-torso-pit-boss",
       "name": "Pit Boss",
+      "description": "TORSO only, Pit Boss: deep oxblood vintage varsity bomber body with dark leather trim, characteristic cream-and-maroon striped ribbing, realistic metal zipper, chunky gold chain on black knitted shirt, torn off-white undershirt edge, open shoulder connections and waist connection. No sleeves, arms or head. Authentic expensive streetwear texture, preserved cropped oversized shape.",
       "collection": "loaded-dice",
       "kind": "primary",
       "slot": "torso",
       "rarity": "rare",
       "tier": "A",
-      "description": "Inset pip buttons close a satin-backed waistcoat.",
-      "model": "/assets/degen/v4/drop-torso-pit-boss.glb",
-      "preview": "/assets/degen/v4/drop-torso-pit-boss.webp",
       "rig": "degen-rigid-v1",
       "profile": "street",
-      "assetVersion": 4,
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
       "materials": "embedded-pbr",
       "unlock": "exchange",
       "sockets": [
@@ -2090,22 +1672,23 @@
           ],
           "fit": "universal"
         }
-      ]
+      ],
+      "model": "/assets/degen/v5/drop-torso-pit-boss.glb",
+      "preview": "/assets/degen/v5/drop-torso-pit-boss.webp"
     },
     {
       "id": "drop-legs-bad-roll",
       "name": "Bad Roll",
+      "description": "LEGS module only, Bad Roll: one complete pair of baggy charcoal-black street cargo pants from waist to ankles with oxblood piping, large recessed aged ivory dice-pip panels on thighs, character-right hip chain, cargo pocket and black cuffs, sculpted articulated knee breaks, no shoes. Match reference exactly, avoid generic skinny fit.",
       "collection": "loaded-dice",
       "kind": "primary",
       "slot": "legs",
       "rarity": "rare",
       "tier": "A",
-      "description": "Recessed pip panels sweep across the hips of bias-cut trousers.",
-      "model": "/assets/degen/v4/drop-legs-bad-roll.glb",
-      "preview": "/assets/degen/v4/drop-legs-bad-roll.webp",
       "rig": "degen-rigid-v1",
       "profile": "street",
-      "assetVersion": 4,
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
       "materials": "embedded-pbr",
       "unlock": "exchange",
       "sockets": [
@@ -2149,22 +1732,23 @@
           ],
           "fit": "universal"
         }
-      ]
+      ],
+      "model": "/assets/degen/v5/drop-legs-bad-roll.glb",
+      "preview": "/assets/degen/v5/drop-legs-bad-roll.webp"
     },
     {
       "id": "drop-feet-boxcars",
       "name": "Boxcars",
+      "description": "FEET module only, Boxcars: exactly one separated pair of substantial platform sneakers deep cherry red patent leather and aged charcoal material, scuffed rich texture, robust black soles, recessed ivory dice heel inserts with black pips, laces and gold eyelets. Both boots visible, slightly angled so side dice heel detail reads, no legs or other parts.",
       "collection": "loaded-dice",
       "kind": "primary",
       "slot": "feet",
       "rarity": "rare",
       "tier": "A",
-      "description": "Double-cube heels support low lacquered lace-ups.",
-      "model": "/assets/degen/v4/drop-feet-boxcars.glb",
-      "preview": "/assets/degen/v4/drop-feet-boxcars.webp",
       "rig": "degen-rigid-v1",
       "profile": "street",
-      "assetVersion": 4,
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
       "materials": "embedded-pbr",
       "unlock": "exchange",
       "sockets": [
@@ -2208,22 +1792,23 @@
           ],
           "fit": "universal"
         }
-      ]
+      ],
+      "model": "/assets/degen/v5/drop-feet-boxcars.glb",
+      "preview": "/assets/degen/v5/drop-feet-boxcars.webp"
     },
     {
       "id": "drop-head-house-edge",
       "name": "House Edge",
+      "description": "HEAD only, House Edge: original menacing and bored aged ivory vinyl face, narrow emerald green eyes under sharply sculpted heavy black brows, slick sculpted swept-back dark black hair, shaved sides, long subtle crack marks and asymmetrical sneer. Short neutral neck connector only. No roulette on head, no jewelry or costume torso. Match face and proportions closely, keep dark styling.",
       "collection": "house-always-wins",
       "kind": "primary",
       "slot": "head",
-      "rarity": "degen",
-      "tier": "Ø",
-      "description": "A recessed roulette wheel frames a porcelain half-smile and a single green pocket.",
-      "model": "/assets/degen/v4/drop-head-house-edge.glb",
-      "preview": "/assets/degen/v4/drop-head-house-edge.webp",
+      "rarity": "rare",
+      "tier": "A",
       "rig": "degen-rigid-v1",
       "profile": "compact",
-      "assetVersion": 4,
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
       "materials": "embedded-pbr",
       "unlock": "exchange",
       "sockets": [
@@ -2267,22 +1852,23 @@
           ],
           "fit": "universal"
         }
-      ]
+      ],
+      "model": "/assets/degen/v5/drop-head-house-edge.glb",
+      "preview": "/assets/degen/v5/drop-head-house-edge.webp"
     },
     {
       "id": "drop-arms-croupier-hands",
       "name": "Croupier Hands",
+      "description": "ARMS module only, Croupier Hands: exactly two full matching-scale separated arms from shoulder socket openings to fingers, hanging in neutral position. Weathered oxblood velvet sleeves with distressed layered black leather straps, antique brass buckles and small chains, aged brass fan-shaped cuffs, black leather articulated gloves, dark gold rings. No torso, no unrelated objects, no weapon. Each arm distinct and both fully visible with transparent gap.",
       "collection": "house-always-wins",
       "kind": "primary",
       "slot": "arms",
-      "rarity": "degen",
-      "tier": "Ø",
-      "description": "Segmented enamel sleeves terminate in fan-shaped lacquer cuffs.",
-      "model": "/assets/degen/v4/drop-arms-croupier-hands.glb",
-      "preview": "/assets/degen/v4/drop-arms-croupier-hands.webp",
+      "rarity": "rare",
+      "tier": "A",
       "rig": "degen-rigid-v1",
       "profile": "compact",
-      "assetVersion": 4,
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
       "materials": "embedded-pbr",
       "unlock": "exchange",
       "sockets": [
@@ -2311,22 +1897,23 @@
           ],
           "fit": "universal"
         }
-      ]
+      ],
+      "model": "/assets/degen/v5/drop-arms-croupier-hands.glb",
+      "preview": "/assets/degen/v5/drop-arms-croupier-hands.webp"
     },
     {
       "id": "drop-torso-zero-hour",
       "name": "Zero Hour",
+      "description": "A roulette mechanism built into the body, with a spinning brass rotor, captive ivory ball, exposed gearing and torn oxblood velvet.",
       "collection": "house-always-wins",
       "kind": "primary",
       "slot": "torso",
-      "rarity": "degen",
-      "tier": "Ø",
-      "description": "A sculpted felt chest is framed by a stepped roulette rim.",
-      "model": "/assets/degen/v4/drop-torso-zero-hour.glb",
-      "preview": "/assets/degen/v4/drop-torso-zero-hour.webp",
+      "rarity": "rare",
+      "tier": "A",
       "rig": "degen-rigid-v1",
       "profile": "compact",
-      "assetVersion": 4,
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
       "materials": "embedded-pbr",
       "unlock": "exchange",
       "sockets": [
@@ -2370,22 +1957,23 @@
           ],
           "fit": "universal"
         }
-      ]
+      ],
+      "model": "/assets/degen/v5/drop-torso-zero-hour.glb",
+      "preview": "/assets/degen/v5/drop-torso-zero-hour.webp"
     },
     {
       "id": "drop-legs-inside-bet",
       "name": "Inside Bet",
+      "description": "LEGS module only, Inside Bet: one pair of voluminous black street-tech trousers with oversized sculpted folds, oxblood angular leather panels, brass buckles and hip-mounted chain, broad straps, waist opening and ankle connections, no shoes. Maintain dramatic baggy silhouette and original black-red-brass material architecture.",
       "collection": "house-always-wins",
       "kind": "primary",
       "slot": "legs",
-      "rarity": "degen",
-      "tier": "Ø",
-      "description": "Articulated thigh panels carry brass dividers that open at the knee.",
-      "model": "/assets/degen/v4/drop-legs-inside-bet.glb",
-      "preview": "/assets/degen/v4/drop-legs-inside-bet.webp",
+      "rarity": "rare",
+      "tier": "A",
       "rig": "degen-rigid-v1",
       "profile": "compact",
-      "assetVersion": 4,
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
       "materials": "embedded-pbr",
       "unlock": "exchange",
       "sockets": [
@@ -2429,22 +2017,23 @@
           ],
           "fit": "universal"
         }
-      ]
+      ],
+      "model": "/assets/degen/v5/drop-legs-inside-bet.glb",
+      "preview": "/assets/degen/v5/drop-legs-inside-bet.webp"
     },
     {
       "id": "drop-feet-cashout-heels",
       "name": "Cashout Heels",
+      "description": "FEET module only, Cashout Heels: exactly two massive industrial black leather platform cage boots, blackened brass frames that form open side heel cages with clearly visible captive ivory roulette ball in each heel, brass eyelets, leather laces, worn dark thick soles and an ankle opening, three-quarter front view to show cage mechanisms. Feet only, separated pair with transparent gap, no legs.",
       "collection": "house-always-wins",
       "kind": "primary",
       "slot": "feet",
-      "rarity": "degen",
-      "tier": "Ø",
-      "description": "Three arched brass spokes cage an ivory ball in each heel.",
-      "model": "/assets/degen/v4/drop-feet-cashout-heels.glb",
-      "preview": "/assets/degen/v4/drop-feet-cashout-heels.webp",
+      "rarity": "rare",
+      "tier": "A",
       "rig": "degen-rigid-v1",
       "profile": "compact",
-      "assetVersion": 4,
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
       "materials": "embedded-pbr",
       "unlock": "exchange",
       "sockets": [
@@ -2488,7 +2077,9 @@
           ],
           "fit": "universal"
         }
-      ]
+      ],
+      "model": "/assets/degen/v5/drop-feet-cashout-heels.glb",
+      "preview": "/assets/degen/v5/drop-feet-cashout-heels.webp"
     },
     {
       "id": "drop-head-cherry-slush",
@@ -8243,6 +7834,2248 @@
         0
       ],
       "excludes": []
+    },
+    {
+      "id": "drop-head-big-talk",
+      "name": "Big Talk",
+      "description": "Fully exposed dark brown face, braided hair with steel rings, confident asymmetric grin, polished chrome grills. No slab, mask, eye patch or face covering.",
+      "collection": "block-boss",
+      "kind": "primary",
+      "slot": "head",
+      "rarity": "rare",
+      "tier": "A",
+      "rig": "degen-rigid-v1",
+      "profile": "street",
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "crown",
+          "bone": "head",
+          "position": [
+            0,
+            0.65,
+            0
+          ],
+          "fit": "block-boss"
+        },
+        {
+          "id": "temple",
+          "bone": "head",
+          "position": [
+            -0.223,
+            0.38,
+            0.06
+          ],
+          "rotation": [
+            0,
+            -0.83,
+            0
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "bridge",
+          "bone": "head",
+          "position": [
+            0,
+            0.34,
+            0.202
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "fit": "universal"
+        }
+      ],
+      "model": "/assets/degen/v5/drop-head-big-talk.glb",
+      "preview": "/assets/degen/v5/drop-head-big-talk.webp"
+    },
+    {
+      "id": "drop-arms-heavy-hands",
+      "name": "Heavy Hands",
+      "description": "Asymmetric sleeve pair: one oversized distressed indigo denim sleeve; opposite rolled ivory thermal and sculpted tattoo forearm; ringed fingerless black gloves.",
+      "collection": "block-boss",
+      "kind": "primary",
+      "slot": "arms",
+      "rarity": "rare",
+      "tier": "A",
+      "rig": "degen-rigid-v1",
+      "profile": "street",
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "wrist",
+          "bone": "hand.R",
+          "position": [
+            0,
+            0.025,
+            0
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "forearm",
+          "bone": "forearm.R",
+          "position": [
+            -0.058,
+            -0.133,
+            0.071
+          ],
+          "rotation": [
+            0,
+            -0.45,
+            0
+          ],
+          "fit": "universal"
+        }
+      ],
+      "model": "/assets/degen/v5/drop-arms-heavy-hands.glb",
+      "preview": "/assets/degen/v5/drop-arms-heavy-hands.webp"
+    },
+    {
+      "id": "drop-torso-block-tax",
+      "name": "Block Tax",
+      "description": "Layered cropped indigo denim shell and torn cream thermal, heavy silver chains and concrete pendant.",
+      "collection": "block-boss",
+      "kind": "primary",
+      "slot": "torso",
+      "rarity": "rare",
+      "tier": "A",
+      "rig": "degen-rigid-v1",
+      "profile": "street",
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "back",
+          "bone": "torso",
+          "position": [
+            0,
+            0.34,
+            -0.18
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "lapel",
+          "bone": "torso",
+          "position": [
+            0.151,
+            0.4,
+            0.14
+          ],
+          "rotation": [
+            0,
+            0.31,
+            0
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "chest",
+          "bone": "torso",
+          "position": [
+            -0.074,
+            0.257,
+            0.16
+          ],
+          "rotation": [
+            0,
+            -0.15,
+            0
+          ],
+          "fit": "universal"
+        }
+      ],
+      "model": "/assets/degen/v5/drop-torso-block-tax.glb",
+      "preview": "/assets/degen/v5/drop-torso-block-tax.webp"
+    },
+    {
+      "id": "drop-legs-sidewalk-stacks",
+      "name": "Sidewalk Stacks",
+      "description": "Oversized distressed blue denim cargo legs with large layered pockets, chain, black belt and rust-orange strap detail.",
+      "collection": "block-boss",
+      "kind": "primary",
+      "slot": "legs",
+      "rarity": "rare",
+      "tier": "A",
+      "rig": "degen-rigid-v1",
+      "profile": "street",
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "thigh",
+          "bone": "thigh.L",
+          "position": [
+            0.115,
+            -0.16,
+            0.03
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "belt",
+          "bone": "hips",
+          "position": [
+            0.133,
+            0.015,
+            0.125
+          ],
+          "rotation": [
+            0,
+            0.32,
+            0
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "shin",
+          "bone": "shin.L",
+          "position": [
+            0.03,
+            -0.146,
+            0.096
+          ],
+          "rotation": [
+            0,
+            0.18,
+            0
+          ],
+          "fit": "universal"
+        }
+      ],
+      "model": "/assets/degen/v5/drop-legs-sidewalk-stacks.glb",
+      "preview": "/assets/degen/v5/drop-legs-sidewalk-stacks.webp"
+    },
+    {
+      "id": "drop-feet-concrete-kicks",
+      "name": "Concrete Kicks",
+      "description": "Blue/ivory/black chunky skate sneakers with concrete heel elements and thick tread.",
+      "collection": "block-boss",
+      "kind": "primary",
+      "slot": "feet",
+      "rarity": "rare",
+      "tier": "A",
+      "rig": "degen-rigid-v1",
+      "profile": "street",
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "ankle",
+          "bone": "foot.R",
+          "position": [
+            -0.07,
+            -0.015,
+            0.063
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "lace",
+          "bone": "foot.R",
+          "position": [
+            0,
+            -0.008,
+            0.149
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "heel",
+          "bone": "foot.R",
+          "position": [
+            0,
+            -0.071,
+            -0.129
+          ],
+          "rotation": [
+            0,
+            3.141592653589793,
+            0
+          ],
+          "fit": "universal"
+        }
+      ],
+      "model": "/assets/degen/v5/drop-feet-concrete-kicks.glb",
+      "preview": "/assets/degen/v5/drop-feet-concrete-kicks.webp"
+    },
+    {
+      "id": "drop-head-dead-lens",
+      "name": "Dead Lens",
+      "description": "Graphite face, swept dark sculpted hair, acid-yellow-green mechanical camera iris replacing one orbital region, cracked vinyl, expressive remaining eye.",
+      "collection": "panic-mode",
+      "kind": "primary",
+      "slot": "head",
+      "rarity": "rare",
+      "tier": "A",
+      "rig": "degen-rigid-v1",
+      "profile": "standard",
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "crown",
+          "bone": "head",
+          "position": [
+            0,
+            0.65,
+            0
+          ],
+          "fit": "panic-mode"
+        },
+        {
+          "id": "temple",
+          "bone": "head",
+          "position": [
+            -0.223,
+            0.38,
+            0.06
+          ],
+          "rotation": [
+            0,
+            -0.83,
+            0
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "bridge",
+          "bone": "head",
+          "position": [
+            0,
+            0.34,
+            0.202
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "fit": "universal"
+        }
+      ],
+      "model": "/assets/degen/v5/drop-head-dead-lens.glb",
+      "preview": "/assets/degen/v5/drop-head-dead-lens.webp"
+    },
+    {
+      "id": "drop-arms-piston-check",
+      "name": "Piston Check",
+      "description": "One metal piston forearm, one sculpted black techwear padded sleeve, separate left and right hands.",
+      "collection": "panic-mode",
+      "kind": "primary",
+      "slot": "arms",
+      "rarity": "rare",
+      "tier": "A",
+      "rig": "degen-rigid-v1",
+      "profile": "standard",
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "wrist",
+          "bone": "hand.R",
+          "position": [
+            0,
+            0.025,
+            0
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "forearm",
+          "bone": "forearm.R",
+          "position": [
+            -0.058,
+            -0.133,
+            0.071
+          ],
+          "rotation": [
+            0,
+            -0.45,
+            0
+          ],
+          "fit": "universal"
+        }
+      ],
+      "model": "/assets/degen/v5/drop-arms-piston-check.glb",
+      "preview": "/assets/degen/v5/drop-arms-piston-check.webp"
+    },
+    {
+      "id": "drop-torso-lockdown-shell",
+      "name": "Lockdown Shell",
+      "description": "Black ripstop cropped padded vest, reflective trims, acid-lime fluid capsule and short translucent tube on chest.",
+      "collection": "panic-mode",
+      "kind": "primary",
+      "slot": "torso",
+      "rarity": "rare",
+      "tier": "A",
+      "rig": "degen-rigid-v1",
+      "profile": "standard",
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "back",
+          "bone": "torso",
+          "position": [
+            0,
+            0.34,
+            -0.18
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "lapel",
+          "bone": "torso",
+          "position": [
+            0.151,
+            0.4,
+            0.14
+          ],
+          "rotation": [
+            0,
+            0.31,
+            0
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "chest",
+          "bone": "torso",
+          "position": [
+            -0.074,
+            0.257,
+            0.16
+          ],
+          "rotation": [
+            0,
+            -0.15,
+            0
+          ],
+          "fit": "universal"
+        }
+      ],
+      "model": "/assets/degen/v5/drop-torso-lockdown-shell.glb",
+      "preview": "/assets/degen/v5/drop-torso-lockdown-shell.webp"
+    },
+    {
+      "id": "drop-legs-evac-cargos",
+      "name": "Evac Cargos",
+      "description": "Graphite parachute cargo trousers with buckles, straps, clear pockets and neon-yellow-green accents.",
+      "collection": "panic-mode",
+      "kind": "primary",
+      "slot": "legs",
+      "rarity": "rare",
+      "tier": "A",
+      "rig": "degen-rigid-v1",
+      "profile": "standard",
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "thigh",
+          "bone": "thigh.L",
+          "position": [
+            0.115,
+            -0.16,
+            0.03
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "belt",
+          "bone": "hips",
+          "position": [
+            0.133,
+            0.015,
+            0.125
+          ],
+          "rotation": [
+            0,
+            0.32,
+            0
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "shin",
+          "bone": "shin.L",
+          "position": [
+            0.03,
+            -0.146,
+            0.096
+          ],
+          "rotation": [
+            0,
+            0.18,
+            0
+          ],
+          "fit": "universal"
+        }
+      ],
+      "model": "/assets/degen/v5/drop-legs-evac-cargos.glb",
+      "preview": "/assets/degen/v5/drop-legs-evac-cargos.webp"
+    },
+    {
+      "id": "drop-feet-hazard-steps",
+      "name": "Hazard Steps",
+      "description": "Black chunky technical trainers with bright yellow-green translucent heel chambers.",
+      "collection": "panic-mode",
+      "kind": "primary",
+      "slot": "feet",
+      "rarity": "rare",
+      "tier": "A",
+      "rig": "degen-rigid-v1",
+      "profile": "standard",
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "ankle",
+          "bone": "foot.R",
+          "position": [
+            -0.07,
+            -0.015,
+            0.063
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "lace",
+          "bone": "foot.R",
+          "position": [
+            0,
+            -0.008,
+            0.149
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "heel",
+          "bone": "foot.R",
+          "position": [
+            0,
+            -0.071,
+            -0.129
+          ],
+          "rotation": [
+            0,
+            3.141592653589793,
+            0
+          ],
+          "fit": "universal"
+        }
+      ],
+      "model": "/assets/degen/v5/drop-feet-hazard-steps.glb",
+      "preview": "/assets/degen/v5/drop-feet-hazard-steps.webp"
+    },
+    {
+      "id": "drop-head-feedback",
+      "name": "Feedback",
+      "description": "Pale cracked vinyl face with vivid violet hair, one enlarged built-in ear speaker, cyan eye and chrome equalizer grill teeth.",
+      "collection": "bassline-bastard",
+      "kind": "primary",
+      "slot": "head",
+      "rarity": "rare",
+      "tier": "A",
+      "rig": "degen-rigid-v1",
+      "profile": "standard",
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "crown",
+          "bone": "head",
+          "position": [
+            0,
+            0.65,
+            0
+          ],
+          "fit": "bassline-bastard"
+        },
+        {
+          "id": "temple",
+          "bone": "head",
+          "position": [
+            -0.223,
+            0.38,
+            0.06
+          ],
+          "rotation": [
+            0,
+            -0.83,
+            0
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "bridge",
+          "bone": "head",
+          "position": [
+            0,
+            0.34,
+            0.202
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "fit": "universal"
+        }
+      ],
+      "model": "/assets/degen/v5/drop-head-feedback.glb",
+      "preview": "/assets/degen/v5/drop-head-feedback.webp"
+    },
+    {
+      "id": "drop-arms-amped-out",
+      "name": "Amped Out",
+      "description": "Black mesh upper sleeves, shiny violet club-puffer sections, silver hardware and cuffs, fingerless gloves, sculpted hands.",
+      "collection": "bassline-bastard",
+      "kind": "primary",
+      "slot": "arms",
+      "rarity": "rare",
+      "tier": "A",
+      "rig": "degen-rigid-v1",
+      "profile": "standard",
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "wrist",
+          "bone": "hand.R",
+          "position": [
+            0,
+            0.025,
+            0
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "forearm",
+          "bone": "forearm.R",
+          "position": [
+            -0.058,
+            -0.133,
+            0.071
+          ],
+          "rotation": [
+            0,
+            -0.45,
+            0
+          ],
+          "fit": "universal"
+        }
+      ],
+      "model": "/assets/degen/v5/drop-arms-amped-out.glb",
+      "preview": "/assets/degen/v5/drop-arms-amped-out.webp"
+    },
+    {
+      "id": "drop-torso-subhuman",
+      "name": "Subhuman",
+      "description": "Physical oversized subwoofer forms the BODY, circular steel surround and ragged violet iridescent cropped vest. Cyan central accent. Not a speaker decal or held object.",
+      "collection": "bassline-bastard",
+      "kind": "primary",
+      "slot": "torso",
+      "rarity": "rare",
+      "tier": "A",
+      "rig": "degen-rigid-v1",
+      "profile": "standard",
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "back",
+          "bone": "torso",
+          "position": [
+            0,
+            0.34,
+            -0.18
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "lapel",
+          "bone": "torso",
+          "position": [
+            0.151,
+            0.4,
+            0.14
+          ],
+          "rotation": [
+            0,
+            0.31,
+            0
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "chest",
+          "bone": "torso",
+          "position": [
+            -0.074,
+            0.257,
+            0.16
+          ],
+          "rotation": [
+            0,
+            -0.15,
+            0
+          ],
+          "fit": "universal"
+        }
+      ],
+      "model": "/assets/degen/v5/drop-torso-subhuman.glb",
+      "preview": "/assets/degen/v5/drop-torso-subhuman.webp"
+    },
+    {
+      "id": "drop-legs-afterhours-stacks",
+      "name": "Afterhours Stacks",
+      "description": "Glossy black and purple oversized rave cargo pants, reflective panels, straps, pockets, zips and hip belt.",
+      "collection": "bassline-bastard",
+      "kind": "primary",
+      "slot": "legs",
+      "rarity": "rare",
+      "tier": "A",
+      "rig": "degen-rigid-v1",
+      "profile": "standard",
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "thigh",
+          "bone": "thigh.L",
+          "position": [
+            0.115,
+            -0.16,
+            0.03
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "belt",
+          "bone": "hips",
+          "position": [
+            0.133,
+            0.015,
+            0.125
+          ],
+          "rotation": [
+            0,
+            0.32,
+            0
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "shin",
+          "bone": "shin.L",
+          "position": [
+            0.03,
+            -0.146,
+            0.096
+          ],
+          "rotation": [
+            0,
+            0.18,
+            0
+          ],
+          "fit": "universal"
+        }
+      ],
+      "model": "/assets/degen/v5/drop-legs-afterhours-stacks.glb",
+      "preview": "/assets/degen/v5/drop-legs-afterhours-stacks.webp"
+    },
+    {
+      "id": "drop-feet-pressure-drop",
+      "name": "Pressure Drop",
+      "description": "Chunky black/violet platforms with iridescent panels, translucent heels and cyan coils.",
+      "collection": "bassline-bastard",
+      "kind": "primary",
+      "slot": "feet",
+      "rarity": "rare",
+      "tier": "A",
+      "rig": "degen-rigid-v1",
+      "profile": "standard",
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "ankle",
+          "bone": "foot.R",
+          "position": [
+            -0.07,
+            -0.015,
+            0.063
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "lace",
+          "bone": "foot.R",
+          "position": [
+            0,
+            -0.008,
+            0.149
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "heel",
+          "bone": "foot.R",
+          "position": [
+            0,
+            -0.071,
+            -0.129
+          ],
+          "rotation": [
+            0,
+            3.141592653589793,
+            0
+          ],
+          "fit": "universal"
+        }
+      ],
+      "model": "/assets/degen/v5/drop-feet-pressure-drop.glb",
+      "preview": "/assets/degen/v5/drop-feet-pressure-drop.webp"
+    },
+    {
+      "id": "drop-head-pretty-psycho",
+      "name": "Pretty Psycho",
+      "description": "Cracked porcelain feminine face with pink heart pupils, fanged grin, lashes, tall black-pink spiked bubble pigtails and chrome barb ties. Both eyes exposed.",
+      "collection": "doll-damage",
+      "kind": "primary",
+      "slot": "head",
+      "rarity": "rare",
+      "tier": "A",
+      "rig": "degen-rigid-v1",
+      "profile": "compact",
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "crown",
+          "bone": "head",
+          "position": [
+            0,
+            0.65,
+            0
+          ],
+          "fit": "doll-damage"
+        },
+        {
+          "id": "temple",
+          "bone": "head",
+          "position": [
+            -0.223,
+            0.38,
+            0.06
+          ],
+          "rotation": [
+            0,
+            -0.83,
+            0
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "bridge",
+          "bone": "head",
+          "position": [
+            0,
+            0.34,
+            0.202
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "fit": "universal"
+        }
+      ],
+      "model": "/assets/degen/v5/drop-head-pretty-psycho.glb",
+      "preview": "/assets/degen/v5/drop-head-pretty-psycho.webp"
+    },
+    {
+      "id": "drop-arms-heartbreakers",
+      "name": "Heartbreakers",
+      "description": "Asymmetric quilted plush pink sleeves, black lace inserts; black fingerless gloves, metal hearts, dark-pink nails and small charm.",
+      "collection": "doll-damage",
+      "kind": "primary",
+      "slot": "arms",
+      "rarity": "rare",
+      "tier": "A",
+      "rig": "degen-rigid-v1",
+      "profile": "compact",
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "wrist",
+          "bone": "hand.R",
+          "position": [
+            0,
+            0.025,
+            0
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "forearm",
+          "bone": "forearm.R",
+          "position": [
+            -0.058,
+            -0.133,
+            0.071
+          ],
+          "rotation": [
+            0,
+            -0.45,
+            0
+          ],
+          "fit": "universal"
+        }
+      ],
+      "model": "/assets/degen/v5/drop-arms-heartbreakers.glb",
+      "preview": "/assets/degen/v5/drop-arms-heartbreakers.webp"
+    },
+    {
+      "id": "drop-torso-dead-inside",
+      "name": "Dead Inside",
+      "description": "Cropped sleeveless pink fuzzy moto jacket, black patent lapels, ribbed black underlayer and mechanical heart in clear chest window.",
+      "collection": "doll-damage",
+      "kind": "primary",
+      "slot": "torso",
+      "rarity": "rare",
+      "tier": "A",
+      "rig": "degen-rigid-v1",
+      "profile": "compact",
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "back",
+          "bone": "torso",
+          "position": [
+            0,
+            0.34,
+            -0.18
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "lapel",
+          "bone": "torso",
+          "position": [
+            0.151,
+            0.4,
+            0.14
+          ],
+          "rotation": [
+            0,
+            0.31,
+            0
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "chest",
+          "bone": "torso",
+          "position": [
+            -0.074,
+            0.257,
+            0.16
+          ],
+          "rotation": [
+            0,
+            -0.15,
+            0
+          ],
+          "fit": "universal"
+        }
+      ],
+      "model": "/assets/degen/v5/drop-torso-dead-inside.glb",
+      "preview": "/assets/degen/v5/drop-torso-dead-inside.webp"
+    },
+    {
+      "id": "drop-legs-brat-behavior",
+      "name": "Brat Behavior",
+      "description": "Black and pink plaid knee-length asymmetrical tailored shorts with pleated thigh panels, opaque black tights, hip heart belt and charms.",
+      "collection": "doll-damage",
+      "kind": "primary",
+      "slot": "legs",
+      "rarity": "rare",
+      "tier": "A",
+      "rig": "degen-rigid-v1",
+      "profile": "compact",
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "thigh",
+          "bone": "thigh.L",
+          "position": [
+            -0.019,
+            -0.16,
+            0.03
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "belt",
+          "bone": "hips",
+          "position": [
+            0.133,
+            0.015,
+            0.125
+          ],
+          "rotation": [
+            0,
+            0.32,
+            0
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "shin",
+          "bone": "shin.L",
+          "position": [
+            0.03,
+            -0.146,
+            0.096
+          ],
+          "rotation": [
+            0,
+            0.18,
+            0
+          ],
+          "fit": "universal"
+        }
+      ],
+      "model": "/assets/degen/v5/drop-legs-brat-behavior.glb",
+      "preview": "/assets/degen/v5/drop-legs-brat-behavior.webp"
+    },
+    {
+      "id": "drop-feet-candy-crushers",
+      "name": "Candy Crushers",
+      "description": "Pink/black patent sneakers with huge transparent candy-pink platform soles, heart lace locks.",
+      "collection": "doll-damage",
+      "kind": "primary",
+      "slot": "feet",
+      "rarity": "rare",
+      "tier": "A",
+      "rig": "degen-rigid-v1",
+      "profile": "compact",
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "ankle",
+          "bone": "foot.R",
+          "position": [
+            -0.07,
+            -0.015,
+            0.063
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "lace",
+          "bone": "foot.R",
+          "position": [
+            0,
+            -0.008,
+            0.149
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "heel",
+          "bone": "foot.R",
+          "position": [
+            0,
+            -0.071,
+            -0.129
+          ],
+          "rotation": [
+            0,
+            3.141592653589793,
+            0
+          ],
+          "fit": "universal"
+        }
+      ],
+      "model": "/assets/degen/v5/drop-feet-candy-crushers.glb",
+      "preview": "/assets/degen/v5/drop-feet-candy-crushers.webp"
+    },
+    {
+      "id": "drop-head-four-eyes",
+      "name": "Four Eyes",
+      "description": "Warm brown feminine face, all four amber eyes visible, blonde swooping sculpted bob, fluffy moth antennae and gold hoops.",
+      "collection": "moth-mami",
+      "kind": "primary",
+      "slot": "head",
+      "rarity": "rare",
+      "tier": "A",
+      "rig": "degen-rigid-v1",
+      "profile": "compact",
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "crown",
+          "bone": "head",
+          "position": [
+            0,
+            0.65,
+            0
+          ],
+          "fit": "moth-mami"
+        },
+        {
+          "id": "temple",
+          "bone": "head",
+          "position": [
+            -0.223,
+            0.38,
+            0.06
+          ],
+          "rotation": [
+            0,
+            -0.83,
+            0
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "bridge",
+          "bone": "head",
+          "position": [
+            0,
+            0.34,
+            0.202
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "fit": "universal"
+        }
+      ],
+      "model": "/assets/degen/v5/drop-head-four-eyes.glb",
+      "preview": "/assets/degen/v5/drop-head-four-eyes.webp"
+    },
+    {
+      "id": "drop-arms-soft-touch",
+      "name": "Soft Touch",
+      "description": "Cream shaggy fur sleeves, embossed leather panels, brass cuffs, fingerless black gloves and gold painted nails.",
+      "collection": "moth-mami",
+      "kind": "primary",
+      "slot": "arms",
+      "rarity": "rare",
+      "tier": "A",
+      "rig": "degen-rigid-v1",
+      "profile": "compact",
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "wrist",
+          "bone": "hand.R",
+          "position": [
+            0,
+            0.025,
+            0
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "forearm",
+          "bone": "forearm.R",
+          "position": [
+            -0.058,
+            -0.133,
+            0.071
+          ],
+          "rotation": [
+            0,
+            -0.45,
+            0
+          ],
+          "fit": "universal"
+        }
+      ],
+      "model": "/assets/degen/v5/drop-arms-soft-touch.glb",
+      "preview": "/assets/degen/v5/drop-arms-soft-touch.webp"
+    },
+    {
+      "id": "drop-torso-fatal-attraction",
+      "name": "Fatal Attraction",
+      "description": "Cream cropped faux-fur bomber with embroidered realistic moth markings, dark brown fitted zipped ribbed underlayer and brass trim.",
+      "collection": "moth-mami",
+      "kind": "primary",
+      "slot": "torso",
+      "rarity": "rare",
+      "tier": "A",
+      "rig": "degen-rigid-v1",
+      "profile": "compact",
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "back",
+          "bone": "torso",
+          "position": [
+            0,
+            0.34,
+            -0.18
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "lapel",
+          "bone": "torso",
+          "position": [
+            0.151,
+            0.4,
+            0.14
+          ],
+          "rotation": [
+            0,
+            0.31,
+            0
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "chest",
+          "bone": "torso",
+          "position": [
+            -0.074,
+            0.257,
+            0.16
+          ],
+          "rotation": [
+            0,
+            -0.15,
+            0
+          ],
+          "fit": "universal"
+        }
+      ],
+      "model": "/assets/degen/v5/drop-torso-fatal-attraction.glb",
+      "preview": "/assets/degen/v5/drop-torso-fatal-attraction.webp"
+    },
+    {
+      "id": "drop-legs-nightcrawler",
+      "name": "Nightcrawler",
+      "description": "Dramatic wide flared dark espresso/olive leather brocade trousers with moth-wing panels, relief patterns and antique-gold studs.",
+      "collection": "moth-mami",
+      "kind": "primary",
+      "slot": "legs",
+      "rarity": "rare",
+      "tier": "A",
+      "rig": "degen-rigid-v1",
+      "profile": "compact",
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "thigh",
+          "bone": "thigh.L",
+          "position": [
+            0.009,
+            -0.16,
+            0.03
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "belt",
+          "bone": "hips",
+          "position": [
+            0.133,
+            0.015,
+            0.125
+          ],
+          "rotation": [
+            0,
+            0.32,
+            0
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "shin",
+          "bone": "shin.L",
+          "position": [
+            0.03,
+            -0.146,
+            0.096
+          ],
+          "rotation": [
+            0,
+            0.18,
+            0
+          ],
+          "fit": "universal"
+        }
+      ],
+      "model": "/assets/degen/v5/drop-legs-nightcrawler.glb",
+      "preview": "/assets/degen/v5/drop-legs-nightcrawler.webp"
+    },
+    {
+      "id": "drop-feet-light-chasers",
+      "name": "Light Chasers",
+      "description": "Chunky brown platform biker shoes with gold wing motifs, brass buckle and stacked gum tread.",
+      "collection": "moth-mami",
+      "kind": "primary",
+      "slot": "feet",
+      "rarity": "rare",
+      "tier": "A",
+      "rig": "degen-rigid-v1",
+      "profile": "compact",
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "ankle",
+          "bone": "foot.R",
+          "position": [
+            -0.07,
+            -0.015,
+            0.063
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "lace",
+          "bone": "foot.R",
+          "position": [
+            0,
+            -0.008,
+            0.149
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "heel",
+          "bone": "foot.R",
+          "position": [
+            0,
+            -0.071,
+            -0.129
+          ],
+          "rotation": [
+            0,
+            3.141592653589793,
+            0
+          ],
+          "fit": "universal"
+        }
+      ],
+      "model": "/assets/degen/v5/drop-feet-light-chasers.glb",
+      "preview": "/assets/degen/v5/drop-feet-light-chasers.webp"
+    },
+    {
+      "id": "drop-head-scrapjaw",
+      "name": "Scrapjaw",
+      "description": "Completely mechanical orange rusted bulldog head, amber dual headlamp eyes, floppy metal ears, crown fins and mechanical grille jaw. No skin.",
+      "collection": "junkyard-dog",
+      "kind": "primary",
+      "slot": "head",
+      "rarity": "rare",
+      "tier": "A",
+      "rig": "degen-rigid-v1",
+      "profile": "standard",
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "crown",
+          "bone": "head",
+          "position": [
+            0,
+            0.65,
+            0
+          ],
+          "fit": "junkyard-dog"
+        },
+        {
+          "id": "temple",
+          "bone": "head",
+          "position": [
+            -0.223,
+            0.38,
+            0.06
+          ],
+          "rotation": [
+            0,
+            -0.83,
+            0
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "bridge",
+          "bone": "head",
+          "position": [
+            0,
+            0.34,
+            0.202
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "fit": "universal"
+        }
+      ],
+      "model": "/assets/degen/v5/drop-head-scrapjaw.glb",
+      "preview": "/assets/degen/v5/drop-head-scrapjaw.webp"
+    },
+    {
+      "id": "drop-arms-heavy-machinery",
+      "name": "Heavy Machinery",
+      "description": "Both mechanical piston arms, steel finger segments, orange elbow plates, knuckle panels, visible hinge joints. No flesh.",
+      "collection": "junkyard-dog",
+      "kind": "primary",
+      "slot": "arms",
+      "rarity": "rare",
+      "tier": "A",
+      "rig": "degen-rigid-v1",
+      "profile": "standard",
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "wrist",
+          "bone": "hand.R",
+          "position": [
+            0,
+            0.025,
+            0
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "forearm",
+          "bone": "forearm.R",
+          "position": [
+            -0.058,
+            -0.133,
+            0.071
+          ],
+          "rotation": [
+            0,
+            -0.45,
+            0
+          ],
+          "fit": "universal"
+        }
+      ],
+      "model": "/assets/degen/v5/drop-arms-heavy-machinery.glb",
+      "preview": "/assets/degen/v5/drop-arms-heavy-machinery.webp"
+    },
+    {
+      "id": "drop-torso-engine-trouble",
+      "name": "Engine Trouble",
+      "description": "Exposed miniature car engine torso with chrome piping, amber oil reservoir, compact visible pistons, cropped battered orange/black workwear vest.",
+      "collection": "junkyard-dog",
+      "kind": "primary",
+      "slot": "torso",
+      "rarity": "rare",
+      "tier": "A",
+      "rig": "degen-rigid-v1",
+      "profile": "standard",
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "back",
+          "bone": "torso",
+          "position": [
+            0,
+            0.34,
+            -0.18
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "lapel",
+          "bone": "torso",
+          "position": [
+            0.151,
+            0.4,
+            0.14
+          ],
+          "rotation": [
+            0,
+            0.31,
+            0
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "chest",
+          "bone": "torso",
+          "position": [
+            -0.074,
+            0.257,
+            0.16
+          ],
+          "rotation": [
+            0,
+            -0.15,
+            0
+          ],
+          "fit": "universal"
+        }
+      ],
+      "model": "/assets/degen/v5/drop-torso-engine-trouble.glb",
+      "preview": "/assets/degen/v5/drop-torso-engine-trouble.webp"
+    },
+    {
+      "id": "drop-legs-wreckage",
+      "name": "Wreckage",
+      "description": "Black distressed canvas segmented cargo panels on all-mechanical legs, chrome knee hinges and orange accent stitching.",
+      "collection": "junkyard-dog",
+      "kind": "primary",
+      "slot": "legs",
+      "rarity": "rare",
+      "tier": "A",
+      "rig": "degen-rigid-v1",
+      "profile": "standard",
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "thigh",
+          "bone": "thigh.L",
+          "position": [
+            0.115,
+            -0.16,
+            0.03
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "belt",
+          "bone": "hips",
+          "position": [
+            0.133,
+            0.015,
+            0.125
+          ],
+          "rotation": [
+            0,
+            0.32,
+            0
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "shin",
+          "bone": "shin.L",
+          "position": [
+            0.03,
+            -0.146,
+            0.096
+          ],
+          "rotation": [
+            0,
+            0.18,
+            0
+          ],
+          "fit": "universal"
+        }
+      ],
+      "model": "/assets/degen/v5/drop-legs-wreckage.glb",
+      "preview": "/assets/degen/v5/drop-legs-wreckage.webp"
+    },
+    {
+      "id": "drop-feet-burnouts",
+      "name": "Burnouts",
+      "description": "Chunky industrial street sneakers with black tire-tread soles and chipped orange steel toes, black laces and steel hardware.",
+      "collection": "junkyard-dog",
+      "kind": "primary",
+      "slot": "feet",
+      "rarity": "rare",
+      "tier": "A",
+      "rig": "degen-rigid-v1",
+      "profile": "standard",
+      "assetVersion": 5,
+      "runtimeProfile": "launch-hf",
+      "materials": "embedded-pbr",
+      "unlock": "exchange",
+      "sockets": [
+        {
+          "id": "ankle",
+          "bone": "foot.R",
+          "position": [
+            -0.07,
+            -0.015,
+            0.063
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "lace",
+          "bone": "foot.R",
+          "position": [
+            0,
+            -0.008,
+            0.149
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "fit": "universal"
+        },
+        {
+          "id": "heel",
+          "bone": "foot.R",
+          "position": [
+            0,
+            -0.071,
+            -0.129
+          ],
+          "rotation": [
+            0,
+            3.141592653589793,
+            0
+          ],
+          "fit": "universal"
+        }
+      ],
+      "model": "/assets/degen/v5/drop-feet-burnouts.glb",
+      "preview": "/assets/degen/v5/drop-feet-burnouts.webp"
+    }
+  ],
+  "collections": [
+    {
+      "id": "designer-vinyl",
+      "name": "Designer Vinyl",
+      "number": "01",
+      "character": "Static Wraith",
+      "color": "#d5fb62",
+      "description": "Bone-white resin, oversized hardware and a signal that never quite comes through.",
+      "rarity": "common",
+      "poster": "/assets/degen/v2/designer-vinyl.webp",
+      "basePoster": "/assets/degen/v2/designer-vinyl-base.webp",
+      "setItems": [
+        "01-head-static-wraith",
+        "01-head-dead-frequency",
+        "01-arms-dead-air-sleeves",
+        "01-arms-copper-cuff",
+        "01-torso-signal-bomber",
+        "01-torso-signal-pack",
+        "01-legs-concrete-cargos",
+        "01-legs-utility-pouch",
+        "01-feet-grave-runners",
+        "01-feet-lucky-bolt"
+      ]
+    },
+    {
+      "id": "street-icons",
+      "name": "Street Icons",
+      "number": "02",
+      "character": "Vanta Riot",
+      "color": "#ae90ff",
+      "description": "After-dark streetwear with sharp edges and a violet streak.",
+      "rarity": "rare",
+      "poster": "/assets/degen/v2/street-icons.webp",
+      "basePoster": "/assets/degen/v2/street-icons-base.webp",
+      "setItems": [
+        "02-head-vanta-riot",
+        "02-head-night-visor",
+        "02-arms-riot-sleeves",
+        "02-arms-voltage-watch",
+        "02-torso-midnight-vest",
+        "02-torso-crossbody-rig",
+        "02-legs-rift-trousers",
+        "02-legs-drop-chain",
+        "02-feet-alley-stompers",
+        "02-feet-violet-tag"
+      ]
+    },
+    {
+      "id": "little-menaces",
+      "name": "Little Menaces",
+      "number": "03",
+      "character": "Muckjaw",
+      "color": "#ffaa72",
+      "description": "Short fuse, reinforced limbs and enough teeth to void the warranty.",
+      "rarity": "legendary",
+      "poster": "/assets/degen/v2/little-menaces.webp",
+      "basePoster": "/assets/degen/v2/little-menaces-base.webp",
+      "setItems": [
+        "03-head-muckjaw",
+        "03-head-scrap-antenna",
+        "03-arms-scrap-claws",
+        "03-arms-hazard-band",
+        "03-torso-hazard-shell",
+        "03-torso-sludge-cell",
+        "03-legs-junkyard-shorts",
+        "03-legs-scrap-case",
+        "03-feet-swamp-crushers",
+        "03-feet-fang-charm"
+      ]
+    },
+    {
+      "id": "coat-check",
+      "name": "Coat Check",
+      "number": "01",
+      "character": "Tag Face",
+      "description": "Tobacco wool, tarnished brass and a coat nobody came back for.",
+      "color": "#b19978",
+      "rarity": "rare",
+      "poster": "/assets/degen/v5/coat-check.webp",
+      "basePoster": "/assets/degen/v5/coat-check.webp",
+      "setItems": [
+        "drop-head-tag-face",
+        "drop-arms-sleeve-claims",
+        "drop-torso-borrowed-wool",
+        "drop-legs-wrong-pocket",
+        "drop-feet-back-door-loafers"
+      ]
+    },
+    {
+      "id": "loaded-dice",
+      "name": "Loaded Dice",
+      "number": "02",
+      "character": "Snake Eyes",
+      "description": "Oxblood varsity layers, cast ivory and a face that took the bet personally.",
+      "color": "#ad704f",
+      "rarity": "rare",
+      "poster": "/assets/degen/v5/loaded-dice.webp",
+      "basePoster": "/assets/degen/v5/loaded-dice.webp",
+      "setItems": [
+        "drop-head-snake-eyes",
+        "drop-arms-cup-shakers",
+        "drop-torso-pit-boss",
+        "drop-legs-bad-roll",
+        "drop-feet-boxcars"
+      ]
+    },
+    {
+      "id": "house-always-wins",
+      "name": "House Always Wins",
+      "number": "03",
+      "character": "House Edge",
+      "description": "An exposed roulette mechanism, antique brass and ruined velvet.",
+      "color": "#ab794a",
+      "rarity": "rare",
+      "poster": "/assets/degen/v5/house-always-wins.webp",
+      "basePoster": "/assets/degen/v5/house-always-wins.webp",
+      "setItems": [
+        "drop-head-house-edge",
+        "drop-arms-croupier-hands",
+        "drop-torso-zero-hour",
+        "drop-legs-inside-bet",
+        "drop-feet-cashout-heels"
+      ]
+    },
+    {
+      "id": "corner-store",
+      "name": "Corner Store",
+      "number": "07",
+      "character": "Cherry Slush",
+      "color": "#f13849",
+      "description": "Bottle green, foil silver and cherry red under fluorescent light.",
+      "rarity": "common",
+      "poster": "/assets/degen/v4/corner-store.webp",
+      "basePoster": "/assets/degen/v4/corner-store.webp",
+      "setItems": [
+        "drop-head-cherry-slush",
+        "drop-arms-receipt-rollers",
+        "drop-torso-fridge-door-fleece",
+        "drop-legs-carryout-cargos",
+        "drop-feet-aisle-slides"
+      ]
+    },
+    {
+      "id": "closing-time",
+      "name": "Closing Time",
+      "number": "08",
+      "character": "Last Lime",
+      "color": "#b2cd39",
+      "description": "Black twill, lime peel and tarnished nickel after last call.",
+      "rarity": "common",
+      "poster": "/assets/degen/v4/closing-time.webp",
+      "basePoster": "/assets/degen/v4/closing-time.webp",
+      "setItems": [
+        "drop-head-last-lime",
+        "drop-arms-glass-polishers",
+        "drop-torso-barback-vest",
+        "drop-legs-spill-trousers",
+        "drop-feet-well-shoes"
+      ]
+    },
+    {
+      "id": "lost-property",
+      "name": "Lost Property",
+      "number": "09",
+      "character": "Spare Key",
+      "color": "#b56847",
+      "description": "Mismatched finds in ochre, navy and faded cream.",
+      "rarity": "common",
+      "poster": "/assets/degen/v4/lost-property.webp",
+      "basePoster": "/assets/degen/v4/lost-property.webp",
+      "setItems": [
+        "drop-head-spare-key",
+        "drop-arms-found-gloves",
+        "drop-torso-claim-jumper",
+        "drop-legs-mislaid-plaids",
+        "drop-feet-unpaired-shoes"
+      ]
+    },
+    {
+      "id": "soundcheck",
+      "name": "Soundcheck",
+      "number": "10",
+      "character": "Foam Dome",
+      "color": "#37a5a1",
+      "description": "A venue crew uniform in washed charcoal, teal foam and aluminum.",
+      "rarity": "common",
+      "poster": "/assets/degen/v4/soundcheck.webp",
+      "basePoster": "/assets/degen/v4/soundcheck.webp",
+      "setItems": [
+        "drop-head-foam-dome",
+        "drop-arms-cable-winders",
+        "drop-torso-patch-bay-vest",
+        "drop-legs-load-in-jeans",
+        "drop-feet-road-soles"
+      ]
+    },
+    {
+      "id": "house-laundry",
+      "name": "House Laundry",
+      "number": "11",
+      "character": "Spin Cycle",
+      "color": "#adcfce",
+      "description": "Lilac enamel, lint gray and chipped porcelain.",
+      "rarity": "common",
+      "poster": "/assets/degen/v4/house-laundry.webp",
+      "basePoster": "/assets/degen/v4/house-laundry.webp",
+      "setItems": [
+        "drop-head-spin-cycle",
+        "drop-arms-peg-cuffs",
+        "drop-torso-lint-trap",
+        "drop-legs-press-lines",
+        "drop-feet-sock-hop"
+      ]
+    },
+    {
+      "id": "late-fare",
+      "name": "Late Fare",
+      "number": "12",
+      "character": "Stop Request",
+      "color": "#e6af46",
+      "description": "Bus-seat moquette, ink blue and transit yellow.",
+      "rarity": "common",
+      "poster": "/assets/degen/v4/late-fare.webp",
+      "basePoster": "/assets/degen/v4/late-fare.webp",
+      "setItems": [
+        "drop-head-stop-request",
+        "drop-arms-pull-cords",
+        "drop-torso-night-route",
+        "drop-legs-fare-folds",
+        "drop-feet-curb-hoppers"
+      ]
+    },
+    {
+      "id": "flypost",
+      "name": "Flypost",
+      "number": "13",
+      "character": "Tear Sheet",
+      "color": "#e92377",
+      "description": "Wheat paste, hot pink ink and torn black-and-white bills.",
+      "rarity": "common",
+      "poster": "/assets/degen/v4/flypost.webp",
+      "basePoster": "/assets/degen/v4/flypost.webp",
+      "setItems": [
+        "drop-head-tear-sheet",
+        "drop-arms-paste-brushes",
+        "drop-torso-bill-jacket",
+        "drop-legs-paste-ups",
+        "drop-feet-corner-peels"
+      ]
+    },
+    {
+      "id": "rental-lane",
+      "name": "Rental Lane",
+      "number": "14",
+      "character": "Split Pin",
+      "color": "#e6d4a8",
+      "description": "Bowling alley oxblood, maple and chalk cream.",
+      "rarity": "common",
+      "poster": "/assets/degen/v4/rental-lane.webp",
+      "basePoster": "/assets/degen/v4/rental-lane.webp",
+      "setItems": [
+        "drop-head-split-pin",
+        "drop-arms-score-sleeves",
+        "drop-torso-league-shirt",
+        "drop-legs-lane-wax",
+        "drop-feet-house-rentals"
+      ]
+    },
+    {
+      "id": "all-nighter",
+      "name": "All-Nighter",
+      "number": "15",
+      "character": "Bottomless",
+      "color": "#aac6bc",
+      "description": "Diner vinyl, speckled crockery and coffee-ring brown.",
+      "rarity": "common",
+      "poster": "/assets/degen/v4/all-nighter.webp",
+      "basePoster": "/assets/degen/v4/all-nighter.webp",
+      "setItems": [
+        "drop-head-bottomless",
+        "drop-arms-sugar-sleeves",
+        "drop-torso-booth-seat",
+        "drop-legs-counter-checks",
+        "drop-feet-griddle-creepers"
+      ]
+    },
+    {
+      "id": "soft-launch",
+      "name": "Soft Launch",
+      "number": "16",
+      "character": "Dust Jacket",
+      "color": "#c6ab81",
+      "description": "Dusty rose, smoke vinyl and kraft card from a record store.",
+      "rarity": "common",
+      "poster": "/assets/degen/v4/soft-launch.webp",
+      "basePoster": "/assets/degen/v4/soft-launch.webp",
+      "setItems": [
+        "drop-head-dust-jacket",
+        "drop-arms-side-b-sleeves",
+        "drop-torso-crate-digger",
+        "drop-legs-sleeve-notes",
+        "drop-feet-needle-drops"
+      ]
+    },
+    {
+      "id": "green-room",
+      "name": "Green Room",
+      "number": "17",
+      "character": "Vanity Bulb",
+      "color": "#d2b48e",
+      "description": "Moss velvet, cracked ivory paint and dull gold.",
+      "rarity": "common",
+      "poster": "/assets/degen/v4/green-room.webp",
+      "basePoster": "/assets/degen/v4/green-room.webp",
+      "setItems": [
+        "drop-head-vanity-bulb",
+        "drop-arms-curtain-calls",
+        "drop-torso-sofa-king",
+        "drop-legs-stage-drapes",
+        "drop-feet-doorstops"
+      ]
+    },
+    {
+      "id": "velvet-rope",
+      "name": "Velvet Rope",
+      "number": "18",
+      "character": "Guest Denied",
+      "color": "#b66576",
+      "description": "Door host tailoring in oxblood velvet and champagne metal.",
+      "rarity": "rare",
+      "poster": "/assets/degen/v4/velvet-rope.webp",
+      "basePoster": "/assets/degen/v4/velvet-rope.webp",
+      "setItems": [
+        "drop-head-guest-denied",
+        "drop-arms-queue-cutters",
+        "drop-torso-house-list",
+        "drop-legs-door-policy",
+        "drop-feet-last-entry"
+      ]
+    },
+    {
+      "id": "pirate-signal",
+      "name": "Pirate Signal",
+      "number": "19",
+      "character": "Dead Channel",
+      "color": "#a078ec",
+      "description": "Pirate radio hardware in smoked acrylic, violet cable and tin.",
+      "rarity": "rare",
+      "poster": "/assets/degen/v4/pirate-signal.webp",
+      "basePoster": "/assets/degen/v4/pirate-signal.webp",
+      "setItems": [
+        "drop-head-dead-channel",
+        "drop-arms-coil-sleeves",
+        "drop-torso-off-air",
+        "drop-legs-scanline-slacks",
+        "drop-feet-ground-loops"
+      ]
+    },
+    {
+      "id": "funeral-guest",
+      "name": "Funeral Guest",
+      "number": "20",
+      "character": "Wake Veil",
+      "color": "#80758c",
+      "description": "Mourning dress in ink lace, jet glass and tarnished silver.",
+      "rarity": "rare",
+      "poster": "/assets/degen/v4/funeral-guest.webp",
+      "basePoster": "/assets/degen/v4/funeral-guest.webp",
+      "setItems": [
+        "drop-head-wake-veil",
+        "drop-arms-condolence-gloves",
+        "drop-torso-black-envelope",
+        "drop-legs-procession",
+        "drop-feet-pallbearers"
+      ]
+    },
+    {
+      "id": "afterparty-aquarium",
+      "name": "Afterparty Aquarium",
+      "number": "21",
+      "character": "Tank Face",
+      "color": "#fc897f",
+      "description": "Blue glass, coral vinyl and pearl satin on a sleepy aquarium mascot.",
+      "rarity": "rare",
+      "poster": "/assets/degen/v4/afterparty-aquarium.webp",
+      "basePoster": "/assets/degen/v4/afterparty-aquarium.webp",
+      "setItems": [
+        "drop-head-tank-face",
+        "drop-arms-fin-fans",
+        "drop-torso-bubble-tank",
+        "drop-legs-gill-pleats",
+        "drop-feet-reef-walkers"
+      ]
+    },
+    {
+      "id": "mirror-ball-debt",
+      "name": "Mirror Ball Debt",
+      "number": "22",
+      "character": "Seven Years",
+      "color": "#a7bec9",
+      "description": "Broken mirror, black velvet and exposed copper solder.",
+      "rarity": "rare",
+      "poster": "/assets/degen/v4/mirror-ball-debt.webp",
+      "basePoster": "/assets/degen/v4/mirror-ball-debt.webp",
+      "setItems": [
+        "drop-head-seven-years",
+        "drop-arms-solder-sleeves",
+        "drop-torso-ballroom-debt",
+        "drop-legs-shattered-flares",
+        "drop-feet-last-dance"
+      ]
+    },
+    {
+      "id": "individual-release",
+      "name": "Individual release",
+      "number": "23",
+      "character": "Accessories",
+      "color": "#cdab7d",
+      "description": "Individual accessories for the DeØen Workshop.",
+      "rarity": "common",
+      "poster": "/assets/degen/v4/drop-head-ticket-stub-halo.webp",
+      "setItems": []
+    },
+    {
+      "id": "block-boss",
+      "name": "BLØCK BØSS",
+      "number": "04",
+      "character": "Big Talk",
+      "description": "Distressed indigo, concrete platforms and a chrome grin.",
+      "color": "#839bad",
+      "rarity": "rare",
+      "poster": "/assets/degen/v5/block-boss.webp",
+      "basePoster": "/assets/degen/v5/block-boss.webp",
+      "setItems": [
+        "drop-head-big-talk",
+        "drop-arms-heavy-hands",
+        "drop-torso-block-tax",
+        "drop-legs-sidewalk-stacks",
+        "drop-feet-concrete-kicks"
+      ]
+    },
+    {
+      "id": "panic-mode",
+      "name": "PANIC MØDE",
+      "number": "05",
+      "character": "Dead Lens",
+      "description": "Emergency orange, industrial hardware and an optical aperture.",
+      "color": "#c67b45",
+      "rarity": "rare",
+      "poster": "/assets/degen/v5/panic-mode.webp",
+      "basePoster": "/assets/degen/v5/panic-mode.webp",
+      "setItems": [
+        "drop-head-dead-lens",
+        "drop-arms-piston-check",
+        "drop-torso-lockdown-shell",
+        "drop-legs-evac-cargos",
+        "drop-feet-hazard-steps"
+      ]
+    },
+    {
+      "id": "bassline-bastard",
+      "name": "BASSLINE BASTARD",
+      "number": "06",
+      "character": "Feedback",
+      "description": "A physical speaker chassis inside an iridescent, torn silhouette.",
+      "color": "#ab89c6",
+      "rarity": "rare",
+      "poster": "/assets/degen/v5/bassline-bastard.webp",
+      "basePoster": "/assets/degen/v5/bassline-bastard.webp",
+      "setItems": [
+        "drop-head-feedback",
+        "drop-arms-amped-out",
+        "drop-torso-subhuman",
+        "drop-legs-afterhours-stacks",
+        "drop-feet-pressure-drop"
+      ]
+    },
+    {
+      "id": "doll-damage",
+      "name": "DØLL DAMAGE",
+      "number": "07",
+      "character": "Pretty Psycho",
+      "description": "Candy vinyl, shredded layers and a mechanical heart.",
+      "color": "#cc889e",
+      "rarity": "rare",
+      "poster": "/assets/degen/v5/doll-damage.webp",
+      "basePoster": "/assets/degen/v5/doll-damage.webp",
+      "setItems": [
+        "drop-head-pretty-psycho",
+        "drop-arms-heartbreakers",
+        "drop-torso-dead-inside",
+        "drop-legs-brat-behavior",
+        "drop-feet-candy-crushers"
+      ]
+    },
+    {
+      "id": "moth-mami",
+      "name": "MØTH MAMI",
+      "number": "08",
+      "character": "Four Eyes",
+      "description": "Nocturnal textures, four eyes and an antennae silhouette.",
+      "color": "#b3a184",
+      "rarity": "rare",
+      "poster": "/assets/degen/v5/moth-mami.webp",
+      "basePoster": "/assets/degen/v5/moth-mami.webp",
+      "setItems": [
+        "drop-head-four-eyes",
+        "drop-arms-soft-touch",
+        "drop-torso-fatal-attraction",
+        "drop-legs-nightcrawler",
+        "drop-feet-light-chasers"
+      ]
+    },
+    {
+      "id": "junkyard-dog",
+      "name": "JUNKYARD DØG",
+      "number": "09",
+      "character": "Scrapjaw",
+      "description": "A mechanical jaw, exposed engine parts and repurposed industrial steel.",
+      "color": "#9da3a0",
+      "rarity": "rare",
+      "poster": "/assets/degen/v5/junkyard-dog.webp",
+      "basePoster": "/assets/degen/v5/junkyard-dog.webp",
+      "setItems": [
+        "drop-head-scrapjaw",
+        "drop-arms-heavy-machinery",
+        "drop-torso-engine-trouble",
+        "drop-legs-wreckage",
+        "drop-feet-burnouts"
+      ]
     }
   ]
 }

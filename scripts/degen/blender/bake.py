@@ -116,8 +116,8 @@ def bake_map(objects, materials, image, map_type, transfers, padding):
 
 
 def bake_occlusion(lows, materials, orm, padding):
-    # The moving, constant-shaded ball should leave no static shadow on the track.
-    dynamic = [ob for ob in lows if ob.get('runtime_accent') == 'ivory']
+    # Moving components shouldn't leave static contact shadows on the chassis.
+    dynamic = [ob for ob in lows if ob.get('runtime_accent') == 'ivory' or ob.get('motion_dynamic')]
     targets = [ob for ob in lows if ob not in dynamic]
     for ob in dynamic:
         ob.hide_render = True
@@ -206,6 +206,8 @@ def make_runtime(root, max_triangles):
             apply(low,mod(low,'DECIMATE','Silhouette-preserving reduction',ratio=target/count,
                           use_collapse_triangulate=True))
         apply(low,mod(low,'TRIANGULATE','Runtime triangulation'))
+        if high.get('motion_dynamic'):
+            low['motion_dynamic'] = True
         accent = high.get('runtime_accent')
         if accent:
             low['runtime_accent'] = accent

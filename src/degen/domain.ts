@@ -1,5 +1,6 @@
 import standard from './standard.json';
 import catalog from './catalog.json';
+import launchStaging from './launch/staging';
 
 export type Slot = 'head' | 'arms' | 'torso' | 'legs' | 'feet';
 export type Pose = 'idle' | 'walk' | 'wave' | 'still' | 'sit' | 'sleep' | 'dice' | 'smoke' | 'blunt';
@@ -14,12 +15,18 @@ export type Cosmetic = {
   sockets?: Socket[]; category?: string; socket?: string; fit?: string; offset?: Vector; rotation?: Vector; excludes?: string[];
 };
 export const slots = standard.slots as Slot[];
-export const items = catalog.items as unknown as Cosmetic[];
+const staging = import.meta.env.VITE_DEOEN_LAUNCH_REVIEW === 'true' ? launchStaging : { items: [], collections: [] };
+const stagedItems = new Map((staging.items as Cosmetic[]).map(item => [item.id, item]));
+export const items = [...new Map([
+  ...(catalog.items as unknown as Cosmetic[]).map(item => [item.id, item] as const), ...stagedItems,
+]).values()];
 type Collection = {
   id: string; name: string; number: string; character: string; color: string;
   description: string; rarity: string; poster: string; basePoster?: string; setItems: string[];
 };
-export const collections: Collection[] = catalog.collections;
+const stagedCollections = new Map((staging.collections as Collection[]).map(collection => [collection.id, collection]));
+export const collections: Collection[] =
+  [...new Map([...catalog.collections.map(collection => [collection.id, collection] as const), ...stagedCollections]).values()];
 export const itemById = new Map(items.map(item => [item.id, item]));
 
 export function itemFromModelPath(path?: string | null) {

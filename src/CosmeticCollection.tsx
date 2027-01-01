@@ -1,4 +1,6 @@
 import ExchangeTryOn, { canPreviewFigure, offerSet, offerTier } from './degen/ExchangeTryOn';
+import LaunchExchange, { launchReview } from './degen/launch/LaunchExchange';
+import { approvedCollections } from './degen/launch/data';
 import { itemFromModelPath } from './degen/domain';
 import { avatarName } from './degen/brand';
 import { LifeAtmosphere, useLifeReveal } from './motion/Life';
@@ -86,6 +88,12 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
   const owned = new Set(stash.map(item => item.id));
   const inventory = market ? (data?.catalog ?? []).filter(item => netItem(item) ||
     departments.some(game => compatibleWith(item, game.slug))) : customize ? stash.filter(profileCompatible) : stash;
+  const publishedLaunch = inventory.some(item => {
+    const collection = item.collection_id?.slice('degen-'.length);
+    return item.category === 'bundle' && item.collection_id?.startsWith('degen-') && collection &&
+      approvedCollections.has(collection) && item.asset === '/assets/degen/v5/' + collection + '.webp';
+  });
+  const launchStore = market && (storefront || view === 'degen') && (launchReview || publishedLaunch);
   const gameName = (slug: string) => gameLabel(games, slug);
   const activeView = view ?? (storefront ? 'featured' : 'all');
   const group = destination ? inventory.filter(item => compatibleWith(item, destination.slug))
@@ -210,7 +218,8 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
   }
 
   return <section className={'experience collection-page ' + (customize ? 'customize-page' : market ? 'exchange-page' : 'vault-page')}>
-    {storefront ? <header className="experience-hero exchange-hero"><LifeAtmosphere feature ooze />
+    {launchStore ? <LaunchExchange inventory={inventory} stash={stash} inspect={inspect} coin={names.coin} department={!storefront} />
+    : storefront ? <header className="experience-hero exchange-hero"><LifeAtmosphere feature ooze />
       <img className="experience-hero-art" src={experienceArt.exchange} alt="" fetchPriority="high" />
       <div className="experience-hero-currency"><EconomyBalance state={state} /></div>
       <div className="experience-hero-copy">
@@ -241,13 +250,13 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
       {!customize && <EconomyBalance state={state} />}
     </CollectionHeading>}
 
-    {notice && <div className="experience-notice life-feedback" role="status"><Check size={18} /> <span>{notice}{market && <small className="life-quip">{purchaseCopy}</small>}</span> {market && <a href={routes.stash}>View {names.stash.toLowerCase()}</a>}</div>}
+    {notice && <div className="experience-notice life-feedback" data-launch-acquisition={launchStore || undefined} role="status"><Check size={18} /> <span>{notice}{market && <small className="life-quip">{purchaseCopy}</small>}</span> {market && <a href={routes.stash}>View {names.stash.toLowerCase()}</a>}</div>}
     {!customize && <nav className="experience-tabs" aria-label={market ? 'Exchange departments' : 'Vault views'}>
       {views.map(([key, label]) => <a key={key} href={key === (market ? 'featured' : 'all') ? base : gameRoute(base, key)}
         aria-current={!destination && key === activeView ? 'page' : undefined}>{label}</a>)}
     </nav>}
 
-    {(!market && !signedIn) ? <div className="experience-empty"><h2>Your collection starts here.</h2><button type="button" className="experience-button" onClick={onSignIn}>Sign in</button></div>
+    {launchStore ? null : (!market && !signedIn) ? <div className="experience-empty"><h2>Your collection starts here.</h2><button type="button" className="experience-button" onClick={onSignIn}>Sign in</button></div>
       : unknownDepartment ? <p className="experience-empty">{loading ? 'Loading departments…' : 'This game department is unavailable.'}</p>
       : state.error ? <div className="experience-empty" role="alert"><p>{state.error}</p><button type="button" className="experience-button" onClick={state.reload}>Retry</button></div>
       : !data ? <p className="experience-loading" role="status">Loading cosmetics…</p>
@@ -339,7 +348,7 @@ export default function CosmeticCollection({ state, mode, signedIn, onSignIn, de
     {activeView === 'degen' && <a className="experience-button" href={routes.degen}>Open {avatarName} Workshop <ArrowUpRight size={16} /></a>}
     {children}
 
-    <dialog className="experience-dialog cosmetic-dialog" ref={dialog} aria-labelledby="cosmetic-title"
+    <dialog className="experience-dialog cosmetic-dialog" data-launch-purchase={launchStore || undefined} ref={dialog} aria-labelledby="cosmetic-title"
       onClose={() => setSelected(undefined)} onCancel={event => { if (busy) event.preventDefault(); }}
       onClick={event => { if (event.target === event.currentTarget && !busy) dialog.current?.close(); }}>
       {item && <div className="cosmetic-dialog-layout">

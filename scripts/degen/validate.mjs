@@ -64,7 +64,10 @@ export async function validate(catalog) {
     }
 
     const file = await readFile('public' + item.model);
-    assert(file.length <= 384 * 1024, item.id + ' exceeds the GLB budget');
+    assert(item.runtimeProfile === undefined || (item.runtimeProfile === 'launch-hf' && item.assetVersion >= 5),
+      'Unknown runtime asset profile');
+    const highFidelity = item.runtimeProfile === 'launch-hf';
+    assert(file.length <= (highFidelity ? 2 * 1024 ** 2 : 384 * 1024), item.id + ' exceeds the GLB budget');
     const gltf = readGlb(file);
     assert(!gltf.skins?.length && !gltf.animations?.length, 'Rigid piece must use the shared rig and animation library');
     assert(gltf.buffers.every(buffer => !buffer.uri) && (gltf.images ?? []).every(image => !image.uri), 'External dependencies are disallowed');
@@ -78,7 +81,7 @@ export async function validate(catalog) {
       'Segment wrapper must be at the canonical pivot');
     const primitives = gltf.meshes.flatMap(mesh => mesh.primitives);
     const triangles = primitives.reduce((sum, primitive) => sum + gltf.accessors[primitive.indices ?? primitive.attributes.POSITION].count / 3, 0);
-    assert(triangles <= 30000 && primitives.length <= 38, item.id + ' exceeds the geometry or draw-call budget');
+    assert(triangles <= (highFidelity ? 65000 : 30000) && primitives.length <= 38, item.id + ' exceeds the geometry or draw-call budget');
   }
   for (const collection of catalog.collections) {
     assert(Array.isArray(collection.setItems), 'Declare coordinated set members in setItems');

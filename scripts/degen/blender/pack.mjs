@@ -8,8 +8,9 @@ import sharp from 'sharp';
 import { readGlb, standard } from '../validate.mjs';
 
 const [raw, final, slot, tier] = process.argv.slice(2);
-assert(tier === undefined || tier === '--high-fidelity', 'Unknown packing profile');
-const experimental = tier === '--high-fidelity';
+assert(tier === undefined || tier === '--high-fidelity' || tier === '--launch-preserve-pbr', 'Unknown packing profile');
+const preserve = tier === '--launch-preserve-pbr';
+const experimental = tier === '--high-fidelity' || preserve;
 const maxima = experimental ? { bytes: 2 * 1024 ** 2, triangles: 65000, primitives: 38 } :
   { bytes: 384 * 1024, triangles: 30000, primitives: 38 };
 assert(raw && final && standard.slots.includes(slot), 'Usage: node pack.mjs input.glb output.glb slot');
@@ -73,7 +74,15 @@ const metrics = {
     name: texture.getName(), size: texture.getSize(), bytes: texture.getImage().byteLength, type: texture.getMimeType(),
   })),
 };
-if (experimental) assert(metrics.occlusion, 'Experimental GLBs must embed baked occlusion');
+if (experimental && !preserve) assert(metrics.occlusion, 'Experimental GLBs must embed baked occlusion');
+if (preserve) {
+  const material = gltf.listMaterials().find(mat => mat.getBaseColorTexture() &&
+    mat.getNormalTexture() && mat.getMetallicRoughnessTexture());
+  assert(material, 'Launch export must embed the source color, normal and metallic-roughness maps');
+  const sample = await sharp(material.getBaseColorTexture().getImage()).stats();
+  assert(sample.channels.slice(0, 3).some(channel => channel.max > 60 && channel.mean > 8),
+    'Exported base color is blank or crushed to black');
+}
 metrics.withinBudget = Object.keys(metrics.maxima).every(key => metrics[key] <= metrics.maxima[key]);
 await writeFile(final, bytes);
 await writeFile(final.replace(/\.glb$/, '-metrics.json'), JSON.stringify(metrics, null, 2) + '\n');
