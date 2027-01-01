@@ -11,6 +11,7 @@ import { navigate, routes, useAppRoute, validatedReturnPath, type Route } from '
 import { supabase, telegramAuthEnabled, isAuthCallback } from './lib';
 import SocialPanel from './SocialPanel';
 import FeedPanel from './FeedPanel';
+import { tournamentDraftCode } from './tournamentInvites';
 import AccountPanel from './AccountPanel';
 import AdminPanel from './AdminPanel';
 import ShopPanel from './ShopPanel';
@@ -402,10 +403,12 @@ function AppContent({
       </>;
       break;
     case 'hangout':
-    case 'feed':
+    case 'feed': {
+      const draftCode = route.detail ? undefined : tournamentDraftCode(route.search);
       page = <FeedPanel key={memberKey} signedIn={!!session} profile={profile}
-        postId={route.detail ?? null} onSignIn={signIn} />;
+        postId={route.detail ?? null} draftCode={draftCode} onSignIn={signIn} />;
       break;
+    }
     case 'players':
     case 'notifications':
       page = <SocialPanel key={memberKey} session={session}
