@@ -27,7 +27,7 @@ async function config() {
   const { $schema, main, compatibility_date, assets, durable_objects, migrations, observability } = candidate;
   const staging = { $schema, main, compatibility_date, assets, durable_objects, migrations, observability,
     account_id: account, name: worker, workers_dev: true, preview_urls: false, keep_vars: false,
-    secrets: { required: ['AUTH_SECRET', 'CRASHOUT_OIDC_CLIENT_ID', 'CRASHOUT_OIDC_CLIENT_SECRET', 'CRASHOUT_POKER_ADAPTER_KEY', 'FOLDED_OPERATIONS_SECRET'] },
+    secrets: { required: ['AUTH_SECRET', 'CRASHOUT_OIDC_CLIENT_ID', 'CRASHOUT_OIDC_CLIENT_SECRET', 'CRASHOUT_POKER_ADAPTER_KEY'] },
     vars: {
       CRASHOUT_OIDC_ISSUER: `${database}/auth/v1`, CRASHOUT_OIDC_REDIRECT_URI: callback,
       CRASHOUT_COIN_GATEWAY: `${database}/functions/v1/network-game-events`,
