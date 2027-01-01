@@ -1,6 +1,6 @@
 # FØLDED hosted certification runner
 
-The runner accepts only the dedicated FØLDED staging Worker, NetwØrk staging Pages site, Supabase staging project `ehoiimqjovoecqjgpksl`, and the two candidate deployment markers from the same CI run. The workload uses real OAuth game sessions, staging wallets, real game actions and WebSockets. No production target is configurable. The capacity command requires a ramp to the full 1,120-socket target to record a pass.
+The runner accepts only the dedicated FØLDED staging Worker, NetwØrk staging Pages site, Supabase staging project `ehoiimqjovoecqjgpksl`, and the two candidate deployment markers from the same CI run. The workload uses real OAuth game sessions, staging wallets, real game actions and WebSockets. Node 24 uses the configured proxy for the HTTPS requests and WebSocket handshakes. No production target is configurable. The capacity command requires a ramp to the full 1,120-socket target to record a pass.
 
 ## Prerequisites
 

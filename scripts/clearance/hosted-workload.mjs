@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { appendFileSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { Agent } from 'node:https';
 import { join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
@@ -20,6 +21,7 @@ const startedAt = Date.now();
 const monotonicStart = performance.now();
 const activeSockets = new Set();
 const issuedSockets = new Set();
+const websocketAgent = new Agent({ proxyEnv: process.env });
 let waveNumber = 0;
 let monitoringFailure;
 const report = { runId, mode, status: 'started', revisions, startedAt: new Date(startedAt).toISOString(), waves: [] };
@@ -204,7 +206,10 @@ async function wave(plan, shape, services) {
     const born = performance.now();
     const url = `wss://${new URL(FOLDED).host}${room.path}${socketPath}${tokenQuery(player.token)}`;
     return new Promise((resolveConnection, reject) => {
-      const socket = new WS(url, { headers: { cookie: player.cookie, origin: FOLDED }, handshakeTimeout: 25_000, followRedirects: false });
+      const socket = new WS(url, {
+        headers: { cookie: player.cookie, origin: FOLDED }, agent: websocketAgent,
+        handshakeTimeout: 25_000, followRedirects: false,
+      });
       issuedSockets.add(socket);
       const timeout = setTimeout(() => { socket.terminate(); reject(new Error('Socket did not deliver its first state')); }, 25_000);
       function fail() { clearTimeout(timeout); reject(new Error('Staging game socket failed during setup')); }
