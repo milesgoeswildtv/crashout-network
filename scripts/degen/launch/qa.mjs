@@ -13,6 +13,9 @@ await mkdir(reports, { recursive: true });
 const baseline = process.argv.includes('--baseline');
 const quick = process.argv.includes('--tiles-only') || process.argv.includes('--arms-only-renders');
 const armRenders = process.argv.includes('--arms-only-renders');
+const rendersOnly = process.argv.includes('--renders-only');
+const renderSetsFlag = process.argv.indexOf('--render-collections');
+const renderSets = renderSetsFlag === -1 ? null : new Set(process.argv[renderSetsFlag + 1]?.split(','));
 const updatedTilesFlag = process.argv.indexOf('--updated-tiles');
 const updatedTiles = updatedTilesFlag === -1 ? null : new Set(process.argv[updatedTilesFlag + 1]?.split(','));
 const matrixOnly = process.argv.includes('--matrix-only');
@@ -173,19 +176,20 @@ try {
       if (!motion.passed) process.exitCode = 1;
     }
   } else {
-  const neutral = quick || benchmarkOnly ? null : await page.evaluate(() => window.launchNeutral());
-  const pose = quick || baseline || benchmarkOnly ? null : await page.evaluate(() => window.launchPoses());
+  const neutral = quick || benchmarkOnly || rendersOnly ? null : await page.evaluate(() => window.launchNeutral());
+  const pose = quick || baseline || benchmarkOnly || rendersOnly ? null : await page.evaluate(() => window.launchPoses());
   if (process.argv.includes('--fit-details')) {
     await writeFile(join(reports, 'wave-clearance-details.json'),
       JSON.stringify(await page.evaluate(() => window.launchFitDetails()), null, 2));
   }
-  const performance = quick || matrixOnly ? null : await page.evaluate(mobile => window.launchClips(mobile), pageType === 'mobile');
-  if (!quick) await writeFile(join(reports, (benchmarkOnly ? 'benchmark-' : '') + (baseline ? 'legacy-' : 'launch-') + pageType + '.json'),
+  const performance = quick || matrixOnly || rendersOnly ? null : await page.evaluate(mobile => window.launchClips(mobile), pageType === 'mobile');
+  if (!quick && !rendersOnly) await writeFile(join(reports, (benchmarkOnly ? 'benchmark-' : '') + (baseline ? 'legacy-' : 'launch-') + pageType + '.json'),
     JSON.stringify({ loaded: candidates.length, missing, load, neutral, pose, performance,
       driver: 'Chromium SwiftShader software rendering. Synchronized frame time includes software rendering and is not a physical device GPU measurement.' }, null, 2));
   if (pageType === 'desktop' && !baseline && !matrixOnly && !benchmarkOnly) {
     const views = quick ? [['hero', .35], ['mixed', .42]] : [['hero', .35], ['front', 0], ['rear', Math.PI], ['left', Math.PI / 2], ['mixed', .42]];
     for (const set of collections) for (const [view, angle] of views) {
+      if (renderSets && !renderSets.has(set.id)) continue;
       const png = await page.evaluate(({ id, angle, mix }) => window.launchOutfit(id, angle, mix), { id: set.id, angle, mix: view === 'mixed' });
       if (png) await sharp(Buffer.from(png, 'base64')).webp({ quality: 91 }).toFile(join(reports, set.id + '-' + view + '.webp'));
     }
