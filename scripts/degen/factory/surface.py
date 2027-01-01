@@ -46,12 +46,9 @@ def hits(candidate, state):
     return found
 
 
-def motion_contacts(raw, frames):
-    if not frames:
-        return []
+def motion_regions(raw, name_set):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=str(raw))
-    name_set = set(frames[0])
     nodes = {ob.name: ob for ob in bpy.data.objects if ob.name in name_set}
     assert set(nodes) == name_set, "Motion pivots differ between raw and packed GLB"
     def segment(obj):
@@ -77,9 +74,16 @@ def motion_contacts(raw, frames):
         pts.extend(matrix @ vert.co for vert in ob.data.vertices)
         ob.data.calc_loop_triangles()
         faces.extend(tuple(base + v for v in tri.vertices) for tri in ob.data.loop_triangles)
-    fixed_pts, fixed_faces = regions.pop("fixed")
+    return regions
+
+
+def sample_motion_contacts(regions, frames, *, classify=False):
+    fixed_pts, fixed_faces = regions["fixed"]
     assert fixed_faces, "An animated assembly needs a fixed chassis"
-    fixed = BVHTree.FromPolygons(fixed_pts, fixed_faces, all_triangles=True)
+    def sample_region(pts, faces):
+        return BVHTree.FromPolygons(pts, faces, all_triangles=True), pts, faces
+
+    fixed = sample_region(fixed_pts, fixed_faces)
     summaries = []
     for count, sample in enumerate(frames):
         moving = {}
@@ -87,15 +91,44 @@ def motion_contacts(raw, frames):
             pts, faces = regions[name]
             if faces:
                 basis = transform(matrix)
-                moving[name] = BVHTree.FromPolygons([basis @ p for p in pts], faces, all_triangles=True)
+                moving[name] = sample_region([basis @ p for p in pts], faces)
         assert moving, "Referenced moving pivots contain no mesh"
         entries = [("fixed", fixed), *moving.items()]
-        for index, (name, tree) in enumerate(entries):
-            for other, target in entries[index + 1:]:
+        for index, (name, (tree, pts, faces)) in enumerate(entries):
+            for other, (target, other_pts, other_faces) in entries[index + 1:]:
                 overlap = tree.overlap(target)
                 if overlap:
-                    summaries.append({"frame": count, "piece": name, "other": other, "trianglePairs": len(overlap)})
+                    sample = {"frame": count, "piece": name, "other": other, "trianglePairs": len(overlap)}
+                    if classify:
+                        crossings = []
+                        for a, b in overlap:
+                            left = [pts[v] for v in faces[a]]
+                            right = [other_pts[v] for v in other_faces[b]]
+                            depth = crossing_extent(left, right)
+                            if depth > .00025:
+                                crossings.append((depth, sum(right, Vector()) / 3))
+                        sample["crossingPairs"] = len(crossings)
+                        if crossings:
+                            sample["maxCrossingExtentMeters"] = round(max(depth for depth, _ in crossings), 6)
+                            sample["crossingBoundsBlender"] = mesh_bounds([p for _, p in crossings])
+                    summaries.append(sample)
     return summaries
+
+
+def motion_contacts(raw, frames, *, classify=False):
+    if not frames:
+        return []
+    return sample_motion_contacts(motion_regions(raw, set(frames[0])), frames, classify=classify)
+
+
+def crossing_extent(a, b):
+    """Conservative triangle-plane crossing extent in both directions, in scene meters."""
+    def sides(triangle, other):
+        normal = (triangle[1] - triangle[0]).cross(triangle[2] - triangle[0]).normalized()
+        distances = [normal.dot(point - triangle[0]) for point in other]
+        return min(max(distances), -min(distances))
+
+    return min(sides(a, b), sides(b, a))
 
 
 def main(candidate, raw, samples_file, out):

@@ -1,0 +1,27 @@
+{
+  "drop-head-dead-lens": {
+    "aperture": { "scale": [0.94, 1, 0.94], "offset": [0, -0.008, 0] }
+  },
+  "drop-head-four-eyes": {
+    "antenna_left": { "scale": [0.96, 1, 0.98], "offset": [0, 0, 0.009] },
+    "antenna_right": { "scale": [0.96, 1, 0.98], "offset": [0, 0, 0.015] }
+  },
+  "drop-head-scrapjaw": {
+    "jaw": { "scale": [0.96, 1, 0.9], "offset": [0, -0.022, -0.018] }
+  },
+  "drop-torso-dead-inside": {
+    "heart": { "scale": [1, 0.5, 1], "offset": [0, -0.016, 0] }
+  },
+  "drop-torso-engine-trouble": {
+    "belt_drive": { "scale": [0.84, 1, 0.84], "offset": [0, -0.029, 0] },
+    "piston_left": { "scale": [0.95, 0.55, 0.86], "offset": [0.018, -0.043, 0] },
+    "piston_right": { "scale": [0.92, 0.92, 0.95] }
+  },
+  "drop-torso-subhuman": {
+    "speaker_cone": { "offset": [0, -0.012, 0] }
+  },
+  "drop-torso-zero-hour": {
+    "zero_hour_rotor": { "scale": [0.94, 1.03, 0.94] },
+    "zero_hour_ball": { "offset": [0, -0.022, 0] }
+  }
+}

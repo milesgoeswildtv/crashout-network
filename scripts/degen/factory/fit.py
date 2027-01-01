@@ -96,7 +96,8 @@ def automatic_planes(slot, name, joints, fit):
 
 def normalize(objects, item, standard, joints, fit):
     allowed = {"rotate", "scale", "sourceAnchor", "targetAnchor", "targetHeight", "segments",
-               "seamOverlap", "wristOverlap", "alignArms", "shoulderInset", "hipCutDepth", "verifySourcePbr"}
+               "seamOverlap", "wristOverlap", "alignArms", "shoulderInset", "shoulderCollar",
+               "shoulderCouplings", "hipCutDepth", "verifySourcePbr"}
     assert set(fit) <= allowed, "Unknown fit option"
     rotation = Euler([math.radians(float(a)) for a in fit.get("rotate", (0, 0, 0))]).to_matrix().to_4x4()
     for ob in objects:
@@ -151,6 +152,75 @@ def align_arm_pairs(meshes, joints, standard, rotation_limit=.40):
             mesh.transform(transform)
         result[side] = pieces
     return result
+
+
+def extend_shoulder_collar(mesh, shoulder, extension):
+    """Blend an outward correction into the armhole while holding the torso center and hems."""
+    assert len(extension) == 2 and all(0 <= amount <= .04 for amount in extension)
+    for vertex in mesh.vertices:
+        x, _, z = vertex.co
+        amount = extension[0 if x >= 0 else 1]
+        blend = max(0, 1 - abs(z - shoulder.z) / .13)
+        edge = min(1, max(0, (abs(x) - .19) / .09))
+        vertex.co.x += math.copysign(amount * blend * blend * (3 - 2 * blend) * edge, x)
+    mesh.update()
+
+
+def shoulder_couplings(wrapper, joints, fit):
+    """Model the concealed sleeve coupling around each existing shoulder pivot."""
+    inset = float(fit["baseInset"])
+    drop = float(fit["baseDrop"])
+    assert .09 < inset <= .17
+    assert 0 <= drop <= .08
+    bronze = bpy.data.materials.new("Recessed shoulder coupling · antiqued bronze")
+    bronze.diffuse_color = (*fit["bronze"], 1)
+    bronze.metallic, bronze.roughness = .72, .49
+    gasket = bpy.data.materials.new("Recessed shoulder coupling · dark gasket")
+    gasket.diffuse_color = (.044, .033, .027, 1)
+    gasket.metallic, gasket.roughness = .12, .66
+    stations = [
+        (-inset, .002), (-inset, .039), (-.090, .042), (-.081, .034),
+        (-.074, .034), (-.068, .040), (-.059, .040), (-.054, .031),
+        (-.038, .031), (-.031, .039), (-.020, .040), (-.015, .035),
+        (.002, .035), (.012, .031), (.023, .023), (.029, .002),
+    ]
+    sectors = 32
+    for side, sign in (("L", 1), ("R", -1)):
+        center = joints["upper_arm." + side][0] - joints["torso"][0]
+        angles = [math.tau * k / sectors for k in range(sectors)]
+        vertices = []
+        for axis, radius in stations:
+            blend = min(1, max(0, (-axis - .024) / .062))
+            z = center.z - drop * blend * blend * (3 - 2 * blend)
+            vertices.extend((center.x + sign * axis, radius * math.cos(angle), z + radius * math.sin(angle))
+                            for angle in angles)
+        faces = []
+        for i in range(len(stations) - 1):
+            for j in range(sectors):
+                k = (j + 1) % sectors
+                face = (i * sectors + j, i * sectors + k, (i + 1) * sectors + k, (i + 1) * sectors + j)
+                faces.append(face if sign == 1 else face[::-1])
+        first, last = tuple(range(sectors)), tuple(range(len(vertices) - sectors, len(vertices)))
+        faces.extend((first[::-1], last) if sign == 1 else (first, last[::-1]))
+        mesh = bpy.data.meshes.new("Shoulder coupling " + side)
+        mesh.from_pydata(vertices, [], faces)
+        mesh.materials.append(bronze)
+        mesh.materials.append(gasket)
+        uv = mesh.uv_layers.new(name="Coupling UV")
+        for poly in mesh.polygons:
+            if poly.index < (len(stations) - 1) * sectors:
+                ring, sector = divmod(poly.index, sectors)
+                poly.material_index = int(ring in {2, 3, 4, 7, 8, 10, 11})
+                poly.use_smooth = True
+                for loop in poly.loop_indices:
+                    row, column = divmod(mesh.loops[loop].vertex_index, sectors)
+                    u = sectors if sector == sectors - 1 and column == 0 else column
+                    uv.data[loop].uv = (u / sectors, row / (len(stations) - 1))
+        mesh.update()
+        part = bpy.data.objects.new(mesh.name, mesh)
+        bpy.context.collection.objects.link(part)
+        part.parent = wrapper
+        part["factory_neutral_transform"] = [val for row in Matrix.Identity(4) for val in row]
 
 
 def build(spec, source, out, size, samples):
@@ -208,10 +278,12 @@ def build(spec, source, out, size, samples):
             if data is None:
                 continue
             data.transform(inverse)
+            if item["slot"] == "torso" and fit.get("shoulderCollar"):
+                extend_shoulder_collar(data, joints["upper_arm.L"][0] - pivot, fit["shoulderCollar"])
             if arm_pairs and name.startswith("upper_arm.") and fit.get("shoulderInset"):
                 side = name[-1]
                 inset = float(fit["shoulderInset"].get(side, 0))
-                assert 0 <= inset <= .075, "Shoulder inset must be 0–75 mm"
+                assert 0 <= inset <= .110, "Shoulder inset must be 0–110 mm"
                 sign = 1 if side == "L" else -1
                 for vertex in data.vertices:
                     phase = min(1, max(0, (vertex.co.z + .235) / .16))
@@ -225,6 +297,9 @@ def build(spec, source, out, size, samples):
             counts[name] += len(data.polygons)
             created[mesh_name] = ob
         assert counts[name] > 0, "No geometry fitted to " + name + ". Supply an explicit segment map or fit anchors."
+
+    if item["slot"] == "torso" and fit.get("shoulderCouplings"):
+        shoulder_couplings(wrappers["torso"], joints, fit["shoulderCouplings"])
 
     motion = spec.get("motion")
     motion_ready = not motion

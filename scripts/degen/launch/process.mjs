@@ -9,6 +9,7 @@ import { MeshoptSimplifier } from 'meshoptimizer';
 import { createHash } from 'node:crypto';
 import isolation from './motion-isolation.json' with { type: 'json' };
 import mechanisms from './mechanisms.json' with { type: 'json' };
+import clearanceFits from './clearance-fits.json' with { type: 'json' };
 import { launchItems, motionParts } from './registry.mjs';
 
 const [workspace, id] = process.argv.slice(2);
@@ -45,7 +46,7 @@ catch (error) { if (error.code !== 'ENOENT') throw error; }
 const motion = overrides.motion
   ? { ...overrides.motion, ...(overrides.motion.behavior === 'timeline' ? { settings: mechanisms[id] } : {}) }
   : motionParts[id] && { behavior: mechanisms[id] ? 'timeline' : motionParts[id] };
-const spec = { item, fit: overrides.fit ?? {}, motion: motion ?? null };
+const spec = { item, fit: { ...overrides.fit, ...clearanceFits[id] }, motion: motion ?? null };
 await write('spec.json', spec);
 
 async function run(executable, args, log) {

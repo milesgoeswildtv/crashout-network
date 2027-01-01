@@ -7,6 +7,10 @@ const profiles = { 'block-boss': 'street', 'panic-mode': 'standard', 'bassline-b
   'doll-damage': 'compact', 'moth-mami': 'compact', 'junkyard-dog': 'standard' };
 const template = new Map(legacy.items.filter(item => item.collection === 'coat-check').map(item => [item.slot, item]));
 const previous = new Map(legacy.items.map(item => [item.id, item]));
+const fittedSockets = {
+  'drop-legs-brat-behavior': { thigh: [-.019, -.16, .03] },
+  'drop-legs-nightcrawler': { thigh: [.009, -.16, .03] },
+};
 export const motionParts = {
   'drop-torso-zero-hour': 'zero-hour-roulette',
   'drop-torso-subhuman': 'speaker',
@@ -18,9 +22,12 @@ export const motionParts = {
 };
 export const launchItems = reference.flatMap(collection => collection.pieces.map(piece => {
   const was = previous.get(piece.id);
-  const sockets = was?.sockets ?? template.get(piece.slot).sockets.map(socket => ({
+  const sockets = (was?.sockets ?? template.get(piece.slot).sockets.map(socket => ({
     ...socket, fit: socket.id === 'crown' ? collection.id : socket.fit,
-  }));
+  }))).map(socket => {
+    const position = fittedSockets[piece.id]?.[socket.id];
+    return position ? { ...socket, position } : socket;
+  });
   assert(!was || (was.slot === piece.slot && was.collection === collection.id), 'Registry collision: ' + piece.id);
   return { id: piece.id, name: piece.name, description: piece.description, collection: collection.id,
     kind: 'primary', slot: piece.slot, rarity: 'rare', tier: 'A', rig: standard.rig,

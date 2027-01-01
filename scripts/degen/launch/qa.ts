@@ -5,7 +5,8 @@ import { createStage } from '../../../src/degen/stage';
 import { cosmeticBehaviors } from '../../../src/degen/cosmeticBehaviors';
 
 const canvas = document.querySelector('canvas')!;
-const stage = createStage(canvas, false, false, { behaviors: cosmeticBehaviors, observeVisibility: false, random: () => .31 });
+let motionRandom = .31;
+const stage = createStage(canvas, false, false, { behaviors: cosmeticBehaviors, observeVisibility: false, random: () => motionRandom });
 const assets = new Map<string, Awaited<ReturnType<typeof loadModel>>>();
 const launches = new Map<string, Cosmetic>();
 const members = new Map<string, string[]>();
@@ -163,6 +164,43 @@ Object.assign(window, {
     }
     return { checks, accessories, complete: complete.length, mixed: selected.length };
   },
+  async launchFitDetails() {
+    const sets = collect();
+    const checks = [];
+    for (const base of sets) {
+      for (const { arms } of sets) {
+        const parts = { ...base, arms };
+        await equip(parts);
+        seek('still', 0);
+        const bounds = boxesForLoadout();
+        for (const gap of findGaps(bounds, .006).filter(name => name.startsWith('torso/upper_arm'))) {
+          const [a, b] = gap.split('/');
+          const box = bounds.get(a)!;
+          const other = bounds.get(b)!;
+          const separation = box.min.clone().sub(other.max).max(other.min.clone().sub(box.max)).max(new Vector3());
+          checks.push({ torso: parts.torso, arms, pose: 'still', gap, separation: separation.toArray() });
+        }
+      }
+    }
+    for (const [index, base] of sets.entries()) {
+      for (const parts of [base, { ...base, arms: sets[(index + 2) % sets.length].arms }]) {
+        await equip(parts);
+        for (const time of poses.wave) {
+          seek('wave', time);
+          const bounds = boxesForLoadout();
+          for (const gap of findGaps(bounds, .024)) {
+            const [a, b] = gap.split('/');
+            const box = bounds.get(a);
+            const other = bounds.get(b);
+            if (!box || !other) continue;
+            const separation = box.min.clone().sub(other.max).max(other.min.clone().sub(box.max)).max(new Vector3());
+            checks.push({ torso: parts.torso, arms: parts.arms, time, gap, separation: separation.toArray() });
+          }
+        }
+      }
+    }
+    return checks;
+  },
   async launchClips(mobile: boolean) {
     stage.resize(mobile ? 360 : 540, mobile ? 480 : 540);
     stage.camera.fov = 31;
@@ -203,6 +241,15 @@ Object.assign(window, {
     seek(rotateMix ? 'walk' : 'still', rotateMix ? .35 : 0);
     return render(new Box3().setFromObject(stage.rig.root), angle);
   },
+  async launchFitImage(parts: Loadout, pose: Pose, seconds: number, joint: string, angle: number) {
+    await equip(parts);
+    seek(pose, seconds);
+    const position = stage.rig.bones.get(joint)!.getWorldPosition(new Vector3());
+    const radius = new Vector3(.23, .24, .24);
+    if (joint.startsWith('upper_arm')) radius.set(.3, .27, .28);
+    const bounds = new Box3(position.clone().sub(radius), position.clone().add(radius));
+    return render(bounds, angle, 520);
+  },
   async launchCombinedMotion() {
     const required = ['drop-head-four-eyes', 'drop-torso-zero-hour'];
     if (!required.every(id => launches.has(id))) throw Error('Combined motion assets are missing');
@@ -224,7 +271,7 @@ Object.assign(window, {
     return { active: observed, fixed: owners.every((owner, i) => owner!.matrix.equals(base[i])),
       reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches };
   },
-  async launchMechanism(id: string, short = false) {
+  async launchMechanism(id: string, short = false, sweep = false) {
     const item = launches.get(id)!;
     const ownCollection = members.get(item.collection)!;
     const parts = { ...starter };
@@ -233,8 +280,10 @@ Object.assign(window, {
       if (piece) parts[piece.slot] = piece.id;
     }
     const clips = [];
-    const bodyPoses: Pose[] = short ? ['idle'] : ['idle', 'walk'];
-    for (const bodyPose of bodyPoses) {
+    const bodyPoses: Pose[] = sweep || id === 'drop-torso-zero-hour'
+      ? ['idle', 'walk', 'sit', 'smoke'] : short ? ['idle'] : ['idle', 'walk'];
+    for (const [index, bodyPose] of bodyPoses.entries()) {
+      motionRandom = sweep ? [.31, .17, .57, .83][index] : .31;
       await equip({});
       await equip(parts);
       seek(bodyPose, 0);
@@ -246,7 +295,8 @@ Object.assign(window, {
         ['zero_hour_rotor', 'zero_hour_ball_race', 'zero_hour_ball'];
       const animated = names.map(name => owner.getObjectByName(name));
       if (animated.some(node => !node)) return { clips, passed: false, error: 'Missing a declared motion node' };
-      const warmup = timeline ? Math.max(0, timeline.idle[0] + .31 * (timeline.idle[1] - timeline.idle[0]) - .12) : 6.35;
+      const delay = timeline ? timeline.idle[0] + motionRandom * (timeline.idle[1] - timeline.idle[0]) : 4 + motionRandom * 8;
+      const warmup = Math.max(0, delay - .12);
       for (let i = 0; i < Math.floor(warmup * 8); i++) stage.cosmeticMotion.tick(.125);
       stage.rig.root.updateMatrixWorld(true);
       const matrices = animated.map(node => node!.matrix.clone());
@@ -254,8 +304,10 @@ Object.assign(window, {
       const moved = new Set<number>();
       const frames = [];
       const transforms: Record<string, number[]>[] = [];
-      const frameRate = short ? 8 : 12;
-      const count = owner.userData.cosmeticMotion === 'zero-hour-roulette' ? (short ? 30 : 45) : (short ? 16 : 36);
+      const roulette = owner.userData.cosmeticMotion === 'zero-hour-roulette';
+      const frameRate = sweep ? 24 : short ? 8 : 12;
+      const duration = roulette ? 2 + motionRandom * 3 : timeline.duration[0] + motionRandom * (timeline.duration[1] - timeline.duration[0]);
+      const count = Math.ceil((duration + .38) * frameRate);
       for (let i = 0; i < count; i++) {
         seek(bodyPose, i / frameRate);
         stage.cosmeticMotion.tick(1 / frameRate);
@@ -263,11 +315,17 @@ Object.assign(window, {
         animated.forEach((node, j) => { if (!node!.matrix.equals(matrices[j])) moved.add(j); });
         const inverse = owner.matrixWorld.clone().invert();
         transforms.push(Object.fromEntries(animated.map(node => [node!.name, inverse.clone().multiply(node!.matrixWorld).toArray()])));
-        frames.push(render(new Box3().setFromObject(owner).expandByScalar(.03), bodyPose === 'walk' ? .44 : .16, short ? 320 : 480));
+        if (!sweep) {
+          const subject = roulette && !short ? stage.rig.root : owner;
+          frames.push(render(new Box3().setFromObject(subject).expandByScalar(.03),
+            bodyPose === 'walk' ? .44 : .16, short ? 320 : 480));
+        }
       }
-      clips.push({ pose: bodyPose, frames, transforms, movedNodes: [...moved].map(index => names[index]), stationaryOwner: local.equals(owner.matrix) });
+      clips.push({ pose: bodyPose, frames, transforms, movedNodes: [...moved].map(index => names[index]),
+        expectedNodes: names.length, stationaryOwner: local.equals(owner.matrix) });
     }
-    return { clips, passed: clips.every(clip => clip.movedNodes.length > 0 && clip.stationaryOwner) };
+    motionRandom = .31;
+    return { clips, passed: clips.every(clip => clip.movedNodes.length === clip.expectedNodes && clip.stationaryOwner) };
   },
   async launchPart(id: string, fixedTile = false) {
     await equip({});

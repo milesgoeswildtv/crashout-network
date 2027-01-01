@@ -5,7 +5,7 @@ import json
 
 import bpy
 import bmesh
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from math import atan2, hypot
 
 sys.dont_write_bytecode = True
@@ -46,7 +46,24 @@ def matches(point, region):
     return True
 
 
-def build(file, metadata, settings):
+def fit_motion_clearances(pivots, clearances):
+    for name, fit in clearances.items():
+        pivot = pivots[name]
+        scale = Vector(fit.get("scale", (1, 1, 1)))
+        offset = Vector(fit.get("offset", (0, 0, 0)))
+        assert len(scale) == len(offset) == 3
+        assert all(.5 <= amount <= 1.1 for amount in scale) and offset.length <= .05
+        transform = Matrix.Diagonal((*scale, 1))
+        for child in pivot.children:
+            if child.type == "MESH":
+                local = pivot.matrix_world.inverted() @ child.matrix_world
+                child.data.transform(local.inverted() @ transform @ local)
+                child.data.update()
+        pivot.location += offset
+        bpy.context.view_layer.update()
+
+
+def build(file, metadata, settings, clearances):
     bpy.ops.wm.open_mainfile(filepath=str(file))
     owner = next(ob for ob in bpy.data.objects if ob.get('segment') == metadata['segment'])
     originals = [ob for ob in owner.children if ob.type == 'MESH']
@@ -101,9 +118,16 @@ def build(file, metadata, settings):
     assert all(counts.values()), f'Measured partition is missing a chassis or a moving component: {counts}'
     for ob in originals:
         bpy.data.objects.remove(ob, do_unlink=True)
+    bpy.context.view_layer.update()
+    fit_motion_clearances(pivot_nodes, clearances)
     if roulette:
         owner['cosmeticMotion'] = 'zero-hour-roulette'
-        owner['rouletteJson'] = json.dumps(roulette["settings"], separators=(',', ':'))
+        calibration = dict(roulette["settings"])
+        ball_offset = clearances.get("zero_hour_ball", {}).get("offset", (0, 0, 0))
+        assert ball_offset[0] == ball_offset[2] == 0, "Ball clearance must follow the axial direction"
+        for key in ("travelDepth", "outerDepth", "seatedDepth"):
+            calibration[key] -= ball_offset[1]
+        owner['rouletteJson'] = json.dumps(calibration, separators=(',', ':'))
     else:
         owner['cosmeticMotion'] = 'timeline'
         owner['timelineJson'] = json.dumps(settings, separators=(',', ':'))
@@ -117,8 +141,10 @@ if __name__ == '__main__':
     filename, config, name, fitfile = sys.argv[sys.argv.index('--') + 1:]
     contract = json.loads(Path(config).read_text())[name]
     settings = json.loads((Path(__file__).parent / 'mechanisms.json').read_text()).get(name)
-    counts = build(Path(filename), contract, settings)
+    clearances = json.loads((Path(__file__).parent / 'motion-clearance.json').read_text()).get(name, {})
+    counts = build(Path(filename), contract, settings, clearances)
     fit = json.loads(Path(fitfile).read_text())
     fit['motionConfigured'] = True
     fit['motionIsolation'] = counts
+    fit['motionClearances'] = clearances
     Path(fitfile).write_text(json.dumps(fit, indent=2) + '\n')
