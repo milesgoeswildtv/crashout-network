@@ -8,6 +8,10 @@ on:
         required: true
         type: boolean
         default: false
+      folded_tournament_backfill:
+        description: Permit only the three staged FØLDED ledger migrations to run out of history order
+        type: boolean
+        default: false
       deploy_network_game_events:
         description: Deploy the NetwØrk game event and CØIN table gateway after applying migrations
         required: true
@@ -73,14 +77,39 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-        run: supabase db push --dry-run --remote
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+          FOLDED_TOURNAMENT_BACKFILL: ${{ inputs.folded_tournament_backfill }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$FOLDED_TOURNAMENT_BACKFILL" != true ]]; then
+            supabase db push --dry-run --remote
+            exit 0
+          fi
+          test "$GITHUB_REF" = refs/heads/ops/folded-ledger-release
+          test "$SUPABASE_PROJECT_ID" = qcmfnkuyinhfdxnuvneb
+          plan="$RUNNER_TEMP/folded-ledger-migration-plan.txt"
+          supabase db push --dry-run --remote --include-all 2>&1 | tee "$plan"
+          diff -u <(printf '%s\n' \
+            20261231120000_folded_tournament_escrow.sql \
+            20270101010000_folded_tournament_operations.sql \
+            20270101011000_folded_tournament_monitoring.sql) \
+            <(grep -Eo '[0-9]{4,}_[[:alnum:]_-]+\.sql' "$plan" | sort -u)
 
       - name: Apply pending migrations
         if: ${{ inputs.apply_migrations }}
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-        run: supabase db push --remote --yes
+          FOLDED_TOURNAMENT_BACKFILL: ${{ inputs.folded_tournament_backfill }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          options=(--remote --yes)
+          if [[ "$FOLDED_TOURNAMENT_BACKFILL" == true ]]; then
+            options+=(--include-all)
+          fi
+          supabase db push "${options[@]}"
 
       - name: Verify hosted migration history
         if: ${{ inputs.apply_migrations }}
