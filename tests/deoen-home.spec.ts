@@ -16,10 +16,10 @@ test('takes the Workshop identity from Home into AFTERHØURS and the original cl
 
     localSql(`update public.profiles set avatar_url='https://example.org/account-photo.jpg' where id='${writer}';
       select network_economy.grant_item('${writer}',product_id,'test',null) from network_economy.degen_parts
-      where definition->>'unlock'='starter' or id='02-head-vanta-riot';
+      where definition->>'collection'='no-change' or id='drop-head-snake-eyes';
       insert into network_economy.degen_loadouts(user_id,slot,name,items,active)
-      select '${writer}',1,'Riot Mix',jsonb_object_agg(definition->>'slot',id),true from network_economy.degen_parts
-      where definition->>'kind'='primary' and ((definition->>'unlock'='starter' and definition->>'slot'<>'head') or id='02-head-vanta-riot');`);
+      select '${writer}',1,'Dice Mix',jsonb_object_agg(definition->>'slot',id),true from network_economy.degen_parts
+      where definition->>'kind'='primary' and ((definition->>'collection'='no-change' and definition->>'slot'<>'head') or id='drop-head-snake-eyes');`);
     await page.goto('/home');
     await expect(page.getByRole('heading', { name: 'network_' + writer.slice(0, 8) })).toBeVisible();
     await page.getByRole('button', { name: 'Edit status' }).click();
@@ -27,7 +27,7 @@ test('takes the Workshop identity from Home into AFTERHØURS and the original cl
     await page.getByRole('button', { name: 'Save status' }).click();
     await expect(page.getByText('Here with zero matches.')).toBeVisible();
     await page.getByRole('link', { name: 'Customize DeØen' }).click();
-    await expect(page.locator('.degen-stage-id h2')).toHaveText('Vanta Riot', { timeout: 15000 });
+    await expect(page.locator('.degen-stage-id h2')).toHaveText('Snake Eyes', { timeout: 15000 });
 
     await page.goto('/home?highlight=' + clip);
     await expect(page).toHaveURL(new RegExp('/afterhours/post/' + clip + '$'));
@@ -41,7 +41,7 @@ test('takes the Workshop identity from Home into AFTERHØURS and the original cl
     await second.goto('/afterhours/post/' + clip);
     const reply = second.locator('article.feed-reply').filter({ hasText: replyText });
     await expect(reply).toContainText('@network_' + writer.slice(0, 8));
-    await expect(reply.locator('img')).toHaveAttribute('src', '/assets/degen/v2/02-head-vanta-riot.webp');
+    await expect(reply.locator('img')).toHaveAttribute('src', '/assets/degen/v5/drop-head-snake-eyes.webp');
     await reply.getByRole('button', { name: 'Report', exact: true }).click();
     await reply.getByRole('button', { name: 'Send report' }).click();
     await expect(reply.getByText('Report sent to moderators.')).toBeVisible();

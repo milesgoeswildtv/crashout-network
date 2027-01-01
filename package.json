@@ -13,9 +13,6 @@
     "degen:generate": "node scripts/degen/generate.mjs",
     "degen:validate": "node scripts/degen/validate.mjs",
     "degen:render": "node scripts/degen/render.mjs",
-    "predev": "node scripts/degen/drop/build.mjs",
-    "prebuild": "node scripts/degen/drop/build.mjs",
-    "predegen:validate": "node scripts/degen/drop/build.mjs",
     "degen:factory": "node scripts/degen/factory/cli.mjs"
   },
   "dependencies": {

@@ -110,7 +110,7 @@ try {
 
   await sql(`insert into network_economy.degen_loadouts(user_id,slot,name,items,active)
     select ${literal(players[0])},1,'Concurrent claim',jsonb_object_agg(definition->>'slot',id),true
-    from network_economy.degen_parts where definition->>'kind'='primary' and definition->>'unlock'='starter';`);
+    from network_economy.degen_parts where definition->>'kind'='primary' and definition->>'collection'='no-change';`);
   const offer = JSON.parse(await asPlayer(players[0], 'select public.deoen_offers_v1();'));
   const resident = JSON.parse(await asPlayer(players[0],
     `select public.deoen_start_v1(${literal(offer.offer_id)},${literal(offer.choices[0].id)});`));

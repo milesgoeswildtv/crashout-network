@@ -156,5 +156,5 @@
 .figure-fallback-art > img { width:100%; height:100%; object-fit:contain; }
 .degen-fallback button { position:relative; margin-top:auto; margin-bottom:55px; }
 .figure-paperdoll { height:100%; max-width:100%; aspect-ratio:180/256; position:relative; }
-.figure-paperdoll i { position:absolute; inset:0; background-image:url('/assets/degen/v3/resident-parts.webp'); background-repeat:no-repeat; }
+.figure-paperdoll i { position:absolute; inset:0; background-position:center; background-size:100% 100%; background-repeat:no-repeat; }
 .degen-feedback a { display:inline-flex; align-items:center; gap:3px; padding:8px; color:var(--degen-lime); }

@@ -19,10 +19,10 @@ test('the resident keeps its identity and settles one trip across browser sessio
   const economyEnabled = localSql('select enabled from network_economy.settings').toString().includes('\n t\n');
   localSql(`update network_economy.settings set enabled=true;
     select network_economy.grant_item('${owner}',product_id,'test',null)
-      from network_economy.degen_parts where definition->>'unlock'='starter';
+      from network_economy.degen_parts where definition->>'collection'='no-change';
     insert into network_economy.degen_loadouts(user_id,slot,name,items,active)
       select '${owner}',1,'Day One',jsonb_object_agg(definition->>'slot',id),true
-      from network_economy.degen_parts where definition->>'kind'='primary' and definition->>'unlock'='starter';`);
+      from network_economy.degen_parts where definition->>'kind'='primary' and definition->>'collection'='no-change';`);
   const sender = await browser.newPage({ baseURL, reducedMotion: 'reduce' });
   let device: Page | undefined;
   try {

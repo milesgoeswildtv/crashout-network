@@ -3,18 +3,21 @@ import { ArrowUp, ArrowUpRight, Asterisk, Ellipsis, Play } from 'lucide-react';
 import NetworkClip from '../NetworkClip';
 import { feedThread, requestError, type FeedEntry, type FeedPage } from '../hangout';
 import { routes } from '../navigation';
+import { itemById, starter } from '../degen/domain';
 import { finishes, foldedTableLink, starterLook, type Highlight, type HomeService, type Look, type ReportReason } from './services';
 import './deoen.css';
+
+const defaultPortrait = itemById.get(starter.head)!.preview;
 
 export function Portrait({ portrait, finish, hero = false }: {
   portrait?: string | null; finish: Look['finish']; hero?: boolean;
 }) {
   const source = portrait && (/^https:\/\//i.test(portrait) || /^\/(?!\/)[a-z0-9]/i.test(portrait))
-    ? portrait : '/assets/deoen/starter.webp';
+    ? portrait : defaultPortrait;
   return <span className={hero ? 'portrait' : 'avatar'} aria-hidden="true">
     <img src={source} alt="" data-finish={finish} referrerPolicy="no-referrer" onError={event => {
       const img = event.currentTarget;
-      if (!img.src.endsWith('/assets/deoen/starter.webp')) img.src = '/assets/deoen/starter.webp';
+      if (!img.src.endsWith(defaultPortrait)) img.src = defaultPortrait;
     }} />
   </span>;
 }

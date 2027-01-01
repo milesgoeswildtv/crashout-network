@@ -202,7 +202,7 @@ test('keeps one canvas through sidebar visits, scroll, history and sign-out', as
   await mockNetwork(page, true);
   await mockCompanionPlayback(page, id);
   const catalog: { items: Cosmetic[] } = JSON.parse(await readFile('src/degen/catalog.json', 'utf8'));
-  const starter = Object.fromEntries(catalog.items.filter(item => item.kind === 'primary' && item.unlock === 'starter')
+  const starter = Object.fromEntries(catalog.items.filter(item => item.kind === 'primary' && item.collection === 'no-change')
     .map(item => [item.slot, item.id]));
   let reads = 0;
   await page.route('**/rpc/network_degen_loadouts_v1', route => {
@@ -733,16 +733,16 @@ test('keeps a valid content link through provider sign-in without replaying the 
   await expect(page.getByRole('main', { name: 'CRASHØUT NETWØRK entrance' })).toHaveCount(0);
 });
 
-test('tries on a fitted accessory and a full set inside the mobile Exchange', async ({ page }) => {
+test('tries on an individual head and a full set inside the mobile Exchange', async ({ page }) => {
   test.setTimeout(60_000);
   await mockNetwork(page, true);
-  const common = { collection_id: 'degen-street-icons', collection_name: 'Street Icons', games: [], equipped: [],
+  const common = { collection_id: 'degen-loaded-dice', collection_name: 'Loaded Dice', games: [], equipped: [],
     rarity: 'rare', rarity_name: 'Rare', color: '#ae90ff', eligible: true, created_at: new Date().toISOString() };
   const catalog = [
-    { ...common, id: 'visor', category: 'degen-accessory', name: 'Night Visor', price: 780,
-      asset: '/assets/degen/v1/02-head-night-visor.glb', preview: '/assets/degen/v2/02-head-night-visor.webp' },
-    { ...common, id: 'set', category: 'bundle', name: 'Street Icons Complete Set', price: 8900,
-      asset: '/assets/degen/v2/street-icons.webp', preview: '/assets/degen/v2/street-icons.webp' },
+    { ...common, id: 'snake-eyes', category: 'degen-primary', name: 'Snake Eyes', price: 1300,
+      asset: '/assets/degen/v5/drop-head-snake-eyes.glb', preview: '/assets/degen/v5/drop-head-snake-eyes.webp' },
+    { ...common, id: 'set', category: 'bundle', name: 'Loaded Dice Complete Set', price: 5200,
+      asset: '/assets/degen/v5/loaded-dice.webp', preview: '/assets/degen/v5/loaded-dice.webp' },
   ];
   await page.route('**/rpc/network_member_economy_v1', route => route.fulfill({ json: { enabled: true, balance: 9000, catalog, stash: [] } }));
   const writes: string[] = [];
@@ -751,19 +751,18 @@ test('tries on a fitted accessory and a full set inside the mobile Exchange', as
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/exchange/degen');
-  await page.getByRole('button', { name: 'Preview Night Visor' }).click();
+  await page.getByRole('button', { name: 'Preview Snake Eyes' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: 'Try on in 3D' }).click();
-  await expect(dialog.getByText(/Shown on Vanta Riot/)).toBeVisible();
   await expect(dialog.locator('canvas')).toHaveAttribute('data-state', /^(ready|unavailable)$/, { timeout: 20_000 });
   await expect(page).toHaveURL(/\/exchange\/degen$/);
   await dialog.getByRole('button', { name: 'Close item preview' }).click();
   await expect(page.locator('.exchange-tryon')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Preview Street Icons Complete Set' }).click();
+  await page.getByRole('button', { name: 'Preview Loaded Dice Complete Set' }).click();
   await dialog.getByRole('button', { name: 'Try on in 3D' }).click();
-  await dialog.getByText('Included pieces (10)').click();
-  await expect(dialog.getByRole('listitem')).toHaveCount(10);
-  await expect(dialog.getByRole('listitem').filter({ hasText: 'Night Visor' })).toBeVisible();
+  await dialog.getByText('Included pieces (5)').click();
+  await expect(dialog.getByRole('listitem')).toHaveCount(5);
+  await expect(dialog.getByRole('listitem').filter({ hasText: 'Snake Eyes' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   expect(writes).toEqual([]);

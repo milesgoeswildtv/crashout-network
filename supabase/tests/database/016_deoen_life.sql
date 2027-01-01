@@ -46,8 +46,8 @@ begin
   update network_economy.missions set state='draft' where category='daily';
   insert into network_economy.degen_loadouts(user_id,slot,name,items,active)
     select alice,1,'Original',jsonb_object_agg(definition->>'slot',id),true from network_economy.degen_parts
-    where definition->>'kind'='primary' and definition->>'unlock'='starter';
-  select product_id into part from network_economy.degen_parts where id='02-head-vanta-riot';
+    where definition->>'kind'='primary' and definition->>'collection'='no-change';
+  select product_id into part from network_economy.degen_parts where id='drop-head-tag-face';
   update network_economy.items set acquisition='earned', acquisition_class='adventure', published=true where product_id=part;
   update public.shop_products set stock_remaining=1 where id=part;
   insert into deoen_life.loot_pool select id,part from deoen_life.premises;
