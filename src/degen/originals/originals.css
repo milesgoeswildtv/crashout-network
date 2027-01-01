@@ -86,7 +86,7 @@
 .originals-review, .originals-error { font-size: .82rem; line-height: 1.5; margin: 12px 0 0; color: #d2b69b; }
 .originals-error { color: #ffc5b9; }
 .originals-picker { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 11px; margin-top: 18px; }
-.originals-cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; }
+.originals-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
 .originals-cards button {
   position: relative;
   isolation: isolate;
@@ -115,7 +115,7 @@
   .originals-art { min-height: clamp(370px, 92vw, 580px); }
   .originals-detail { border-left: 0; border-top: 1px solid #342b26; }
   .originals-heading { flex-wrap: wrap; }
-  .originals-cards { grid-template-columns: repeat(5, minmax(74px, 1fr)); overflow: auto; scrollbar-width: thin; }
+  .originals-cards { grid-template-columns: repeat(3, minmax(74px, 1fr)); overflow: auto; scrollbar-width: thin; }
   .originals-cards button { min-height: 98px; }
 }
 @media (prefers-reduced-motion: reduce) { .originals-art > img { animation: none; } }

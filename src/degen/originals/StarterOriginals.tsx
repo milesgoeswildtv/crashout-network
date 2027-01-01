@@ -61,7 +61,7 @@ export default function StarterOriginals({ review = false, reviewArt, choose, co
     style={{ '--original-accent': collection.accent } as CSSProperties}>
     <header className="originals-heading">
       <div>
-        <p>DeØen · Ø Tier / Originals</p>
+        <p>DeØen · Ð Tier / Starter Originals</p>
         <h1 id="originals-title">Choose your Original</h1>
       </div>
       {continueToWorkshop && <button className="originals-quiet" onClick={continueToWorkshop}>
@@ -75,10 +75,10 @@ export default function StarterOriginals({ review = false, reviewArt, choose, co
           ? <Suspense fallback={<img src={art(collection.id, 'hero')} alt={collection.name} />}>
             <Viewport ref={view} parts={parts} pose={pose} poster={art(collection.id, 'hero')} />
           </Suspense>
-          : <img key={collection.id} src={art(collection.id, 'hero')} alt={collection.name + ' approved concept'}
+          : <img key={collection.id} src={art(collection.id, 'hero')} alt={collection.name + ' outfit'}
             fetchPriority="high" />}
         {modelReady && <button className="originals-view" type="button" aria-pressed={interactive}
-          onClick={() => setInteractive(value => !value)}><Box size={15} /> {interactive ? 'View concept' : 'View in 3D'}</button>}
+          onClick={() => setInteractive(value => !value)}><Box size={15} /> {interactive ? 'View outfit photo' : 'View in 3D'}</button>}
         {!modelReady && review && <span className="originals-preview-label">Reference art</span>}
         {interactive && modelReady && <div className="originals-view-tools" aria-label="3D controls">
           <button onClick={() => view.current?.orbit(-Math.PI / 4)} aria-label="Rotate left"><RotateCcw size={16} /></button>

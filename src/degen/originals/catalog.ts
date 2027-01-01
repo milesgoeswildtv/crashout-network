@@ -1,7 +1,11 @@
 import { itemById } from '../domain';
 import approvedCollections from './collections.json';
 
-export const originalCollections = approvedCollections;
+export const originalCollections = approvedCollections
+  .filter(collection => ['no-change', 'pavement-possum', 'mold-money'].includes(collection.id))
+  .map(collection => collection.id === 'no-change'
+    ? { ...collection, description: 'Reclaimed rugby knit, tobacco cargos and scuffed platform high-tops.' }
+    : collection);
 export const originalLoadoutSlot = 6;
 
 export function hasOriginalModels(collection: typeof originalCollections[number]) {

@@ -34,7 +34,7 @@ export function FirstArrival({ onContinue }: { onContinue: () => void }) {
     <div className="arrival-copy">
       <p className="initiation-first">{brand.initiation}</p>
       <h1>{welcome}</h1>
-      <button type="button" className="arrival-enter" onClick={onContinue}>Continue to Home<ArrowRight size={17} aria-hidden="true" /></button>
+      <button type="button" className="arrival-enter" onClick={onContinue}>Continue to Workshop<ArrowRight size={17} aria-hidden="true" /></button>
     </div>
   </main>;
 }

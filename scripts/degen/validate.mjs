@@ -41,7 +41,7 @@ export async function validate(catalog) {
     assert(standard.slots.includes(item.slot) && ['primary','accessory'].includes(item.kind));
     assert(item.rig === standard.rig && Object.hasOwn(standard.profiles, item.profile));
     assert(item.materials === 'embedded-pbr' && ['starter', 'starter-original', 'exchange', 'earned'].includes(item.unlock));
-    if (item.unlock === 'starter-original') assert(item.kind === 'primary' && item.tier === 'Ø' &&
+    if (item.unlock === 'starter-original') assert(item.kind === 'primary' && item.tier === 'Ð' &&
       item.runtimeProfile === 'launch-hf' && item.id.startsWith('starter-'), 'Invalid Starter Original');
     assert(Number.isInteger(item.assetVersion) && item.assetVersion > 0);
     const path = '/assets/degen/v' + item.assetVersion + '/' + item.id;

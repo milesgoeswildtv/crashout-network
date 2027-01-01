@@ -57,7 +57,10 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
   const unreadSnapshot = useRef<{ userId: string; since: string | null; ids: Set<string> }>();
   const [authOpen, setAuthOpen] = useState(false);
   const [initiated, setInitiated] = useState<string>();
-  const finishInitiation = useCallback(() => setInitiated(undefined), []);
+  const finishInitiation = useCallback(() => {
+    setInitiated(undefined);
+    navigate(routes.degen, true);
+  }, []);
   const authCommunity = useBrandCopy('community');
   const authLogin = useBrandCopy('login');
   const [authMode, setAuthMode] = useState<AuthMode>('signin');

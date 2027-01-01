@@ -17,7 +17,9 @@ function atmosphere(collection: LaunchCollection) {
 type Props = { inventory: Item[]; stash: Item[]; inspect: (item: Item) => void; coin: string; department?: boolean };
 
 export default function LaunchExchange({ inventory, stash, inspect, coin, department }: Props) {
-  const available = collections.filter(set => launchReview || approvedCollections.has(set.id));
+  const available = collections.filter(set => set.tier === 'Ð'
+    ? !launchReview && !!completeOffer(set, inventory)
+    : launchReview || approvedCollections.has(set.id));
   const query = new URLSearchParams(window.location.search);
   const initial = available.find(set => set.id === query.get('show')) ?? available[0];
   const [selected, setSelected] = useState(initial?.id ?? '');
@@ -27,10 +29,11 @@ export default function LaunchExchange({ inventory, stash, inspect, coin, depart
   const featured = available.find(set => set.id === selected) ?? available[0];
   if (!featured) return null;
 
+  const pricing = fashion[featured.tier];
   const owned = new Set(stash.map(bodyId).filter(Boolean));
   const ownedCount = featured.pieces.filter(piece => owned.has(piece.id)).length;
   const complete = completeOffer(featured, inventory);
-  const amount = complete?.price ?? (launchReview ? fashion.set : null);
+  const amount = complete?.price ?? (launchReview ? pricing.set : null);
   const canInspect = featured.pieces.every(piece => readyParts.has(piece.id) && itemById.has(piece.id));
 
   function select(collection: LaunchCollection) {
@@ -58,18 +61,19 @@ export default function LaunchExchange({ inventory, stash, inspect, coin, depart
     </header>
     <div className="launch-feature" key={featured.id} style={atmosphere(featured)}>
       <div className="launch-feature-photo">
-        <img src={shopArt(featured.id)} alt={featured.name + ' approved collection artwork'} fetchPriority="high" />
+        <img src={shopArt(featured.id)} alt={featured.name + ' collection'} fetchPriority="high" />
       </div>
       <div className="launch-dust" aria-hidden="true" />
       <div className="launch-feature-content">
-        <span className="launch-kicker">DeØen Fashion / A-tier</span>
+        <span className="launch-kicker">DeØen Fashion / {featured.tier} Tier</span>
         <h2>{featured.name}</h2>
         <p>{featured.description}</p>
         <div className="launch-feature-prices">
           {amount !== null && <strong>{format(amount)} {coin}</strong>}
-          {launchReview && <span>Complete set · Save {format(fashion.savings)} {coin}</span>}
-          {!launchReview && complete && (ownedCount ? <span>{ownedCount} of 5 owned · Completion price</span> :
-            <span>Complete set · Save {format(fashion.savings)} {coin}</span>)}
+          {launchReview && <span>Complete set · Save {format(pricing.savings)} {coin}</span>}
+          {!launchReview && complete && (ownedCount === 5 ? <span>Complete set owned</span> :
+            ownedCount ? <span>{ownedCount} of 5 owned · Completion price</span> :
+            <span>Complete set · Save {format(pricing.savings)} {coin}</span>)}
         </div>
         <div className="launch-actions">
           <a href="#launch-inspect" className="launch-primary">Inspect collection <ArrowDownRight size={18} /></a>
@@ -114,7 +118,7 @@ export default function LaunchExchange({ inventory, stash, inspect, coin, depart
       </div>}
       <div className="launch-part-row">{featured.pieces.map(piece => {
         const offer = inventory.find(item => bodyId(item) === piece.id);
-        const price = launchReview ? fashion.piece : offer?.price;
+        const price = launchReview ? pricing.piece : offer?.price;
         return <article key={piece.id} className="launch-part">
           <img src={launchReview ? shopArt(piece.id) : offer?.preview ?? shopArt(piece.id)} alt={piece.name} loading="lazy" decoding="async" />
           <div><small>{labels[piece.slot as Slot]}</small><h3>{piece.name}</h3>
@@ -123,7 +127,7 @@ export default function LaunchExchange({ inventory, stash, inspect, coin, depart
           {offer && !launchReview && <button type="button" aria-label={'Inspect ' + piece.name} onClick={() => inspect(offer)}><ArrowUpRight size={19} /></button>}
         </article>;
       })}</div>
-      {launchReview && <p className="launch-terms">Five individual pieces {format(fashion.separately)} {coin} · Complete set {format(fashion.set)} {coin} · 20% savings</p>}
+      {(launchReview || complete) && <p className="launch-terms">Five individual pieces {format(pricing.separately)} {coin} · Complete set {format(pricing.set)} {coin} · 20% savings</p>}
       {canInspect && <a className="launch-workshop" href={routes.degen + '?set=' + encodeURIComponent(featured.id)}>
         Try the set in Workshop <ArrowUpRight size={16} />
       </a>}
@@ -139,14 +143,14 @@ export default function LaunchExchange({ inventory, stash, inspect, coin, depart
       {kind === 'sets' ? <div className="launch-cards">{available.map(set => <a className="launch-card" key={set.id}
         aria-current={set.id === featured.id ? 'true' : undefined} href="#launch-inspect" onClick={() => select(set)} style={atmosphere(set)}>
         <img src={shopArt(set.id, true)} alt="" decoding="async" loading="lazy" />
-        <div><span>{set.pieces.every(piece => owned.has(piece.id)) ? 'Owned' : 'Complete set'}</span><h3>{set.name}</h3></div>
+        <div><span>{set.tier} Tier · {set.pieces.every(piece => owned.has(piece.id)) ? 'Owned' : 'Complete set'}</span><h3>{set.name}</h3></div>
         <ArrowUpRight size={21} />
       </a>)}</div> : <div className="launch-piece-grid">{available.flatMap(set => set.pieces.map(piece => {
         const offer = inventory.find(item => bodyId(item) === piece.id);
         return <article className="launch-part" key={piece.id} style={atmosphere(set)}>
           <img src={launchReview ? shopArt(piece.id) : offer?.preview ?? shopArt(piece.id)} alt={piece.name} decoding="async" loading="lazy" />
           <div><small>{set.name} · {labels[piece.slot as Slot]}</small><h3>{piece.name}</h3>
-            <p>{owned.has(piece.id) ? 'Owned' : launchReview ? format(fashion.piece) + ' ' + coin :
+            <p>{owned.has(piece.id) ? 'Owned' : launchReview ? format(fashion[set.tier].piece) + ' ' + coin :
               offer?.price != null ? format(offer.price) + ' ' + coin : 'Unavailable'}</p></div>
           {offer && !launchReview && <button type="button" aria-label={'Inspect ' + piece.name} onClick={() => inspect(offer)}><ArrowUpRight size={19} /></button>}
         </article>;

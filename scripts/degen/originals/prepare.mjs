@@ -41,7 +41,7 @@ for (const [index, collection] of collections.entries()) {
     .webp({ quality: 82 }).toFile(join(review, collection.id + '-card.webp'));
   const poster = '/assets/degen/v5/' + collection.id + '.webp';
   sets.push({ id: collection.id, name: collection.name, character: collection.pieces[0].name,
-    number: String(index + 1).padStart(2, '0'), color: collection.accent, rarity: 'degen',
+    number: String(index + 1).padStart(2, '0'), color: collection.accent, rarity: 'common',
     description: collection.description, poster, basePoster: poster, setItems: collection.pieces.map(piece => piece.id) });
   for (const piece of collection.pieces) {
     const check = manifest.items.find(row => row.id_proposed === piece.id);
@@ -57,7 +57,7 @@ for (const [index, collection] of collections.entries()) {
     assert.equal(createHash('sha256').update(bytes).digest('hex'), ref.sha256);
     assert(!existing.has(piece.id), 'Starter ID collides with an existing cosmetic');
     const url = '/assets/degen/v5/' + piece.id;
-    items.push({ ...piece, collection: collection.id, kind: 'primary', tier: 'Ø', rarity: 'degen',
+    items.push({ ...piece, collection: collection.id, kind: 'primary', tier: 'Ð', rarity: 'common',
       description: check.design_notes, profile: 'standard', rig: standard.rig, assetVersion: 5,
       runtimeProfile: 'launch-hf', materials: 'embedded-pbr', unlock: 'starter-original',
       sockets: template.get(piece.slot).sockets.map(socket => ({
