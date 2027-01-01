@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash, randomBytes } from 'node:crypto';
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 
@@ -36,6 +36,12 @@ async function config() {
     },
   };
   await writeFile('folded/wrangler.staging.json', JSON.stringify(staging, null, 2));
+  const marker = { folded: required('FOLDED_CANDIDATE'), network: required('NETWORK_CANDIDATE'), project, run: required('GITHUB_RUN_ID') };
+  for (const checkout of ['folded','network']) {
+    const path = join(checkout,'dist','.well-known');
+    await mkdir(path,{recursive:true});
+    await writeFile(join(path,'folded-clearance.json'),JSON.stringify(marker));
+  }
 }
 
 async function targets() {
