@@ -15,12 +15,12 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     environment: staging
-    timeout-minutes: 35
+    timeout-minutes: ${{ startsWith(github.event.head_commit.message, 'Run FØLDED hosted capacity') && 300 || 35 }}
     env:
       WRANGLER_SEND_METRICS: 'false'
       CLOUDFLARE_ACCOUNT_ID: 79ccbd1a6b7972cb51ca01329547a726
       FOLDED_CANDIDATE: 95b2ab33c9572300ea835e8910ec63fe5fb3c1f3
-      NETWORK_CANDIDATE: 646ab28f07cc1987df0e43029f1ae2386416815a
+      NETWORK_CANDIDATE: 6690cdae740664fbe03259f07a0fb951d57a61f7
     steps:
       - uses: actions/checkout@v4
         with:
@@ -91,14 +91,30 @@ jobs:
           npx --no-install wrangler deploy -c wrangler.staging.json --secrets-file "$RUNNER_TEMP/folded-staging-secrets.json"
       - name: Verify hosted sign-in, session and authoritative wallet
         run: node scripts/verify-folded-hosted-staging.mjs verify-match
+      - uses: actions/checkout@v4
+        if: startsWith(github.event.head_commit.message, 'Run FØLDED hosted capacity')
+        with:
+          ref: c05c0d9e288aaf2388cb0ccba8c303352aa8c8d4
+          path: clearance-runner
+          persist-credentials: false
+      - name: Run the isolated hosted capacity ramp
+        if: startsWith(github.event.head_commit.message, 'Run FØLDED hosted capacity')
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: node scripts/prepare-folded-clearance.mjs capacity
       - name: Preserve verification evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: folded-clearance-hosted-evidence
-          path: .clearance-evidence/*.json
+          path: |
+            .clearance-evidence/*.json
+            .clearance-evidence/capacity-preflight/hosted-result.json
+            .clearance-evidence/capacity-preflight/hosted-events.jsonl
+            .clearance-evidence/capacity/hosted-result.json
+            .clearance-evidence/capacity/hosted-events.jsonl
           if-no-files-found: warn
           retention-days: 30
       - name: Remove temporary credentials
         if: always()
-        run: rm -f "$RUNNER_TEMP/folded-staging-secrets.json" "$RUNNER_TEMP/folded-staging-fixtures.json"
+        run: rm -f "$RUNNER_TEMP/folded-staging-secrets.json" "$RUNNER_TEMP/folded-staging-fixtures.json" "$RUNNER_TEMP/folded-staging-capacity-approval.json" "$RUNNER_TEMP/folded-staging-capacity-players.json" "$RUNNER_TEMP/folded-staging-capacity-players.json.new"

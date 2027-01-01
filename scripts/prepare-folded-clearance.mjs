@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -140,6 +141,53 @@ async function auth() {
   await writeFile(join(required('RUNNER_TEMP'), 'folded-staging-fixtures.json'), JSON.stringify({ clientId: client.client_id, publishableKey, accounts }), { mode: 0o600 });
 }
 
-const run = { config, targets, auth }[process.argv[2]];
-assert.ok(run, 'Choose config, targets, or auth');
+async function capacity() {
+  assert.equal(process.env.GITHUB_REF, 'refs/heads/ops/folded-staging');
+  assert.equal(process.env.GITHUB_ACTIONS, 'true');
+  const temp = required('RUNNER_TEMP');
+  const approvalFile = join(temp, 'folded-staging-capacity-approval.json');
+  const fixturesFile = join(temp, 'folded-staging-capacity-players.json');
+  const plan = {
+    project, approvalReference: `Authorized isolated FØLDED capacity ramp, CI ${required('GITHUB_RUN_ID')}`,
+    maxTournaments: 20, maxTables: 15, maxSockets: 1120, maxRequestsInFlight: 64, initialCoinPerFixture: 3000,
+  };
+  await writeFile(approvalFile, JSON.stringify(plan), { mode: 0o600 });
+
+  const keys = await management('/api-keys?reveal=true');
+  const serverKey = keys.find(key => key.name === 'service_role')?.api_key;
+  const publishableKey = keys.find(key => key.api_key?.startsWith('sb_publishable_'))?.api_key;
+  const stagingSecrets = JSON.parse(await readFile(join(temp, 'folded-staging-secrets.json'), 'utf8'));
+  assert.ok(serverKey && publishableKey && stagingSecrets.FOLDED_OPERATIONS_SECRET, 'Missing isolated capacity credentials');
+  mask(serverKey);
+  mask(stagingSecrets.FOLDED_OPERATIONS_SECRET);
+  const env = {
+    ...process.env,
+    FOLDED_LOAD_APPROVAL_FILE: approvalFile,
+    FOLDED_STAGING_FIXTURES_FILE: fixturesFile,
+    FOLDED_STAGING_SERVICE_ROLE_KEY: serverKey,
+    FOLDED_STAGING_PUBLISHABLE_KEY: publishableKey,
+    FOLDED_OPERATIONS_SECRET: stagingSecrets.FOLDED_OPERATIONS_SECRET,
+    FOLDED_CANDIDATE_PATH: resolve('folded'),
+    FOLDED_NETWORK_CANDIDATE_PATH: resolve('network'),
+  };
+  const dir = resolve('clearance-runner/scripts/clearance');
+  const output = resolve('.clearance-evidence/capacity');
+  for (const [script, ...args] of [
+    ['hosted-workload.mjs', 'preflight', resolve('.clearance-evidence/capacity-preflight')],
+    ['prepare-pool.mjs', String(plan.maxSockets)],
+    ['hosted-workload.mjs', 'capacity', output],
+  ]) {
+    await new Promise((done, reject) => {
+      const child = spawn(process.execPath, [join(dir, script), ...args], { env, stdio: 'inherit' });
+      child.once('error', reject);
+      child.once('exit', (code, signal) => {
+        if (code === 0) done();
+        else reject(new Error(`${script} stopped (${signal ?? code})`));
+      });
+    });
+  }
+}
+
+const run = { config, targets, auth, capacity }[process.argv[2]];
+assert.ok(run, 'Choose config, targets, auth, or capacity');
 await run();
