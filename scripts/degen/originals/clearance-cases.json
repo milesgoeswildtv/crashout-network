@@ -1,0 +1,120 @@
+[
+  {
+    "id": "possum-muzzle-smoke",
+    "parts": {
+      "head": "starter-pavement-possum-head",
+      "arms": "starter-pavement-possum-arms",
+      "torso": "drop-torso-pit-boss",
+      "legs": "starter-pavement-possum-legs",
+      "feet": "starter-pavement-possum-feet"
+    },
+    "pose": "smoke",
+    "seconds": 2.2,
+    "joint": "head"
+  },
+  {
+    "id": "possum-claws-dice",
+    "parts": {
+      "head": "starter-pavement-possum-head",
+      "arms": "starter-pavement-possum-arms",
+      "torso": "starter-pavement-possum-torso",
+      "legs": "drop-legs-bad-roll",
+      "feet": "starter-pavement-possum-feet"
+    },
+    "pose": "dice",
+    "seconds": 1.35,
+    "joint": "full"
+  },
+  {
+    "id": "mold-cap-and-collar",
+    "parts": {
+      "head": "starter-mold-money-head",
+      "arms": "drop-arms-croupier-hands",
+      "torso": "drop-torso-zero-hour",
+      "legs": "starter-mold-money-legs",
+      "feet": "starter-mold-money-feet"
+    },
+    "pose": "wave",
+    "seconds": 0.8,
+    "joint": "head"
+  },
+  {
+    "id": "mold-roots-and-wrist",
+    "parts": {
+      "head": "starter-mold-money-head",
+      "arms": "starter-mold-money-arms",
+      "torso": "drop-torso-subhuman",
+      "legs": "starter-mold-money-legs",
+      "feet": "starter-mold-money-feet",
+      "arms-wrist": "01-arms-copper-cuff"
+    },
+    "pose": "wave",
+    "seconds": 0.8,
+    "joint": "hand.R"
+  },
+  {
+    "id": "mold-stalk-and-ankle",
+    "parts": {
+      "head": "starter-mold-money-head",
+      "arms": "starter-mold-money-arms",
+      "torso": "starter-mold-money-torso",
+      "legs": "starter-mold-money-legs",
+      "feet": "drop-feet-cashout-heels"
+    },
+    "pose": "walk",
+    "seconds": 0.9,
+    "joint": "foot.L"
+  },
+  {
+    "id": "hand-me-down-afro-and-coat",
+    "parts": {
+      "head": "starter-hand-me-down-head",
+      "arms": "starter-hand-me-down-arms",
+      "torso": "drop-torso-borrowed-wool",
+      "legs": "starter-hand-me-down-legs",
+      "feet": "starter-hand-me-down-feet"
+    },
+    "pose": "walk",
+    "seconds": 0.3,
+    "joint": "head"
+  },
+  {
+    "id": "hand-me-down-kilt-seated",
+    "parts": {
+      "head": "starter-hand-me-down-head",
+      "arms": "starter-hand-me-down-arms",
+      "torso": "starter-hand-me-down-torso",
+      "legs": "starter-hand-me-down-legs",
+      "feet": "drop-feet-pressure-drop"
+    },
+    "pose": "sit",
+    "seconds": 2,
+    "joint": "full"
+  },
+  {
+    "id": "couch-waist-and-knee",
+    "parts": {
+      "head": "starter-mold-money-head",
+      "arms": "starter-couch-surfer-arms",
+      "torso": "drop-torso-fatal-attraction",
+      "legs": "starter-couch-surfer-legs",
+      "feet": "starter-couch-surfer-feet"
+    },
+    "pose": "sit",
+    "seconds": 2,
+    "joint": "full"
+  },
+  {
+    "id": "no-change-balloon-cuffs",
+    "parts": {
+      "head": "starter-pavement-possum-head",
+      "arms": "starter-mold-money-arms",
+      "torso": "starter-no-change-torso",
+      "legs": "starter-no-change-legs",
+      "feet": "starter-no-change-feet"
+    },
+    "pose": "walk",
+    "seconds": 0.3,
+    "joint": "full"
+  }
+]

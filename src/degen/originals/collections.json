@@ -1,0 +1,167 @@
+[
+  {
+    "id": "no-change",
+    "name": "NØ CHANGE",
+    "accent": "#da9257",
+    "description": "Reclaimed rugby knit, balloon corduroy and scuffed hiking boots.",
+    "pieces": [
+      {
+        "id": "starter-no-change-head",
+        "name": "Side Hustle",
+        "slot": "head"
+      },
+      {
+        "id": "starter-no-change-arms",
+        "name": "Odd Sleeves",
+        "slot": "arms"
+      },
+      {
+        "id": "starter-no-change-torso",
+        "name": "Rugby Relic",
+        "slot": "torso"
+      },
+      {
+        "id": "starter-no-change-legs",
+        "name": "Pocket Change",
+        "slot": "legs"
+      },
+      {
+        "id": "starter-no-change-feet",
+        "name": "Hard Miles",
+        "slot": "feet"
+      }
+    ]
+  },
+  {
+    "id": "hand-me-down",
+    "name": "HAND-ME-DØWN",
+    "accent": "#d39381",
+    "description": "Crochet, tartan, mismatched knit sleeves and rubber platforms.",
+    "pieces": [
+      {
+        "id": "starter-hand-me-down-head",
+        "name": "Side Eye",
+        "slot": "head"
+      },
+      {
+        "id": "starter-hand-me-down-arms",
+        "name": "Secondhand Sleeves",
+        "slot": "arms"
+      },
+      {
+        "id": "starter-hand-me-down-torso",
+        "name": "Granny Squares",
+        "slot": "torso"
+      },
+      {
+        "id": "starter-hand-me-down-legs",
+        "name": "Mixed Signals",
+        "slot": "legs"
+      },
+      {
+        "id": "starter-hand-me-down-feet",
+        "name": "Odd Pair",
+        "slot": "feet"
+      }
+    ]
+  },
+  {
+    "id": "couch-surfer",
+    "name": "CØUCH SURFER",
+    "accent": "#8fbaaa",
+    "description": "Salvaged sherpa, patched fleece and a pair of beat checkerboard slip-ons.",
+    "pieces": [
+      {
+        "id": "starter-couch-surfer-head",
+        "name": "Half Awake",
+        "slot": "head"
+      },
+      {
+        "id": "starter-couch-surfer-arms",
+        "name": "Sofa Sleeves",
+        "slot": "arms"
+      },
+      {
+        "id": "starter-couch-surfer-torso",
+        "name": "Blanket Statement",
+        "slot": "torso"
+      },
+      {
+        "id": "starter-couch-surfer-legs",
+        "name": "Lounge Act",
+        "slot": "legs"
+      },
+      {
+        "id": "starter-couch-surfer-feet",
+        "name": "Last Resort",
+        "slot": "feet"
+      }
+    ]
+  },
+  {
+    "id": "pavement-possum",
+    "name": "PAVEMENT PØSSUM",
+    "accent": "#f39a54",
+    "description": "A feral opossum in road-worn high-vis, carpenter shorts and black stomper boots.",
+    "pieces": [
+      {
+        "id": "starter-pavement-possum-head",
+        "name": "Road Rage",
+        "slot": "head"
+      },
+      {
+        "id": "starter-pavement-possum-arms",
+        "name": "Claw Shift",
+        "slot": "arms"
+      },
+      {
+        "id": "starter-pavement-possum-torso",
+        "name": "Night Shift",
+        "slot": "torso"
+      },
+      {
+        "id": "starter-pavement-possum-legs",
+        "name": "Road Scraps",
+        "slot": "legs"
+      },
+      {
+        "id": "starter-pavement-possum-feet",
+        "name": "Hazard Stompers",
+        "slot": "feet"
+      }
+    ]
+  },
+  {
+    "id": "mold-money",
+    "name": "MØLD MØNEY",
+    "accent": "#c0c76a",
+    "description": "An oyster mushroom cluster in reclaimed burgundy vinyl, lime trim and garden clogs.",
+    "pieces": [
+      {
+        "id": "starter-mold-money-head",
+        "name": "Spore Jaw",
+        "slot": "head"
+      },
+      {
+        "id": "starter-mold-money-arms",
+        "name": "Root Access",
+        "slot": "arms"
+      },
+      {
+        "id": "starter-mold-money-torso",
+        "name": "Acid Rain",
+        "slot": "torso"
+      },
+      {
+        "id": "starter-mold-money-legs",
+        "name": "Rot Pockets",
+        "slot": "legs"
+      },
+      {
+        "id": "starter-mold-money-feet",
+        "name": "Spore Stompers",
+        "slot": "feet"
+      }
+    ]
+  }
+]

@@ -13,9 +13,11 @@ import { allItems, collectionLoadout, loadoutPresentation, collections, equipKey
 import type { ViewportActions } from './Viewport';
 import { useActiveFigure, type SavedLoadout, type WorkshopAccount } from './ActiveFigure';
 import FigureFallback from './FigureFallback';
+import { canChooseOriginal, originalLoadoutSlot } from './originals/catalog';
 import './workshop.css';
 
 const Viewport = lazy(() => import('./Viewport'));
+const StarterOriginals = lazy(() => import('./originals/StarterOriginals'));
 const icons = { head: ScanFace, arms: Hand, torso: Shirt, legs: Layers3, feet: Footprints };
 const collectionSlug = (id: string) => 'degen-' + id;
 
@@ -53,6 +55,7 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [originalsDismissed, setOriginalsDismissed] = useState(false);
   const ready = !signedIn || !!figure.account;
   const [offer, setOffer] = useState<Item>();
 
@@ -71,6 +74,12 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
   const choices = items.filter(item => item.slot === slot && item.kind === kind && (!ownedOnly || owned.has(item.id)));
   const { poster, matchedSet } = loadoutPresentation(displayed);
   const starterOwned = items.filter(item => item.unlock === 'starter').every(item => owned.has(item.id));
+  const originals = figure.account?.starterOriginals;
+  const eligibleForOriginal = signedIn && !originals?.selected && canChooseOriginal(originals?.choices);
+  const original = saved.find(entry => entry.slot === originalLoadoutSlot);
+  const originalSelected = preset === originalLoadoutSlot;
+  const matchesOriginal = !!original && Object.keys(parts).length === Object.keys(original.items).length &&
+    Object.entries(original.items).every(([key, id]) => parts[key] === id);
 
   useEffect(() => {
     if (!figure.account || initialized.current) return;
@@ -128,18 +137,35 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
     if (loadout) setParts(loadedOrStarter(loadout.items));
     message(loadout ? `Loadout selected. Equip to make it your active ${avatarName}.` : 'Equip your current build in this slot.');
   }
+  async function chooseOriginal(id: string) {
+    const account = await economyRequest<WorkshopAccount>('network_degen_choose_original_v2', { p_set: id });
+    if (!account.starterOriginals?.selected) throw new Error('Could not confirm your Starter Original.');
+    setSaved(account.loadouts);
+    figure.applySaved(account);
+    economy.reload();
+    const equipped = account.loadouts.find(row => row.active);
+    if (equipped) {
+      setParts(loadedOrStarter(equipped.items));
+      setPreset(equipped.slot);
+      setName(equipped.name);
+    }
+    setTryOn(undefined);
+    message('Your Starter Original is in your Stash.');
+  }
   async function save() {
     if (!signedIn) { onSignIn(); return; }
     setBusy(true);
     try {
-      if (!starterOwned) await economyRequest('network_degen_claim_starter_v1');
-      const data = await economyRequest<WorkshopAccount>('network_degen_save_v1', {
-        p_slot: preset, p_name: name.trim() || 'Loadout ' + preset, p_items: parts,
-        p_revision: saved.find(entry => entry.slot === preset)?.revision ?? 0,
-      });
+      if (!originalSelected && !starterOwned) await economyRequest('network_degen_claim_starter_v1');
+      const data = originalSelected
+        ? await economyRequest<WorkshopAccount>('network_degen_equip_original_v2')
+        : await economyRequest<WorkshopAccount>('network_degen_save_v1', {
+          p_slot: preset, p_name: name.trim() || 'Loadout ' + preset, p_items: parts,
+          p_revision: saved.find(entry => entry.slot === preset)?.revision ?? 0,
+        });
       setSaved(data.loadouts);
       figure.applySaved(data);
-      if (!starterOwned) economy.reload();
+      if (!originalSelected && !starterOwned) economy.reload();
       setName(data.loadouts.find(entry => entry.slot === preset)?.name ?? '');
       message(`${avatarName} equipped.`);
     } catch (cause) { message('', avatarCopy(requestError(cause))); }
@@ -167,10 +193,14 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
     if (matchMedia('(max-width: 760px)').matches) partsHeading.current?.scrollIntoView({ block: 'start' });
   }
 
-  const canSave = !signedIn || ready && economy.data?.enabled && slots.every(part => parts[part]) &&
+  const canSave = !signedIn || ready && economy.data?.enabled && (!originalSelected || matchesOriginal) && slots.every(part => parts[part]) &&
     Object.values(parts).every(id => available.has(id));
   const activeOffer = tryOn?.item ? findOffer(tryOn.item) : tryOn?.collection ? findSetOffer(tryOn.collection) : undefined;
   const optionName = (item: Cosmetic) => collections.find(collection => collection.id === item.collection)!.name;
+
+  if (eligibleForOriginal && !originalsDismissed && !search) return <Suspense fallback={<p role="status">Loading Starter Originals…</p>}>
+    <StarterOriginals choose={chooseOriginal} continueToWorkshop={() => setOriginalsDismissed(true)} />
+  </Suspense>;
 
   return <section className="degen-workshop" aria-labelledby="degen-title">
     <header className="degen-heading">
@@ -181,6 +211,8 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
       </div>
       <a href={routes.shop + '/degen'} className="degen-button degen-exchange">The Exchange <ArrowUpRight size={15} /></a>
     </header>
+    {eligibleForOriginal && (search ? <a href={routes.degen} className="degen-button">Choose your Starter Original <ArrowUpRight size={15} /></a>
+      : <button className="degen-button" onClick={() => setOriginalsDismissed(false)}>Choose your Starter Original <ArrowUpRight size={15} /></button>)}
 
     <div className="degen-workbench">
       <div className="degen-stage" style={{ '--degen-figure': set.color } as CSSProperties}>
@@ -247,8 +279,10 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
           {signedIn && <div className="degen-presets">
             <label><span className="degen-sr">Saved loadout</span><select value={preset} onChange={event => switchLoadout(Number(event.target.value))}>
               {[1, 2, 3, 4, 5].map(value => <option key={value} value={value}>{saved.find(entry => entry.slot === value)?.name ?? 'Slot ' + value}</option>)}
+              {original && <option value={originalLoadoutSlot}>{original.name} · Original starter</option>}
             </select></label>
-            <input aria-label="Loadout name" maxLength={32} placeholder="Loadout name" value={name} onChange={event => setName(event.target.value)} />
+            <input aria-label="Loadout name" maxLength={32} placeholder="Loadout name" value={name} readOnly={originalSelected}
+              onChange={event => setName(event.target.value)} />
           </div>}
           <div className="degen-loadout-actions">
             <button className="degen-button" disabled={signedIn && !owned.size} onClick={() => {
@@ -260,6 +294,7 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
               onClick={() => void save()}><Check size={16} /> {signedIn ? 'Equip' : 'Sign in to equip'}</button>
           </div>
         </div>
+        {originalSelected && !matchesOriginal && <p>Choose a regular save slot to equip this mixed build.</p>}
       </div>
     </div>
     <div className="degen-feedback" aria-live="polite">

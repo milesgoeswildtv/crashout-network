@@ -40,6 +40,8 @@ select is(
         or p.oid in ('public.network_folded_expire_v1(uuid)'::regprocedure,
           'public.network_degen_loadouts_v1()'::regprocedure,
           'public.network_degen_claim_starter_v1()'::regprocedure,
+          'public.network_degen_choose_original_v2(text)'::regprocedure,
+          'public.network_degen_equip_original_v2()'::regprocedure,
           'public.network_degen_save_v1(integer,text,jsonb,integer)'::regprocedure,
           'public.network_degen_portraits_v1(text[])'::regprocedure,
           'public.deoen_state_v1()'::regprocedure,

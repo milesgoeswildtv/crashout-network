@@ -13,10 +13,14 @@ import clearanceFits from './clearance-fits.json' with { type: 'json' };
 import { launchItems, motionParts } from './registry.mjs';
 
 const [workspace, id] = process.argv.slice(2);
+assert(workspace && id && /^[a-z0-9-]+$/.test(id), 'Usage: process.mjs WORKSPACE ITEM_ID [--catalog FILE]');
+const catalogIndex = process.argv.indexOf('--catalog');
+const catalog = catalogIndex === -1 ? { items: launchItems } :
+  JSON.parse(await readFile(resolve(process.argv[catalogIndex + 1]), 'utf8'));
 const dir = join(resolve(workspace), 'runtime', id);
 const raw = join(resolve(workspace), 'raw', id);
-const item = launchItems.find(m => m.id === id);
-assert(item, 'Unknown launch module');
+const item = catalog.items.find(m => m.id === id);
+assert(item && item.kind === 'primary' && item.rig === 'degen-rigid-v1', 'Unknown or incompatible cosmetic module');
 await mkdir(dir, { recursive: true, mode: 0o700 });
 const write = (file, data) => writeFile(join(dir, file), JSON.stringify(data, null, 2) + '\n');
 const cleanEnv = Object.fromEntries(['PATH', 'HOME', 'LANG', 'LC_ALL', 'USER', 'DISPLAY', 'XDG_RUNTIME_DIR']

@@ -35,7 +35,9 @@ function findGaps(boxes: Map<string, Box3>, tolerance: number) {
   for (const [a, b] of seams) {
     const x = boxes.get(a), y = boxes.get(b);
     if (!x || !y || x.isEmpty() || y.isEmpty()) gaps.push('missing ' + a + '/' + b);
-    else if (!x.clone().expandByScalar(tolerance).intersectsBox(y)) gaps.push(a + '/' + b);
+    else if (x.max.x + tolerance < y.min.x || x.min.x - tolerance > y.max.x ||
+      x.max.y + tolerance < y.min.y || x.min.y - tolerance > y.max.y ||
+      x.max.z + tolerance < y.min.z || x.min.z - tolerance > y.max.z) gaps.push(a + '/' + b);
   }
   for (const side of ['L', 'R']) {
     const foot = boxes.get('foot.' + side);
@@ -244,6 +246,15 @@ Object.assign(window, {
   async launchFitImage(parts: Loadout, pose: Pose, seconds: number, joint: string, angle: number) {
     await equip(parts);
     seek(pose, seconds);
+    if (joint === 'full') return render(new Box3().setFromObject(stage.rig.root), angle, 520);
+    if (joint === 'head') {
+      const head = stage.rig.bones.get('head')!;
+      const bounds = new Box3().setFromObject(head).expandByScalar(.09);
+      const neck = head.getWorldPosition(new Vector3());
+      bounds.expandByPoint(neck.clone().add(new Vector3(.23, -.20, .16)));
+      bounds.expandByPoint(neck.clone().add(new Vector3(-.23, -.20, -.16)));
+      return render(bounds, angle, 520);
+    }
     const position = stage.rig.bones.get(joint)!.getWorldPosition(new Vector3());
     const radius = new Vector3(.23, .24, .24);
     if (joint.startsWith('upper_arm')) radius.set(.3, .27, .28);

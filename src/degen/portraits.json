@@ -110,5 +110,17 @@
   "drop-head-scrapjaw": {
     "name": "Scrapjaw",
     "preview": "/assets/degen/v5/drop-head-scrapjaw.webp"
+  },
+  "starter-no-change-head": {
+    "name": "Side Hustle",
+    "preview": "/assets/degen/v5/starter-no-change-head.webp"
+  },
+  "starter-pavement-possum-head": {
+    "name": "Road Rage",
+    "preview": "/assets/degen/v5/starter-pavement-possum-head.webp"
+  },
+  "starter-mold-money-head": {
+    "name": "Spore Jaw",
+    "preview": "/assets/degen/v5/starter-mold-money-head.webp"
   }
 }

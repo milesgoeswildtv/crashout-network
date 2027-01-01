@@ -1,6 +1,7 @@
 import { avatarName } from './degen/brand';
 import { DestinationCatalogProvider, matchesGame, useDestinationCatalog } from './useListedGames';
-import { FigureProvider } from './degen/ActiveFigure';
+import { FigureProvider, type WorkshopAccount } from './degen/ActiveFigure';
+import { canChooseOriginal } from './degen/originals/catalog';
 import { ResidentLayer } from './degen/ResidentLayer';
 import ProfileStudio from './profile/ProfileStudio';
 import CreatorStudio from './profile/CreatorStudio';
@@ -32,7 +33,7 @@ import { BrandLanguagePreference, brand, useBrandCopy } from './brandLanguage';
 import { FirstArrival, SignInStage, WebsiteArrival } from './BrandSurfaces';
 import PersonalHome, { StudioNews } from './PersonalHome';
 import { LifeAtmosphere } from './motion/Life';
-import { useNetworkEconomy } from './NetworkEconomy';
+import { economyRequest, useNetworkEconomy } from './NetworkEconomy';
 
 const DegenWorkshop = lazy(() => import('./degen/Workshop'));
 
@@ -57,7 +58,12 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
   const unreadSnapshot = useRef<{ userId: string; since: string | null; ids: Set<string> }>();
   const [authOpen, setAuthOpen] = useState(false);
   const [initiated, setInitiated] = useState<string>();
-  const finishInitiation = useCallback(() => setInitiated(undefined), []);
+  const [starterArrival, setStarterArrival] = useState<{ userId: string; eligible: boolean }>();
+  const starterEligible = starterArrival && starterArrival.userId === initiated ? starterArrival.eligible : undefined;
+  const finishInitiation = useCallback(() => {
+    setInitiated(undefined);
+    if (starterEligible) navigate(routes.degen, true);
+  }, [starterEligible]);
   const authCommunity = useBrandCopy('community');
   const authLogin = useBrandCopy('login');
   const [authMode, setAuthMode] = useState<AuthMode>('signin');
@@ -100,6 +106,20 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
       setInitiated(user.id);
     } catch { /* The standard welcome remains available. */ }
   }, [session?.user]);
+
+  useEffect(() => {
+    if (!initiated) return;
+    let current = true;
+    const finish = (eligible: boolean) => {
+      if (current) setStarterArrival({ userId: initiated, eligible });
+    };
+    const timer = window.setTimeout(() => finish(false), 3_000);
+    void economyRequest<WorkshopAccount>('network_degen_loadouts_v1').then(account => {
+      const originals = account?.starterOriginals;
+      finish(!originals?.selected && canChooseOriginal(originals?.choices));
+    }).catch(() => finish(false)).finally(() => window.clearTimeout(timer));
+    return () => { current = false; window.clearTimeout(timer); };
+  }, [initiated]);
 
   useEffect(() => {
     const arrival = route.page === 'entry';
@@ -284,7 +304,7 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
   if (route.page === 'entry' && !providerReturn) return <WebsiteArrival Mark={appearance.ArrivalBrand}
     Backdrop={appearance.Backdrop} onContinue={completeArrival} />;
   if (userId && initiated === userId && (fullSignIn || route.page === 'home')) {
-    return <FirstArrival onContinue={finishInitiation} />;
+    return <FirstArrival onContinue={finishInitiation} starterEligible={starterEligible} />;
   }
   if (fullSignIn || !userId) {
     return <SignInStage Brand={appearance.Brand}>

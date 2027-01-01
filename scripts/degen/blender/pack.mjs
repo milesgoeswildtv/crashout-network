@@ -53,6 +53,16 @@ if (bytes.length > maxima.bytes) {
     { baseEdge: 368, normalEdge: 280, responseEdge: 208, baseQuality: 87, responseQuality: 80 });
   bytes = Buffer.from(await io.writeBinary(doc));
 }
+if (preserve && bytes.length > maxima.bytes) {
+  // Dense normal maps can dominate the runtime payload even after the first
+  // retry. Keep the source, silhouette and material channels intact.
+  for (const normalEdge of [768, 704, 640]) {
+    await encodeAtlases({ baseEdge: 896, normalEdge, responseEdge: 768,
+      baseQuality: 91, responseQuality: 88 });
+    bytes = Buffer.from(await io.writeBinary(doc));
+    if (bytes.length <= maxima.bytes) break;
+  }
+}
 const file = readGlb(bytes);
 const roots = file.scenes[file.scene].nodes.map(idx => file.nodes[idx]);
 const identity = node => ['translation', 'rotation', 'scale', 'matrix'].every(key => node[key] === undefined);

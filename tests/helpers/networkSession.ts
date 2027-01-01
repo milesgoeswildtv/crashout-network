@@ -24,7 +24,7 @@ export async function seedNetworkSession(page: Page, name: string, existingUserI
       recovery_token, email_change, email_change_token_new, email_change_token_current,
       phone_change, phone_change_token, reauthentication_token, raw_app_meta_data, raw_user_meta_data
     ) values (
-      '${userId}', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', now(), now(),
+      '${userId}', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', now() - interval '1 day', now(),
       '', '', '', '', '', '', '', '', '{"provider":"discord","providers":["discord"]}', '${metadata}'
     );`;
   const seedSession = `insert into auth.sessions(id, user_id, created_at, updated_at)
