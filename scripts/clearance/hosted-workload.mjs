@@ -9,7 +9,7 @@ const FOLDED = 'https://folded-poker-staging.afterdarklabs.workers.dev';
 const NETWORK = 'https://crashout-network-staging.pages.dev';
 const PROJECT = 'ehoiimqjovoecqjgpksl';
 const SUPABASE = `https://${PROJECT}.supabase.co`;
-const revisions = { folded: 'dec49585b78f088cecf5b3284761526b04542276', network: '6690cdae740664fbe03259f07a0fb951d57a61f7' };
+const revisions = { folded: 'dec49585b78f088cecf5b3284761526b04542276', network: '280bd94440b4bef2f6e7131caa66c0d3f0b9a602' };
 const identifier = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const [mode, directory] = process.argv.slice(2);
 assert.ok(['preflight', 'capacity', 'soak'].includes(mode) && directory, 'Usage: hosted-workload.mjs preflight|capacity|soak OUTPUT_DIR');

@@ -13,7 +13,7 @@ An approval file must record an actual operator decision. Supply `project`, `app
 
 ## Runner installation and operation
 
-1. On the durable host, check out the operations scripts at `/opt/folded-clearance`. Check out FØLDED `dec49585b78f088cecf5b3284761526b04542276` and NetwØrk `6690cdae740664fbe03259f07a0fb951d57a61f7` separately and run `npm ci` in both checkouts. The runner loads the candidate's pinned WebSocket library and Supabase SDK.
+1. On the durable host, check out the operations scripts at `/opt/folded-clearance`. Check out FØLDED `dec49585b78f088cecf5b3284761526b04542276` and NetwØrk `280bd94440b4bef2f6e7131caa66c0d3f0b9a602` separately and run `npm ci` in both checkouts. The runner loads the candidate's pinned WebSocket library and Supabase SDK.
 2. Create an unprivileged `folded-clearance` system user and group. Store the following variables in `/etc/folded-clearance/runner.env` with owner `root:folded-clearance` and mode `0640`. Match the staging GitHub and Worker secret. Store the Management token only in the process that provisions the pool.
 
    ```dotenv
