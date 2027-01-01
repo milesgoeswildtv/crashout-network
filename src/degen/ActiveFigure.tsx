@@ -5,7 +5,7 @@ import DegenPortrait from './Portrait';
 import './workshop.css';
 
 export type SavedLoadout = { slot: number; name: string; items: Loadout; active: boolean; revision: number };
-export type WorkshopAccount = { loadouts: SavedLoadout[] };
+export type WorkshopAccount = { loadouts: SavedLoadout[]; starterOriginals?: { choices: string[]; selected: string | null } };
 type FigureState = {
   account?: WorkshopAccount; parts?: Loadout; error: boolean;
   refresh: () => void; applySaved: (account: WorkshopAccount) => void;

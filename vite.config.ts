@@ -4,21 +4,28 @@ import { resolve, join } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
-function launchReviewAssets(): Plugin {
+function reviewAssets(): Plugin {
   return {
-    name: 'private-launch-review-assets',
+    name: 'private-deoen-review-assets',
     apply: 'serve',
     configureServer(server) {
-      if (process.env.VITE_DEOEN_LAUNCH_REVIEW !== 'true') return;
-      const dir = resolve(process.env.DEOEN_LAUNCH_REVIEW_ASSETS ?? '../launch-production/staging-models');
+      const directories = new Map<string, string>();
+      if (process.env.VITE_DEOEN_LAUNCH_REVIEW === 'true') directories.set('/assets/degen/review-v5/',
+        resolve(process.env.DEOEN_LAUNCH_REVIEW_ASSETS ?? '../launch-production/staging-models'));
+      if (process.env.VITE_DEOEN_ORIGINALS_REVIEW === 'true') directories.set('/__starter-originals__/',
+        resolve(process.env.DEOEN_ORIGINALS_REVIEW_ASSETS ?? '../starter-originals-production/review'));
+      if (!directories.size) return;
       server.middlewares.use((request, response, next) => {
-        const match = request.url?.match(/^\/assets\/degen\/review-v5\/([a-z0-9-]+\.(?:glb|webp))(?:\?.*)?$/);
-        if (!match) return next();
+        const path = request.url?.split('?')[0] ?? '';
+        const prefix = [...directories.keys()].find(value => path.startsWith(value));
+        if (!prefix) return next();
+        const asset = path.slice(prefix.length);
+        if (!/^[a-z0-9-]+\.(glb|webp)$/.test(asset)) return next();
         if (!['GET', 'HEAD'].includes(request.method ?? '')) {
           response.writeHead(405).end();
           return;
         }
-        const filename = join(dir, match[1]);
+        const filename = join(directories.get(prefix)!, asset);
         void stat(filename).then(metadata => {
           if (!metadata.isFile()) return response.writeHead(404).end();
           response.setHeader('Cache-Control', 'private, max-age=60');
@@ -32,4 +39,4 @@ function launchReviewAssets(): Plugin {
   };
 }
 
-export default defineConfig({ plugins: [react(), launchReviewAssets()] });
+export default defineConfig({ plugins: [react(), reviewAssets()] });

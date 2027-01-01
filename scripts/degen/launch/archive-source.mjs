@@ -36,17 +36,19 @@ for (const [i, image] of gltf.images.entries()) {
   maps.push({ file, bytes: map.length, mime: image.mimeType, sha256: sha256(map) });
 }
 const plan = JSON.parse(await readFile(join(root, 'ledger/plan.json')));
-const item = plan.find(entry => entry.id === id);
+const item = (plan.jobs ?? plan).find(entry => entry.id === id);
+assert(item, 'The source asset is missing from the generation ledger');
+const views = item.views ?? [{ file: join(root, 'inputs/revision-2', item.path), sha256: item.inputSha256 }];
 await mkdir(join(dir, 'references'), { recursive: true });
-for (const [i, view] of item.views.entries()) {
+for (const [i, view] of views.entries()) {
   assert.equal(sha256(await readFile(view.file)), view.sha256);
   await copyFile(view.file, join(dir, 'references', String(i + 1).padStart(2, '0') + '.png'));
 }
 const loadLedger = suffix => readFile(join(root, 'ledger', id + '.' + suffix + '.json'), 'utf8').then(JSON.parse);
 await writeFile(join(dir, 'source.json'), JSON.stringify({
-  id, task: await loadLedger('task'), submission: await loadLedger('result'), request: item.request, wave: item.wave,
-  quotedCredits: item.cost, source: { bytes: bytes.length, sha256: sha256(bytes),
+  id, task: await loadLedger('task'), submission: await loadLedger('result'), request: item.request ?? plan.settings, wave: item.wave,
+  quotedCredits: item.cost ?? plan.quotedCreditsPerModule, source: { bytes: bytes.length, sha256: sha256(bytes),
     triangles: gltf.meshes.flatMap(mesh => mesh.primitives)
       .reduce((sum, prim) => sum + gltf.accessors[prim.indices ?? prim.attributes.POSITION].count / 3, 0) },
-  maps, references: item.views.map(({ file, ...data }) => ({ originalFile: file.split('/').at(-1), ...data })),
+  maps, references: views.map(({ file, ...data }) => ({ originalFile: file.split('/').at(-1), ...data })),
 }, null, 2) + '\n');
