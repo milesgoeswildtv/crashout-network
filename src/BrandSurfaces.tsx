@@ -24,17 +24,20 @@ export function WebsiteArrival({ Mark, Backdrop, onContinue }: {
   </main>;
 }
 
-export function FirstArrival({ onContinue }: { onContinue: () => void }) {
+export function FirstArrival({ onContinue, starterEligible }: { onContinue: () => void; starterEligible?: boolean }) {
   const welcome = useBrandCopy('welcome');
   useEffect(() => {
+    if (starterEligible === undefined) return;
     const next = window.setTimeout(onContinue, 2_600);
     return () => window.clearTimeout(next);
-  }, [onContinue]);
+  }, [onContinue, starterEligible]);
   return <main className="arrival-scene initiation-scene">
     <div className="arrival-copy">
       <p className="initiation-first">{brand.initiation}</p>
       <h1>{welcome}</h1>
-      <button type="button" className="arrival-enter" onClick={onContinue}>Continue to Workshop<ArrowRight size={17} aria-hidden="true" /></button>
+      <button type="button" className="arrival-enter" onClick={onContinue} disabled={starterEligible === undefined}>
+        {starterEligible ? 'Choose your DeØen' : 'Continue to Home'}<ArrowRight size={17} aria-hidden="true" />
+      </button>
     </div>
   </main>;
 }
