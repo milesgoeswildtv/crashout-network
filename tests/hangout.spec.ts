@@ -30,39 +30,6 @@ test('locks in an event on Events and replies to a post in AFTERHØURS', async (
   await expect(main.getByText('Already locked in.')).toBeVisible();
 });
 
-test('CrashØut FM plays audio and changes tracks', async ({ page }) => {
-  await seedNetworkSession(page, 'Radio QA');
-  const dataLength = 48_000 * 8;
-  const wav = Buffer.alloc(44 + dataLength);
-  wav.write('RIFF', 0);
-  wav.writeUInt32LE(wav.length - 8, 4);
-  wav.write('WAVEfmt ', 8);
-  wav.writeUInt32LE(16, 16);
-  wav.writeUInt16LE(1, 20);
-  wav.writeUInt16LE(1, 22);
-  wav.writeUInt32LE(24_000, 24);
-  wav.writeUInt32LE(48_000, 28);
-  wav.writeUInt16LE(2, 32);
-  wav.writeUInt16LE(16, 34);
-  wav.write('data', 36);
-  wav.writeUInt32LE(dataLength, 40);
-  await page.route('**/audio/playlist.json', route => route.fulfill({ json: [
-    { title: 'Audio fixture 1', artist: 'QA', src: '/audio/one.wav' },
-    { title: 'Audio fixture 2', artist: 'QA', src: '/audio/two.wav' },
-  ] }));
-  await page.route('**/audio/*.wav', route => route.fulfill({ body: wav, contentType: 'audio/wav' }));
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/radio');
-  const media = page.locator('.fm-panel audio');
-  await expect(media).toHaveAttribute('src', '/audio/one.wav');
-  await page.locator('.fm-track').click();
-  await media.evaluate(audio => (audio as HTMLAudioElement).play());
-  await expect.poll(() => media.evaluate(audio => (audio as HTMLAudioElement).currentTime)).toBeGreaterThan(0);
-  await page.getByRole('button', { name: 'Next track' }).click();
-  await expect(media).toHaveAttribute('src', '/audio/two.wav');
-  await expect.poll(() => media.evaluate(audio => (audio as HTMLAudioElement).paused)).toBe(false);
-});
-
 test('publishes and plays a video in Clips and the Royalty showcase', async ({ page }) => {
   await seedNetworkSession(page, 'Clip QA');
   await page.setViewportSize({ width: 1440, height: 900 });

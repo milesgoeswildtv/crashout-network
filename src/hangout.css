@@ -282,12 +282,17 @@
 .side-feed-actions .hangout-icon { min-height: 34px; min-width: 34px; }
 .side-reply { display: grid; justify-items: start; gap: 6px; }
 
-.fm-panel h2 { display: flex; align-items: center; gap: 8px; }
-.fm-panel h2 svg, .fm-signal, .side-challenges svg { color: var(--acid); }
+.fm-chooser summary { cursor: pointer; min-height: 38px; font-weight: 700; }
+.fm-chooser summary svg { vertical-align: middle; margin-inline: 5px; }
+.fm-chooser fieldset { display: flex; flex-wrap: wrap; gap: 5px 16px; margin: 8px 0; padding: 7px; border: 1px solid currentColor; }
+.fm-chooser label { display: flex; gap: 5px; align-items: center; min-height: 32px; cursor: pointer; }
+.fm-selection { margin-inline-start: 10px; font-weight: 400; }
+.fm-chooser summary svg, .fm-signal, .side-challenges svg { color: var(--acid); }
 .fm-signal { animation: hangout-light 1.4s ease-in-out infinite alternate; }
 .fm-track { display: grid; gap: 3px; }
 .fm-track small, .fm-controls span { color: #c3b9ab; font-size: .83rem; }
-.fm-panel audio { display: block; width: 100%; height: 40px; }
+.fm-progress { width: 100%; }
+.fm-controls input[type="range"] { max-width: 118px; }
 .fm-controls { justify-content: center; }
 .side-challenges { justify-content: flex-start; }
 
