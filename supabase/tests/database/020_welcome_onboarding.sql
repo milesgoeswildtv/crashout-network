@@ -3,10 +3,10 @@ create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions, pg_temp;
 select plan(16);
 
-insert into auth.users(id,raw_app_meta_data,raw_user_meta_data)
+insert into auth.users(id,raw_app_meta_data,raw_user_meta_data,created_at)
 values
-  ('23000000-0000-4000-8000-000000000001','{"provider":"discord"}','{"username":"welcome_new"}'),
-  ('23000000-0000-4000-8000-000000000002','{"provider":"discord"}','{"username":"welcome_legacy"}');
+  ('23000000-0000-4000-8000-000000000001','{"provider":"discord"}','{"username":"welcome_new"}',now()),
+  ('23000000-0000-4000-8000-000000000002','{"provider":"discord"}','{"username":"welcome_legacy"}',now());
 delete from network_onboarding.tours where user_id = '23000000-0000-4000-8000-000000000002';
 update network_economy.settings set enabled = true;
 update network_economy.degen_starter_sets set signup_from = '2000-01-01';
