@@ -189,9 +189,10 @@ async function restoreFixtureSessions() {
     const cookie = await retry('Renew a hosted OAuth fixture session', async () => {
       const player = createClient(supabase, publishableKey, { auth: { persistSession: false, autoRefreshToken: false } });
       try {
-        const link = data(await admin.generateLink({ email, type: 'magiclink' }), 'Issue a staging sign-in link');
-        assert.equal(link.user?.id, id, 'Staging sign-in link belongs to another account');
-        const session = data(await player.auth.verifyOtp({ type: 'email', token_hash: link.properties.hashed_token }), 'Verify staging sign-in');
+        const password = randomBytes(32).toString('base64url');
+        const updated = data(await admin.updateUserById(id, { password }), 'Renew the synthetic fixture password');
+        assert.equal(updated.user?.id, id, 'Password renewal returned another fixture');
+        const session = data(await player.auth.signInWithPassword({ email, password }), 'Verify staging sign-in');
         assert.equal(session.user?.id, id, 'Renewed staging login belongs to another account');
         return await gameSession(id, clientId, player);
       } finally {
