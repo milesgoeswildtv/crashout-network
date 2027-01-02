@@ -5,16 +5,8 @@
   display: grid;
   place-items: center;
   overflow: hidden;
-  background: #050604;
   color: #f0eee5;
   padding: max(1.25rem, env(safe-area-inset-top)) 1.25rem max(1.25rem, env(safe-area-inset-bottom));
-}
-.arrival-scene::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background: radial-gradient(ellipse at 58% 41%, #3442158a 0, #11170e92 29%, transparent 67%);
 }
 .arrival-copy { display: grid; justify-items: center; gap: clamp(12px, 2.4vw, 25px); text-align: center; }
 .arrival-mark { width: min(80vw, 690px); margin-bottom: clamp(-12px, -1vw, 0px); }
@@ -48,29 +40,31 @@
   box-shadow: 0 0 7px #aff85469;
 }
 .arrival-ooze img { position: absolute; inset: 12px 0 auto; width: 100%; opacity: 0; }
-.vfx-root[data-vfx-state="running"][data-vfx-cinematics="true"] .arrival-scene::before { animation: arrival-ambient 2350ms ease-out both; }
 .vfx-root[data-vfx-state="running"][data-vfx-cinematics="true"] .arrival-mark { animation: arrival-emerge 1940ms ease-out both; }
 .vfx-root[data-vfx-state="running"][data-vfx-cinematics="true"] .arrival-copy h1 { animation: arrival-copy 620ms var(--life-emphasis) 760ms backwards; }
 .vfx-root[data-vfx-state="running"][data-vfx-cinematics="true"] .arrival-enter { animation: arrival-cta 600ms ease-out 1160ms backwards; }
 .vfx-root[data-vfx-state="running"][data-vfx-cinematics="true"] .arrival-copy > p { animation: arrival-copy 620ms var(--life-emphasis) 1280ms backwards; }
 .vfx-root[data-vfx-state="running"][data-vfx-cinematics="true"] .initiation-first { animation: arrival-copy 480ms ease-out backwards; }
 @keyframes arrival-emerge { 0% { opacity: .025; transform: scale(.975); } 34% { opacity: .46; } 44% { opacity: .39; } 100% { opacity: 1; transform: scale(1); } }
-@keyframes arrival-ambient { from { opacity: .03; } to { opacity: 1; } }
 @keyframes arrival-copy { from { opacity: .12; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes arrival-cta { from { opacity: .6; } to { opacity: 1; } }
 .initiation-scene { background: #09100a; }
 .initiation-scene .initiation-first { grid-row: 1; color: #d1e09f; }
 .signin-stage {
   min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: stretch;
-  background: #131411; color: #eeeee5;
+  color: #eeeee5;
 }
 .signin-identity {
   display: grid; align-content: center; justify-items: center; padding: clamp(1.35rem, 6vw, 7rem);
-  background: linear-gradient(130deg,#0c110dea,#151c0dc9), url('/art/network/headquarters.webp') center / cover;
 }
 .signin-identity .cn-wordmark { width: min(100%, 560px); }
 .signin-identity p { color: #b1bd91; letter-spacing: .12em; font-size: .75rem; }
-.signin-content { align-self: center; width: min(100%, 33rem); margin-inline: auto; padding: clamp(1.25rem, 5vw, 4rem); }
+.signin-panel {
+  display: grid;
+  align-items: center;
+  background: linear-gradient(180deg, #13141155, #131411d9 38% 68%, #13141155);
+}
+.signin-content { width: min(100%, 33rem); margin-inline: auto; padding: clamp(1.25rem, 5vw, 4rem); }
 .signin-content h1, .signin-content h2 { font: 800 clamp(2.3rem, 5vw, 4rem)/1 'Barlow Condensed', sans-serif; margin: .6rem 0; }
 .signin-content .auth-intro { color: #bfc1b4; }
 .signin-options { display: flex; flex-wrap: wrap; gap: .8rem 1.2rem; margin-block-start: 1.2rem; }

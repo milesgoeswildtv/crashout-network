@@ -131,10 +131,9 @@ export default function ApplicationShell({
   const labels: Partial<Record<Page, string>> = {
     missions: names.missions, stash: names.stash, shop: names.market, street: names.street,
   };
-  const { Brand, Backdrop } = appearance;
+  const { Brand } = appearance;
   const effects = motion?.settings.profile !== 'dead';
   return <div className="a08 application-shell" data-compact={compact} data-effects={effects ? 'on' : 'off'}>
-    <Backdrop />
     <header className="app-header" ref={header}>
       <a className="app-skip" href="#main-content">Skip to content</a>
       <button ref={menu} className="app-icon app-menu" type="button" aria-label="Open navigation"

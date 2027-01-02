@@ -202,6 +202,116 @@ async function openNavigation(page: Page) {
   return page.getByRole('navigation', { name: 'Main navigation' });
 }
 
+for (const width of [390, 1440]) {
+  test(`keeps ACID TRIP in phase across login and Network navigation at ${width}px`, async ({ page }) => {
+    test.setTimeout(60000);
+    await page.setViewportSize({ width, height: 844 });
+    await mockNetwork(page, false);
+    const atmosphere = page.locator('.co-atmosphere');
+    const light = atmosphere.locator('.co-atmosphere__light--lime');
+    const photoRequests: string[] = [];
+    page.on('request', request => {
+      if (new URL(request.url()).pathname.endsWith('/headquarters.webp')) photoRequests.push(request.url());
+    });
+
+    await page.goto('/login');
+    await expect(page.getByRole('heading', { name: 'Sign in to CRASHØUT' })).toBeVisible({ timeout: 15000 });
+    await expect(atmosphere).toHaveAttribute('data-scene', 'signin');
+    await expect(page.locator('.signin-identity')).toHaveCSS('background-image', 'none');
+    await expect(page.locator('.signin-identity .cn-base')).toBeVisible();
+    await expect(atmosphere).toHaveAttribute('aria-hidden', 'true');
+    await expect(atmosphere).toHaveCSS('pointer-events', 'none');
+
+    await page.goto('/');
+    const start = async () => {
+      await expect(atmosphere).toHaveAttribute('data-scene', 'gate');
+      return atmosphere.evaluateHandle(node => ({
+        node,
+        drifts: [...node.querySelectorAll('.co-atmosphere__light')].map(light => ({
+          light, animation: light.getAnimations().find(animation => animation instanceof CSSAnimation)!,
+        })),
+      }));
+    };
+    const check = async (original: Awaited<ReturnType<typeof start>>, scene: string) => {
+      await expect(atmosphere).toHaveCount(1);
+      await expect(atmosphere).toHaveAttribute('data-scene', scene);
+      const initial = await original.evaluate(({ drifts }) => drifts.map(({ animation }) => Number(animation.currentTime)));
+      await expect.poll(() => atmosphere.evaluate((node, { saved, initial }) =>
+        node === saved.node && saved.drifts.every(({ light, animation }, i) =>
+          light.parentElement === node && light.getAnimations().includes(animation) &&
+          Number(animation.currentTime) > initial[i]), { saved: original, initial })).toBe(true);
+    };
+
+    const guest = await start();
+    await page.getByRole('button', { name: /enter the ø/i }).click();
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.locator('.signin-identity')).toHaveCSS('background-image', 'none');
+    await page.getByRole('button', { name: 'Create an account' }).click();
+    await expect(page.getByRole('heading', { name: 'Join the network' })).toBeVisible();
+    await check(guest, 'signin');
+    await page.goBack();
+    await check(guest, 'gate');
+    await page.goForward();
+    await check(guest, 'signin');
+    expect(photoRequests).toEqual([]);
+
+    await mockNetwork(page, true);
+    await page.goto('/');
+    const member = await start();
+    await page.getByRole('button', { name: /enter the ø/i }).click();
+    await expect(page).toHaveURL(/\/home$/);
+    await check(member, 'network');
+    await (await openNavigation(page)).getByRole('link', { name: 'AFTERHØURS' }).click();
+    await expect(page).toHaveURL(/\/afterhours$/);
+    await check(member, 'network');
+    await page.goBack();
+    await expect(page).toHaveURL(/\/home$/);
+    await check(member, 'network');
+    await page.goForward();
+    await expect(page).toHaveURL(/\/afterhours$/);
+    await check(member, 'network');
+
+    await (await openNavigation(page)).getByRole('link', { name: 'Application Preferences' }).click();
+    await page.getByRole('button', { name: 'Motion settings' }).click();
+    const movement = page.getByRole('checkbox', { name: 'Atmospheric movement' });
+    await movement.uncheck();
+    await expect(light).toHaveCSS('animation-play-state', 'paused');
+    const time = () => member.evaluate(({ drifts }) => Number(drifts[1].animation.currentTime));
+    const waitForFrames = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await waitForFrames();
+    const pausedAt = await time();
+    await waitForFrames();
+    expect(await time()).toBe(pausedAt);
+    await movement.check();
+    await expect(light).toHaveCSS('animation-play-state', 'running');
+    await check(member, 'network');
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Effects on' }).click();
+    await expect(light).toHaveCSS('animation-play-state', 'paused');
+    await page.getByRole('button', { name: 'Effects off' }).click();
+    await check(member, 'network');
+
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await expect(light).toHaveCSS('animation-play-state', 'paused');
+    await waitForFrames();
+    const hiddenAt = await time();
+    await waitForFrames();
+    expect(await time()).toBe(hiddenAt);
+    await page.evaluate(() => {
+      Reflect.deleteProperty(document, 'hidden');
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await check(member, 'network');
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(light).toHaveCSS('animation-name', 'none');
+    await expect(light).toHaveCSS('transition-duration', '0s');
+  });
+}
+
 test('keeps one canvas through sidebar visits, scroll, history and sign-out', async ({ page }) => {
   test.setTimeout(90_000);
   await mockNetwork(page, true);
@@ -219,6 +329,14 @@ test('keeps one canvas through sidebar visits, scroll, history and sign-out', as
   const canvas = page.locator('.resident canvas');
   await expect(canvas).toHaveAttribute('data-state', /^(ready|unavailable)$/, { timeout: 20000 });
   await expect(page.locator('.resident')).toBeVisible();
+  async function checkDeoenMenu() {
+    const group = page.getByRole('group', { name: 'DeØen interactions' });
+    await page.getByRole('button', { name: 'Interact with your DeØen' }).click();
+    await expect(group.getByRole('button', { name: 'D2D' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(group).toHaveCount(0);
+  }
+  await checkDeoenMenu();
   const original = await canvas.elementHandle();
   const initialReads = reads;
   const figure = page.locator('.resident');
@@ -254,6 +372,8 @@ test('keeps one canvas through sidebar visits, scroll, history and sign-out', as
   await openNavigation(page);
   await page.getByRole('button', { name: 'Resume DeØen motion' }).click();
   await expect(figure).toHaveAttribute('data-pose', 'walk', { timeout: 15000 });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await checkDeoenMenu();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.locator('.resident-range')).toHaveCount(0);
@@ -337,6 +457,12 @@ test('shares release preferences between routes and starts the regular auth flow
   await expect.poll(() => authorization?.searchParams.get('provider')).toBe('discord');
   expect(authorization?.searchParams.get('code_challenge_method')?.toLowerCase()).toBe('s256');
   expect(authorization?.searchParams.get('redirect_to')).toBe('http://127.0.0.1:5173/');
+  if (process.env.VITE_TELEGRAM_AUTH_ENABLED === 'true') {
+    await page.goto('/login');
+    await page.getByRole('button', { name: 'Continue with Telegram' }).click();
+    await expect.poll(() => authorization?.searchParams.get('provider')).toBe('custom:telegram');
+    expect(authorization?.searchParams.get('redirect_to')).toBe('http://127.0.0.1:5173/');
+  }
 });
 
 test('uses real application transitions and event handlers for motion cues', async ({ page }, info) => {

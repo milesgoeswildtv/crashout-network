@@ -5,14 +5,13 @@ import { brand, useBrandCopy } from './brandLanguage';
 import { useMotion } from './motion/Motion';
 import './arrival.css';
 
-export function WebsiteArrival({ Mark, Backdrop, onContinue }: {
-  Mark: ComponentType; Backdrop: ComponentType; onContinue: () => void;
+export function WebsiteArrival({ Mark, onContinue }: {
+  Mark: ComponentType; onContinue: () => void;
 }) {
   const community = useBrandCopy('community');
   const engine = useMotion()?.engine;
   useEffect(() => engine?.beginWebsiteArrival(), [engine]);
   return <main className="arrival-scene" aria-label="CRASHØUT NETWØRK entrance">
-    <Backdrop />
     <div className="arrival-copy">
       <div className="arrival-mark"><Mark /></div>
       <h1>{community}</h1>
@@ -29,6 +28,6 @@ export function SignInStage({ Brand, children }: { Brand: ComponentType; childre
   useEffect(() => { main.current?.focus({ preventScroll: true }); }, []);
   return <main className="signin-stage" ref={main} tabIndex={-1}>
     <div className="signin-identity"><Brand /><p>{brand.editorial}</p></div>
-    <div className="signin-content">{children}</div>
+    <div className="signin-panel"><div className="signin-content">{children}</div></div>
   </main>;
 }

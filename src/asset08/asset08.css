@@ -1,6 +1,5 @@
 .asset08-root {
   --acid: #c8ff32;
-  --a08-bg: #10100f;
   --a08-surface: #181815;
   --a08-raised: #22221d;
   --a08-line: #37362f;
@@ -11,7 +10,6 @@
   min-height: 100dvh;
   color-scheme: dark;
   color: var(--a08-text);
-  background: var(--a08-bg);
   font: 15px Arial, Helvetica, sans-serif;
 }
 

@@ -6,7 +6,7 @@ import type { AppAppearance } from '../AppPreview';
 import './wordmark.css';
 import './asset08.css';
 import { MotionProvider, useMotion, useVfxTarget } from '../motion/Motion';
-import { ElectricalDetails, Environment } from '../motion/Environment';
+import { ElectricalDetails } from '../motion/Environment';
 
 import baseHousing from './art/dead-housing.webp';
 import cUpperLeft from './art/c-upper-left.webp';
@@ -60,7 +60,7 @@ function ArenaIntro() {
   </header>;
 }
 
-const appearance: AppAppearance = { Brand, ArrivalBrand, Backdrop: Environment, ArenaIntro };
+const appearance: AppAppearance = { Brand, ArrivalBrand, ArenaIntro };
 
 export default function Asset08() {
   return <MotionProvider><BrandLanguageProvider><App appearance={appearance} /></BrandLanguageProvider></MotionProvider>;
