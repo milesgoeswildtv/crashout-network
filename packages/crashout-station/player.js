@@ -40,6 +40,7 @@ export function createStation({
     duration: null, elapsed: 0, preferences: initialPreferences, outputMode: null };
   let media, context, output, ownedContext, pendingLoad, controller, bufferTimer;
   let disposed = false, intended = false, attempt = 0, playlist = null, sourceIndex = 0;
+  let autoplayPending = true;
   let sources = [], loadedTrack = null, masterLevel = 1, duckLevel = 1;
 
   function publish(changes) {
@@ -284,13 +285,32 @@ export function createStation({
     }
   }
 
+  function startAutoplay() {
+    if (state.status === 'idle') void load();
+    const onGesture = event => {
+      if (!event.isTrusted || !autoplayPending || state.status !== 'ready' || !level()) return;
+      if (event.type === 'keydown' && !['Enter', ' '].includes(event.key)) return;
+      if (event.target?.closest?.('[data-fm-controls], input, select, textarea, [contenteditable]')) return;
+      if (play()) autoplayPending = false;
+    };
+    window.addEventListener('click', onGesture, true);
+    window.addEventListener('keydown', onGesture, true);
+    return () => {
+      window.removeEventListener('click', onGesture, true);
+      window.removeEventListener('keydown', onGesture, true);
+    };
+  }
+
   return {
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
     getSnapshot: () => state,
-    load, play, pause, next: () => move(1), previous: () => move(-1), setPreferences,
+    load, startAutoplay,
+    play() { autoplayPending = false; return play(); },
+    pause() { autoplayPending = false; pause(); },
+    next: () => move(1), previous: () => move(-1), setPreferences,
     setPlaylist(id) {
       if (id === state.playlistId || !state.playlists.some(item => item.id === id)) return;
       const continuePlaying = intended;

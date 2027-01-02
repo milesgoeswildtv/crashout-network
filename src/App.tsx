@@ -23,7 +23,7 @@ import RepExperience, { RepFeedback } from './RepExperience';
 import LegacyExperience from './LegacyExperience';
 import NetworkHub, { type Profile } from './NetworkHub';
 import HangoutProvider from './HangoutProvider';
-import CrashoutFM from './CrashoutFM';
+import CrashoutFM, { startStationAutoplay } from './CrashoutFM';
 import NetworkEvents from './NetworkEvents';
 import NetworkChallenges, { useChallenges } from './NetworkChallenges';
 import type { Session } from '@supabase/supabase-js';
@@ -362,6 +362,7 @@ function AppContent({
   unreadCount: number | null; signIn: () => void; register: () => void;
   onSignOut: () => void; onProfileUpdated: (profile: Profile) => void;
 }) {
+  useEffect(startStationAutoplay, []);
   const active = route.page;
   const userId = session?.user.id;
   const economy = useNetworkEconomy(userId);

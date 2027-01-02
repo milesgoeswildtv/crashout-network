@@ -91,7 +91,8 @@ test('FM keeps one player, preserves navigation and ignores rapid stale switches
   await panel(page).getByRole('radio', { name: 'FØlded' }).check();
   await expect(title(page)).toHaveText(folded[0]);
   expect((await audio(page)).count).toBe(0);
-  await panel(page).getByRole('button', { name: 'Play FM' }).click();
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press('Space');
   await confirmPlaying(page, folded[0]);
   await panel(page).locator('fieldset').evaluate(node => {
     const [folded, network] = [...node.querySelectorAll('input')];
