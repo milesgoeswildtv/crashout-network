@@ -13,8 +13,8 @@ const SUPABASE = `https://${PROJECT}.supabase.co`;
 const revisions = { folded: 'dec49585b78f088cecf5b3284761526b04542276', network: '280bd94440b4bef2f6e7131caa66c0d3f0b9a602' };
 const identifier = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const [mode, directory, pilotTournamentCount = '2'] = process.argv.slice(2);
-assert.ok(['preflight', 'pilot', 'capacity', 'soak'].includes(mode) && directory,
-  'Usage: hosted-workload.mjs preflight|pilot|capacity|soak OUTPUT_DIR [PILOT_TOURNAMENTS]');
+assert.ok(['preflight', 'pilot', 'capacity', 'soak', 'recover'].includes(mode) && directory,
+  'Usage: hosted-workload.mjs preflight|pilot|capacity|soak|recover OUTPUT_DIR [PILOT_TOURNAMENTS]');
 const capacityLevels = [[2, 2], [5, 5], [10, 10], [20, 15]];
 const pilotLevel = capacityLevels.find(([tournaments]) => tournaments === Number(pilotTournamentCount));
 if (mode === 'pilot') assert.ok(pilotLevel, 'Choose a hosted capacity ramp level for the pilot');
@@ -26,6 +26,7 @@ const monotonicStart = performance.now();
 const activeSockets = new Set();
 const issuedSockets = new Set();
 const websocketAgent = new Agent({ proxyEnv: process.env });
+const recovery = mode === 'recover' ? JSON.parse(readFileSync(required('FOLDED_INTERRUPTED_WAVE_FILE'), 'utf8')) : null;
 let waveNumber = 0;
 let monitoringFailure;
 const report = { runId, mode, status: 'started', revisions, startedAt: new Date(startedAt).toISOString(), waves: [] };
@@ -121,9 +122,9 @@ async function ready() {
   const ledger = () => fromService('rpc/network_folded_tournament_reconcile_v1', {});
   const operator = () => json(`${FOLDED}/api/access/admin/games/operations`, { headers: { authorization: `Bearer ${operations}` } }).then(r => r.state);
   const baseline = await ledger();
-  assertLedger(baseline, true);
+  assertLedger(baseline, !recovery);
   const status = await operator();
-  assertLedger(status.ledger, true);
+  assertLedger(status.ledger, !recovery);
   record('staging-preflight', { ciRun: report.stagingRun, ledger: baseline });
   return { fromService, ledger, operator };
 }
@@ -162,9 +163,12 @@ async function wave(plan, shape, services) {
   const needed = shape.tournaments * 50 + shape.tables * 8;
   assert.ok(needed <= plan.maxSockets, 'Requested workload exceeds the authorized connection count');
   const accounts = fixtures(needed);
-  const previous = await balances(accounts, services, schedule);
+  if (recovery?.roster) assert.deepEqual(accounts.map(({ id }) => id), recovery.roster, 'Recovery fixture order differs from the registered wave');
+  const previous = recovery ? new Map(recovery.previous) : await balances(accounts, services, schedule);
+  assert.equal(previous.size, needed, 'The interrupted wave needs an opening balance for every fixture');
+  assert.ok(accounts.every(account => coins(previous.get(account.id))), 'The interrupted wave has unknown opening balances');
   const expected = new Map(previous);
-  const outcome = { wave: waveNumber, ...shape, accounts: needed, funded: 0, paid: 0, actions: 0, hands: 0, simultaneousSockets: 0, socketCloses: 0 };
+  const outcome = { wave: waveNumber, ...shape, accounts: needed, funded: 0, paid: 0, actions: 0, hands: 0, simultaneousSockets: 0, socketCloses: 0, socketSetupFailures: 0, socketMessages: 0 };
   const require = createRequire(join(resolve(required('FOLDED_CANDIDATE_PATH')), 'package.json'));
   const WS = require('ws');
   const request = (account, path, data, accepted) => schedule(async () => {
@@ -209,7 +213,34 @@ async function wave(plan, shape, services) {
     outcome.funded += buyIn * roster.length;
     return room;
   }
-  function connect(room, player) {
+  async function recoverRoom(mode, roster, saved) {
+    assert.equal(saved.mode, mode);
+    assert.match(saved.code, /^[A-Z0-9]{6}$/);
+    const isTable = mode === 'casual';
+    const buyIn = isTable ? 50 : mode === 'coin' ? 500 : 0;
+    const room = { code: saved.code, mode, buyIn, isTable, progress: new Map() };
+    room.path = isTable ? tableRoute(room) : tournamentRoute(room);
+    room.seats = await Promise.all(roster.map(async account => {
+      const player = { ...account, mode };
+      const recovered = await request(player, room.path + '/recover', {});
+      assert.ok(recovered.token, 'Interrupted staging seat could not be recovered');
+      player.token = recovered.token;
+      if (isTable) player.playerId = recovered.playerId;
+      else {
+        const state = await request(player, room.path + '/session' + tokenQuery(player.token));
+        player.playerId = state.session?.playerId;
+      }
+      assert.ok(player.playerId, 'Recovered staging seat has no player ID');
+      assert.ok(expected.get(player.id) >= buyIn, 'Recovered seat has an invalid opening balance');
+      expected.set(player.id, expected.get(player.id) - buyIn);
+      return player;
+    }));
+    assert.equal(new Set(room.seats.map(player => player.playerId)).size, roster.length);
+    room.host = room.seats[0];
+    outcome.funded += buyIn * roster.length;
+    return room;
+  }
+  function connectAttempt(room, player) {
     const socketPath = room.isTable ? '/ws' : '/table/ws';
     const born = performance.now();
     const url = `wss://${new URL(FOLDED).host}${room.path}${socketPath}${tokenQuery(player.token)}`;
@@ -219,27 +250,64 @@ async function wave(plan, shape, services) {
         handshakeTimeout: 25_000, followRedirects: false,
       });
       issuedSockets.add(socket);
-      const timeout = setTimeout(() => { socket.terminate(); reject(new Error('Socket did not deliver its first state')); }, 25_000);
-      function fail() { clearTimeout(timeout); reject(new Error('Staging game socket failed during setup')); }
+      let completed = false;
+      const timeout = setTimeout(() => fail(new Error('Socket did not deliver its first state'), 'ETIMEDOUT'), 25_000);
+      function fail(error, code, cloudflareRay) {
+        if (completed) return;
+        completed = true;
+        clearTimeout(timeout);
+        const message = String(error.message).replace(/wss?:\/\/\S+/g, '[staging WebSocket]').slice(0, 160);
+        socket.terminate();
+        reject(Object.assign(new Error(message), { code, cloudflareRay }));
+      }
       socket.on('open', () => {
         activeSockets.add(socket);
         outcome.simultaneousSockets = Math.max(outcome.simultaneousSockets, activeSockets.size);
       });
-      socket.on('close', () => { activeSockets.delete(socket); issuedSockets.delete(socket); outcome.socketCloses++; });
-      socket.on('error', fail);
+      socket.on('close', () => {
+        activeSockets.delete(socket);
+        issuedSockets.delete(socket);
+        outcome.socketCloses++;
+        fail(new Error('Socket closed before its first state'), 'ECONNRESET');
+      });
+      socket.on('error', error => fail(error, error.code));
+      socket.on('unexpected-response', (_request, response) => {
+        response.resume();
+        const ray = String(response.headers['cf-ray'] ?? '');
+        fail(new Error(`Socket server returned HTTP ${response.statusCode}`), response.statusCode,
+          /^[a-f\d]{16}-[A-Z]{3}$/.test(ray) ? ray : undefined);
+      });
       socket.on('message', frame => {
+        outcome.socketMessages++;
+        if (completed) return;
         const text = frame.toString();
         if (!text.startsWith('{')) return;
         let state;
         try { state = JSON.parse(text); } catch { return; }
         const view = state.state ?? state;
         if (!Array.isArray(view.players)) return;
+        completed = true;
         clearTimeout(timeout);
         timing.add('first websocket snapshot', performance.now() - born);
         resolveConnection();
-        socket.removeAllListeners('message');
       });
     });
+  }
+  async function connect(room, player) {
+    const transient = new Set(['ECONNRESET', 'ECONNREFUSED', 'EPIPE', 'ETIMEDOUT', 502, 503, 504, 520, 522, 524]);
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await connectAttempt(room, player);
+      } catch (error) {
+        outcome.socketSetupFailures++;
+        record('socket-setup-failed', {
+          wave: waveNumber, room: room.code, mode: room.mode, attempt, activeSockets: activeSockets.size,
+          error: error.message, code: error.code, cloudflareRay: error.cloudflareRay,
+        });
+        if (attempt === 3 || !transient.has(error.code)) throw error;
+        await sleep(1000 * attempt);
+      }
+    }
   }
   function award(room, ordered, payouts) {
     assert.deepEqual(ordered.map(r => r.place), room.seats.map((_, i) => i + 1));
@@ -314,13 +382,31 @@ async function wave(plan, shape, services) {
       ...Array.from({ length: shape.tables }, (_, i) => ['casual', accounts.slice(i * 8, (i + 1) * 8)]),
       ...Array.from({ length: shape.tournaments }, (_, i) => [i % 2 ? 'free' : 'coin', accounts.slice(shape.tables * 8 + i * 50, shape.tables * 8 + (i + 1) * 50)]),
     ];
-    const gameRooms = await Promise.all(gameSpecs.map(([kind, roster]) => createRoom(kind, roster)));
-    record('rooms-registered', { wave: waveNumber, rooms: gameRooms.map(({ code, mode }) => ({ code, mode })) });
-    await Promise.all(gameRooms.map(room => request(room.host, room.path + (room.isTable ? '/action' : '/start'), { token: room.host.token, ...(room.isTable ? { type: 'start' } : {}) })));
-    assert.ok(gameRooms.length > 0);
-    for (let i = 0; i < gameRooms.length; i += 2) await Promise.all(gameRooms.slice(i, i + 2).flatMap(room => room.seats.map(player => connect(room, player))));
-    assert.equal(activeSockets.size, needed, 'Failed to hold the target concurrent socket count');
-    record('sockets-open', { wave: waveNumber, sockets: activeSockets.size });
+    const gameRooms = await Promise.all(gameSpecs.map(([kind, roster], index) => recovery
+      ? recoverRoom(kind, roster, recovery.rooms[index]) : createRoom(kind, roster)));
+    const rooms = gameRooms.map(({ code, mode }) => ({ code, mode }));
+    if (recovery) {
+      record('rooms-recovered', { wave: waveNumber, rooms });
+    } else {
+      record('rooms-registered', { wave: waveNumber, rooms });
+      const checkpoint = { revisions, shape, rooms, roster: accounts.map(({ id }) => id), previous: [...previous] };
+      writeFileSync(join(output, 'active-wave.json'), JSON.stringify(checkpoint), { mode: 0o600 });
+      await Promise.all(gameRooms.map(room => request(room.host, room.path + (room.isTable ? '/action' : '/start'), { token: room.host.token, ...(room.isTable ? { type: 'start' } : {}) })));
+      for (let i = 0; i < gameRooms.length; i += 2) {
+        let upgradeFailure;
+        await Promise.all(gameRooms.slice(i, i + 2).flatMap(room => room.seats.map(player => schedule(async () => {
+          if (upgradeFailure) return;
+          try {
+            await connect(room, player);
+          } catch (error) {
+            upgradeFailure ??= error;
+          }
+        }))));
+        if (upgradeFailure) throw upgradeFailure;
+      }
+      assert.equal(activeSockets.size, needed, 'Failed to hold the target concurrent socket count');
+      record('sockets-open', { wave: waveNumber, sockets: activeSockets.size });
+    }
     const remaining = new Set(gameRooms);
     while (remaining.size) {
       if (monitoringFailure) throw monitoringFailure;
@@ -328,7 +414,7 @@ async function wave(plan, shape, services) {
       await Promise.all([...remaining].map(async room => { if (await play(room)) remaining.delete(room); }));
       if (remaining.size) await sleep(250);
     }
-    assert.ok(outcome.actions > 0 && outcome.hands > 0, 'The hosted wave did not exercise active play');
+    if (!recovery) assert.ok(outcome.actions > 0 && outcome.hands > 0, 'The hosted wave did not exercise active play');
     const after = await balances(accounts, services, schedule);
     for (const [id, actual] of after) assert.equal(actual, expected.get(id), 'Staging player wallet differs from modeled result');
     assert.equal(outcome.paid, outcome.funded, 'Hosted wave did not exhaust its staging CØIN commitments');
@@ -372,7 +458,13 @@ try {
         record('monitor-failed', { reason: error.message });
       } finally { monitoring = false; }
     }, sampleTime);
-    if (mode === 'capacity' || mode === 'pilot') {
+    if (mode === 'recover') {
+      assert.deepEqual(recovery.revisions, revisions);
+      const { tournaments, tables } = recovery.shape;
+      assert.ok(capacityLevels.some(([mtt, casual]) => tournaments === mtt && tables === casual));
+      assert.equal(recovery.rooms.length, tournaments + tables);
+      await wave(plan, recovery.shape, services);
+    } else if (mode === 'capacity' || mode === 'pilot') {
       const levels = mode === 'pilot' ? [pilotLevel] : capacityLevels;
       for (const [tournaments, tables] of levels) {
         if (tournaments > plan.maxTournaments || tables > plan.maxTables || tournaments * 50 + tables * 8 > plan.maxSockets) break;

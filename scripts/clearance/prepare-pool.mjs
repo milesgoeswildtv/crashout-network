@@ -30,6 +30,9 @@ const approval = JSON.parse(readFileSync(required('FOLDED_LOAD_APPROVAL_FILE'), 
 assert.equal(approval.project, project);
 assert.ok(typeof approval.approvalReference === 'string' && approval.approvalReference.trim().length >= 5, 'Record the workload authorization before provisioning');
 const requested = Number(process.argv[2]);
+const interruptedPath = process.argv[3];
+assert.ok(process.argv.length <= 4, 'Usage: prepare-pool.mjs COUNT [ACTIVE_WAVE_CHECKPOINT]');
+const interrupted = interruptedPath ? JSON.parse(readFileSync(resolve(interruptedPath), 'utf8')) : null;
 const combined = approval.maxTournaments * 50 + approval.maxTables * 8;
 assert.ok(Number.isInteger(requested) && requested > 0 && requested <= Math.min(1120, combined, approval.maxSockets), 'Requested pool exceeds approved staging size');
 const initialCoin = approval.initialCoinPerFixture;
@@ -154,47 +157,100 @@ function checkpoint() {
   renameSync(`${path}.new`, path);
 }
 
-for (let i = pool.accounts.length; i < requested; i++) {
-  const beganAt = Date.now();
-  pool.pending ??= { index: i, clientId, tag: randomBytes(6).toString('hex'), password: randomBytes(32).toString('base64url') };
-  checkpoint();
-  const { tag, password } = pool.pending;
-  const email = `progression-${tag}@example.net`;
-  await retry('Reserve the staging fixture login', () => sql(`insert into network_economy.staging_auth_fixtures(email,client_id,expires_at)
-    values (${literal(email)},${literal(clientId)},now()+interval '8 hours')
-    on conflict (email) do update set expires_at = excluded.expires_at
-    where network_economy.staging_auth_fixtures.client_id = excluded.client_id;`));
-  const user = await retry('Create or recover the staging fixture identity', async () => {
-    const [existing] = await sql(`select id, raw_app_meta_data->>'staging_verification' as fixture
-      from auth.users where email = ${literal(email)};`);
-    if (existing) {
-      assert.equal(existing.fixture, 'true', 'The reserved email belongs to a different account');
-      return existing;
-    }
-    return data(await admin.createUser({ email, password, email_confirm: true,
-      app_metadata: { staging_verification: true }, user_metadata: { username: `stage_${tag}` } }), 'Create staging load account').user;
-  });
-  assert.ok(uuid.test(user.id));
-  const hostOrder = hosts.has(i) ? `insert into public.poker_host_orders(user_id,status,amount_cents,complimentary_reason)
-    values (${literal(user.id)},'paid',0,'Isolated hosted capacity fixture')
-    on conflict (user_id) where status in ('pending','paid') do nothing;` : '';
-  await retry('Seed the staging fixture wallet and hosting entitlement', () => sql(`begin;
-    select network_economy.coin(id,${initialCoin},'test',id,'Final Clearance staging load fixture')
-      from public.profiles where id=${literal(user.id)};
-    ${hostOrder}
-    commit;`));
-  const cookie = await retry('Complete the staging fixture OAuth session', async () => {
-    const player = createClient(supabase, publishableKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    try {
-      data(await player.auth.signInWithPassword({ email, password }), 'Sign in to staging Auth');
-      return await gameSession(user.id, clientId, player);
-    } finally {
-      await player.auth.signOut().catch(() => {});
-    }
-  });
-  pool.accounts.push({ id: user.id, cookie });
-  delete pool.pending;
-  checkpoint();
-  if (pool.accounts.length % 20 === 0 || pool.accounts.length === requested) console.log(`Provisioned ${pool.accounts.length}/${requested} staging player sessions.`);
-  if (i + 1 < requested) await sleep(Math.max(0, pace - (Date.now() - beganAt)));
+async function restoreFixtureSessions() {
+  const { folded, network: networkRevision } = candidate;
+  assert.deepEqual(interrupted.revisions, { folded, network: networkRevision });
+  const ids = interrupted.previous.map(([id]) => id);
+  assert.equal(ids.length, requested, 'The checkpoint must contain the requested fixture count');
+  assert.equal(new Set(ids).size, ids.length, 'The checkpoint has duplicate fixtures');
+  assert.ok(ids.every(id => typeof id === 'string' && uuid.test(id)));
+  assert.ok(!pool.pending && pool.accounts.length <= requested, 'Use a separate private manifest for renewal');
+  const users = await retry('Read interrupted staging fixture identities', () => sql(`
+    select u.id, u.email from auth.users u
+      join network_economy.staging_auth_fixtures f on f.email = u.email and f.client_id = ${literal(clientId)}
+    where u.id in (${ids.map(literal).join(',')})
+      and u.raw_app_meta_data->>'staging_verification' = 'true'
+      and u.email ~ '^progression-[a-f0-9]{12}@example[.]net$'
+    order by u.created_at, u.id;`));
+  assert.equal(users.length, requested, 'A recovery identity is missing or outside the staged synthetic pool');
+  const byId = new Map(users.map(user => [user.id, user]));
+  // Older checkpoints used the sequential fixture creation order without persisting the roster.
+  const roster = interrupted.roster ?? users.map(user => user.id);
+  assert.equal(roster.length, requested);
+  assert.equal(new Set(roster).size, roster.length);
+  assert.ok(roster.every(id => byId.has(id)));
+  assert.ok(pool.accounts.every(({ id }, index) => roster[index] === id), 'The renewal manifest belongs to another wave');
+  await retry('Renew the staging fixture allowlist', () => sql(`
+    update network_economy.staging_auth_fixtures set expires_at = now() + interval '8 hours'
+    where client_id = ${literal(clientId)} and email in (${users.map(({ email }) => literal(email)).join(',')});`));
+  for (let i = pool.accounts.length; i < roster.length; i++) {
+    const beganAt = Date.now();
+    const { id, email } = byId.get(roster[i]);
+    const cookie = await retry('Renew a hosted OAuth fixture session', async () => {
+      const player = createClient(supabase, publishableKey, { auth: { persistSession: false, autoRefreshToken: false } });
+      try {
+        const link = data(await admin.generateLink({ email, type: 'magiclink' }), 'Issue a staging sign-in link');
+        assert.equal(link.user?.id, id, 'Staging sign-in link belongs to another account');
+        const session = data(await player.auth.verifyOtp({ type: 'email', token_hash: link.properties.hashed_token }), 'Verify staging sign-in');
+        assert.equal(session.user?.id, id, 'Renewed staging login belongs to another account');
+        return await gameSession(id, clientId, player);
+      } finally {
+        await player.auth.signOut().catch(() => {});
+      }
+    });
+    pool.accounts.push({ id, cookie });
+    checkpoint();
+    if (pool.accounts.length % 20 === 0 || pool.accounts.length === requested) console.log(`Renewed ${pool.accounts.length}/${requested} staging player sessions.`);
+    if (i + 1 < roster.length) await sleep(Math.max(0, pace - (Date.now() - beganAt)));
+  }
 }
+
+async function provisionFixtureSessions() {
+  for (let i = pool.accounts.length; i < requested; i++) {
+    const beganAt = Date.now();
+    pool.pending ??= { index: i, clientId, tag: randomBytes(6).toString('hex'), password: randomBytes(32).toString('base64url') };
+    checkpoint();
+    const { tag, password } = pool.pending;
+    const email = `progression-${tag}@example.net`;
+    await retry('Reserve the staging fixture login', () => sql(`insert into network_economy.staging_auth_fixtures(email,client_id,expires_at)
+      values (${literal(email)},${literal(clientId)},now()+interval '8 hours')
+      on conflict (email) do update set expires_at = excluded.expires_at
+      where network_economy.staging_auth_fixtures.client_id = excluded.client_id;`));
+    const user = await retry('Create or recover the staging fixture identity', async () => {
+      const [existing] = await sql(`select id, raw_app_meta_data->>'staging_verification' as fixture
+        from auth.users where email = ${literal(email)};`);
+      if (existing) {
+        assert.equal(existing.fixture, 'true', 'The reserved email belongs to a different account');
+        return existing;
+      }
+      return data(await admin.createUser({ email, password, email_confirm: true,
+        app_metadata: { staging_verification: true }, user_metadata: { username: `stage_${tag}` } }), 'Create staging load account').user;
+    });
+    assert.ok(uuid.test(user.id));
+    const hostOrder = hosts.has(i) ? `insert into public.poker_host_orders(user_id,status,amount_cents,complimentary_reason)
+      values (${literal(user.id)},'paid',0,'Isolated hosted capacity fixture')
+      on conflict (user_id) where status in ('pending','paid') do nothing;` : '';
+    await retry('Seed the staging fixture wallet and hosting entitlement', () => sql(`begin;
+      select network_economy.coin(id,${initialCoin},'test',id,'Final Clearance staging load fixture')
+        from public.profiles where id=${literal(user.id)};
+      ${hostOrder}
+      commit;`));
+    const cookie = await retry('Complete the staging fixture OAuth session', async () => {
+      const player = createClient(supabase, publishableKey, { auth: { persistSession: false, autoRefreshToken: false } });
+      try {
+        data(await player.auth.signInWithPassword({ email, password }), 'Sign in to staging Auth');
+        return await gameSession(user.id, clientId, player);
+      } finally {
+        await player.auth.signOut().catch(() => {});
+      }
+    });
+    pool.accounts.push({ id: user.id, cookie });
+    delete pool.pending;
+    checkpoint();
+    if (pool.accounts.length % 20 === 0 || pool.accounts.length === requested) console.log(`Provisioned ${pool.accounts.length}/${requested} staging player sessions.`);
+    if (i + 1 < requested) await sleep(Math.max(0, pace - (Date.now() - beganAt)));
+  }
+}
+
+if (interrupted) await restoreFixtureSessions();
+else await provisionFixtureSessions();
