@@ -11,6 +11,7 @@ import { starter } from './degen/domain';
 import portraits from './degen/portraits.json';
 import { foldedTableLink, networkHome } from './deoen/services';
 import { navigate, routes } from './navigation';
+import { tournamentDraftBody, tournamentInvites } from './tournamentInvites';
 
 type Audience = 'network' | 'friends';
 type ReportReason = 'spam' | 'harassment' | 'other';
@@ -42,10 +43,11 @@ function ClipTable({ id }: { id: string }) {
   return link ? <a className="feed-action" href={link} target="_blank" rel="noopener">Join this clip’s table ↗</a> : null;
 }
 
-function Composer({ reply, profile, onPublish, conversation }: {
-  reply: boolean; profile: Profile | null; conversation?: Audience; onPublish: (body: string, audience: Audience, clip?: File) => Promise<void>;
+function Composer({ reply, profile, onPublish, conversation, initialBody = '' }: {
+  reply: boolean; profile: Profile | null; conversation?: Audience; initialBody?: string;
+  onPublish: (body: string, audience: Audience, clip?: File) => Promise<void>;
 }) {
-  const [body, setBody] = useState('');
+  const [body, setBody] = useState(initialBody);
   const [clip, setClip] = useState<File>();
   const [audience, setAudience] = useState<Audience>(conversation ?? 'network');
   const [busy, setBusy] = useState(false);
@@ -165,6 +167,7 @@ function EntryCard({ entry, thread, onUpdate, conversation, refreshBlocked }: {
   }
 
   const postLink = feedThread(entry.id);
+  const invites = tournamentInvites(entry.body, location.origin);
   const options = <>
     {entry.audience && (
       <button type="button" className="feed-action" onClick={() => void act(async () => {
@@ -197,6 +200,11 @@ function EntryCard({ entry, thread, onUpdate, conversation, refreshBlocked }: {
         {entry.audience && <span className="feed-audience">{audiences[entry.audience]}</span>}
       </header>
       <p className="feed-body">{entry.body}</p>
+      {invites.length > 0 && <div className="feed-post-actions" aria-label="Tournament invitations">
+        {invites.map(({ code, url }) => <a className="feed-action" key={code} href={url} target="_blank" rel="noopener">
+          Join FØLDED tournament{invites.length > 1 ? ` ${code}` : ''} ↗
+        </a>)}
+      </div>}
       {entry.clip_path && <NetworkClip key={entry.clip_path} path={entry.clip_path} label={`Clip by ${entry.author.name}`} />}
       {entry.clip_path && (thread ? <ClipTable id={entry.id} />
         : <a className="feed-action" href={postLink}>Open highlight</a>)}
@@ -241,8 +249,9 @@ function EntryCard({ entry, thread, onUpdate, conversation, refreshBlocked }: {
   );
 }
 
-function FeedStream({ view, postId, profile, onPublish, clipsOnly, conversation }: {
-  clipsOnly: boolean; conversation?: Audience; view: Audience; postId: string | null; profile: Profile | null; onPublish: (audience: Audience) => void;
+function FeedStream({ view, postId, profile, onPublish, clipsOnly, conversation, draftCode }: {
+  clipsOnly: boolean; conversation?: Audience; view: Audience; postId: string | null; profile: Profile | null;
+  draftCode?: string; onPublish: (audience: Audience) => void;
 }) {
   const { refreshFeed } = useHangout();
   const motion = useMotion()?.engine;
@@ -331,7 +340,8 @@ function FeedStream({ view, postId, profile, onPublish, clipsOnly, conversation 
         <Composer reply profile={profile} onPublish={publish} />
         <h2>Replies</h2>
       </>}
-    </> : !conversation && <Composer reply={false} profile={profile} onPublish={publish} />}
+    </> : !conversation && <Composer reply={false} profile={profile} onPublish={publish}
+      initialBody={draftCode ? tournamentDraftBody(draftCode, location.origin) : ''} />}
     {!page && !error && <p role="status">Loading {postId ? 'thread' : 'feed'}…</p>}
     {page?.items.map(item => <EntryCard key={item.id} entry={item} onUpdate={update} refreshBlocked={() => setAttempt(value => value + 1)} conversation={!!conversation} />)}
     {page && !page.items.length && <p className="feed-empty">{postId ? 'No replies yet.' : view === 'friends'
@@ -353,8 +363,9 @@ function FeedStream({ view, postId, profile, onPublish, clipsOnly, conversation 
   );
 }
 
-export default function FeedPanel({ signedIn, profile, postId, onSignIn, onRegister, conversation }: {
+export default function FeedPanel({ signedIn, profile, postId, onSignIn, onRegister, conversation, draftCode }: {
   signedIn: boolean; profile: Profile | null; postId: string | null; onSignIn: () => void; onRegister?: () => void; conversation?: Audience;
+  draftCode?: string;
 }) {
   const [view, setView] = useState<Audience>('network');
   const [clipsOnly, setClipsOnly] = useState(false);
@@ -388,8 +399,12 @@ export default function FeedPanel({ signedIn, profile, postId, onSignIn, onRegis
           <button type="button" aria-pressed={clipsOnly} onClick={() => { setView('network'); setClipsOnly(true); }}>Clips</button>
           {view === 'friends' && <a className="feed-find" href={routes.players}>Find players</a>}
         </nav>}
-        <FeedStream key={postId ?? (clipsOnly ? 'clips' : view)} view={view} clipsOnly={clipsOnly}
-          profile={profile} postId={postId} onPublish={audience => { setView(audience); if (audience === 'friends') setClipsOnly(false); }} />
+        <FeedStream key={postId ?? `${clipsOnly ? 'clips' : view}:${draftCode ?? ''}`} view={view} clipsOnly={clipsOnly}
+          draftCode={draftCode} profile={profile} postId={postId} onPublish={audience => {
+            setView(audience);
+            if (audience === 'friends') setClipsOnly(false);
+            if (draftCode) navigate(routes.feed, true);
+          }} />
       </> : <div className="feed-card feed-guest">
         <p>Sign in to read posts and share updates with the Network.</p>
         <button className="primary" onClick={onSignIn}>Sign in</button>
