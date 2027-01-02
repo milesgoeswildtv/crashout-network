@@ -52,10 +52,9 @@
   background: #191714;
 }
 
-.showcase-events { background: #2a1e14; }
+.showcase-events { background: #19171466; }
 .showcase-royalty { border-color: #4a4932; }
 
-.showcase-art,
 .hangout-showcase::before,
 .hangout-showcase::after {
   position: absolute;
@@ -63,12 +62,6 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
-}
-
-.showcase-art {
-  z-index: -3;
-  object-fit: cover;
-  object-position: 63% 52%;
 }
 
 .hangout-showcase::before {

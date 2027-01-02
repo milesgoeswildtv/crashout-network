@@ -20,7 +20,11 @@ if (import.meta.env.DEV && import.meta.env.VITE_DEOEN_ORIGINALS_REVIEW === 'true
   void import('./degen/launch/LaunchExchange').then(({ default: LaunchExchange }) =>
     render(<main><LaunchExchange inventory={[]} stash={[]} inspect={() => {}} coin="CØIN" /></main>));
 } else if (path === '/oauth/consent') {
-  render(<DestinationCatalogProvider><OAuthConsent /></DestinationCatalogProvider>);
+  void Promise.all([import('./motion/Motion'), import('./motion/NetworkLayout')])
+    .then(([{ MotionProvider }, { default: NetworkLayout }]) =>
+      render(<MotionProvider><NetworkLayout scene="signin">
+        <DestinationCatalogProvider><OAuthConsent /></DestinationCatalogProvider>
+      </NetworkLayout></MotionProvider>));
 } else {
   void import('./asset08/Asset08').then(({ default: Asset08 }) => render(<Asset08 />));
 }

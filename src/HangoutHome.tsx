@@ -1,7 +1,6 @@
 import { gameCopy, useDestinationCatalog } from './useListedGames';
 import { useEffect, useState, type ReactNode } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, Clapperboard, Heart, Pause, Play, Trophy } from 'lucide-react';
-import { headquartersArt } from './DestinationPoster';
 import { eventKinds, eventTime, feedRequest, feedThread, useHangout, type Royalty } from './hangout';
 import type { Announcement } from './NetworkHub';
 import NetworkClip from './NetworkClip';
@@ -48,7 +47,7 @@ function Showcase({ id, title, slides, empty, editorial }: {
     onFocus={() => setFocused(true)} onBlur={event => {
       if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
     }}>
-    {editorial && <><img className="showcase-art" src={headquartersArt} alt="" fetchPriority="high" width="1600" height="900" /><LifeAtmosphere feature /></>}
+    {editorial && <LifeAtmosphere feature />}
     <header className="hangout-section-heading">
       <h2 id={id}>{title}</h2>
       {editorial ? <CalendarDays size={20} aria-hidden="true" /> : <Trophy size={20} aria-hidden="true" />}
