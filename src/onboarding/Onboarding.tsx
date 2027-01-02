@@ -179,7 +179,7 @@ export function OnboardingProvider({ route, username, identityReady, children }:
     retry: loadError && !state ? () => setAttempt(value => value + 1) : undefined,
   }}>
     {children}
-    {invited && createPortal(<dialog ref={welcome} className="onboarding-welcome" aria-labelledby="tour-welcome-title"
+    {invited && createPortal(<dialog ref={welcome} className="onboarding-welcome" data-fm-controls aria-labelledby="tour-welcome-title"
       data-still={!!motion?.reduced || motion?.settings.profile === 'dead' || motion?.settings.switches.interface === false}
       onCancel={event => { event.preventDefault(); void transition('skip'); }}>
       <p className="onboarding-kicker">{brand.initiation}</p>
@@ -195,7 +195,7 @@ export function OnboardingProvider({ route, username, identityReady, children }:
     {stop && createPortal(<>
       {onRoute && bounds && <div className="onboarding-highlight" data-target={stop.id} aria-hidden="true"
         style={{ left: bounds.x, top: bounds.y, width: bounds.width, height: bounds.height }} />}
-      <aside className="onboarding-bubble" aria-label="Guided tour" data-top={top} data-left={left}
+      <aside className="onboarding-bubble" data-fm-controls aria-label="Guided tour" data-top={top} data-left={left}
         data-narrator={!!direction} data-adopting={waitingForStarter} data-step={stop.id}>
         <header>
           <span className="onboarding-kicker">{direction ? 'YOUR DEØEN' : 'GUIDED TOUR'} · {index + 1}/{stops.length}</span>

@@ -22,7 +22,7 @@ import RepExperience, { RepFeedback } from './RepExperience';
 import LegacyExperience from './LegacyExperience';
 import NetworkHub, { type Profile } from './NetworkHub';
 import HangoutProvider from './HangoutProvider';
-import CrashoutFM from './CrashoutFM';
+import CrashoutFM, { startStationAutoplay } from './CrashoutFM';
 import NetworkEvents from './NetworkEvents';
 import NetworkChallenges, { useChallenges } from './NetworkChallenges';
 import type { Session } from '@supabase/supabase-js';
@@ -33,7 +33,7 @@ import { SignInStage, WebsiteArrival } from './BrandSurfaces';
 import PersonalHome, { StudioNews } from './PersonalHome';
 import { LifeAtmosphere } from './motion/Life';
 import { useNetworkEconomy } from './NetworkEconomy';
-import { OnboardingProvider, TourPreference } from './onboarding/Onboarding';
+import { OnboardingProvider, TourPreference, useTour } from './onboarding/Onboarding';
 
 const DegenWorkshop = lazy(() => import('./degen/Workshop'));
 
@@ -314,6 +314,11 @@ function AppContent({
   unreadCount: number | null; signIn: () => void; register: () => void;
   onSignOut: () => void; onProfileUpdated: (profile: Profile) => void;
 }) {
+  const { status: tourStatus } = useTour();
+  useEffect(() => {
+    if (tourStatus === 'welcome' || tourStatus === 'guided') return;
+    return startStationAutoplay();
+  }, [tourStatus]);
   const active = route.page;
   const userId = session?.user.id;
   const economy = useNetworkEconomy(userId);

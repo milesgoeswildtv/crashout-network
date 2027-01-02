@@ -25,6 +25,7 @@ export interface Station {
   subscribe(listener: () => void): () => void;
   getSnapshot(): StationState;
   load(): Promise<void>;
+  startAutoplay(): () => void;
   play(): boolean;
   pause(): void;
   previous(): void;
