@@ -1,4 +1,4 @@
-import { checkoutForm, hostOrderMetadata, matchesHostPrice, verifyStripeEvent } from './poker-host.ts';
+import { checkoutForm, hostOrderMetadata, matchesHostPrice, pokerCheckoutReady, verifyStripeEvent } from './poker-host.ts';
 
 function equal(got: unknown, expected: unknown) {
   if (JSON.stringify(got) !== JSON.stringify(expected)) throw new Error(`Expected ${JSON.stringify(expected)} but received ${JSON.stringify(got)}`);
@@ -30,6 +30,36 @@ Deno.test('checkout accepts only the active $5 USD one-time Price in the configu
   equal(matchesHostPrice(price, 'price_other', 'test'), false);
   for (const mismatch of [{ unit_amount: 2500 }, { currency: 'eur' }, { type: 'recurring' }, { active: false }]) {
     equal(matchesHostPrice({ ...price, ...mismatch }, price.id, 'test'), false);
+  }
+});
+
+Deno.test('temporary Stripe sandbox credentials are accepted only in dedicated staging', () => {
+  const settings = {
+    SUPABASE_URL: 'https://ehoiimqjovoecqjgpksl.supabase.co',
+    NETWORK_STRIPE_MODE: 'test',
+    NETWORK_POKER_HOST_CHECKOUT_ENABLED: 'true',
+    NETWORK_STRIPE_POKER_PRICE_ID: 'price_Test500',
+    NETWORK_STRIPE_POKER_WEBHOOK_SECRET: 'whsec_fixture',
+    NETWORK_STRIPE_SECRET_KEY: 'rkcs_test_fixture',
+  };
+  const previous = Object.keys(settings).map(name => [name, Deno.env.get(name)] as const);
+  try {
+    for (const [name, value] of Object.entries(settings)) Deno.env.set(name, value);
+    equal(pokerCheckoutReady(), true);
+    Deno.env.set('NETWORK_STRIPE_SECRET_KEY', 'sk_live_fixture');
+    equal(pokerCheckoutReady(), false);
+    Deno.env.set('NETWORK_STRIPE_SECRET_KEY', 'rkcs_test_fixture');
+    Deno.env.set('SUPABASE_URL', 'https://qcmfnkuyinhfdxnuvneb.supabase.co');
+    equal(pokerCheckoutReady(), false);
+    Deno.env.set('NETWORK_STRIPE_MODE', 'live');
+    equal(pokerCheckoutReady(), false);
+    Deno.env.set('NETWORK_STRIPE_SECRET_KEY', 'rk_live_fixture');
+    equal(pokerCheckoutReady(), true);
+  } finally {
+    for (const [name, value] of previous) {
+      if (value === undefined) Deno.env.delete(name);
+      else Deno.env.set(name, value);
+    }
   }
 });
 

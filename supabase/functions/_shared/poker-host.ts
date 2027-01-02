@@ -33,12 +33,18 @@ function hostPriceId() {
   return Deno.env.get("NETWORK_STRIPE_POKER_PRICE_ID") || (stripeMode() === "live" ? LIVE_TOURNAMENT_PRICE_ID : "");
 }
 
+function stripeKeyAllowed(key: string) {
+  const mode = stripeMode();
+  return new RegExp(`^(?:sk|rk)_${mode}_`).test(key)
+    || (mode === "test" && isStaging() && key.startsWith("rkcs_test_"));
+}
+
 export function pokerCheckoutReady() {
   const key = Deno.env.get("NETWORK_STRIPE_SECRET_KEY") || "";
   const webhook = Deno.env.get("NETWORK_STRIPE_POKER_WEBHOOK_SECRET") || "";
   return Deno.env.get("NETWORK_POKER_HOST_CHECKOUT_ENABLED") === "true"
     && PRICE_ID.test(hostPriceId())
-    && new RegExp(`^(?:sk|rk)_${stripeMode()}_`).test(key) && webhook.startsWith("whsec_");
+    && stripeKeyAllowed(key) && webhook.startsWith("whsec_");
 }
 
 export function pokerDatabase() {
@@ -80,7 +86,7 @@ export function hostOrderMetadata(object: StripeObject) {
 
 export async function stripeRequest<T = StripeObject>(path: string, form?: URLSearchParams, idempotencyKey?: string): Promise<T> {
   const key = Deno.env.get("NETWORK_STRIPE_SECRET_KEY");
-  if (!key || !new RegExp(`^(?:sk|rk)_${stripeMode()}_`).test(key)) throw new Error("Network Stripe is not configured for this mode");
+  if (!key || !stripeKeyAllowed(key)) throw new Error("Network Stripe is not configured for this mode");
   const headers = new Headers({ authorization: `Bearer ${key}` });
   if (form) headers.set("content-type", "application/x-www-form-urlencoded");
   if (idempotencyKey) headers.set("idempotency-key", idempotencyKey);
