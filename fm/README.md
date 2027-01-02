@@ -2,6 +2,8 @@
 
 Both apps read the [live catalog](https://crashout-fm.pages.dev/station/manifest.json). NetwØrk vendors FØlded’s reviewed player under `packages/crashout-station`; catalog updates are separate from player releases. The NetwØrk-owned `crashout-fm` Cloudflare Pages project serves the files under `/media/`. The FØlded and NetwØrk app deployments use the same URL.
 
+FM starts after the catalog is ready and the listener clicks, taps, or presses Enter or Space outside the FM controls. Muted and disabled stations stay quiet. After a manual pause, other page interactions leave playback paused. If the browser blocks playback, the listener can press Play in the station.
+
 ## Add a track
 
 1. Drop the MP3 into `/CRASHØUT STUDIØ/00 — CRASHØUT NETWØRK/MUSIC/FØlded/` or `/CRASHØUT STUDIØ/00 — CRASHØUT NETWØRK/MUSIC/CrashØut NetwØrk/`. An optional trailing ` - CrashØut NetwØrk` is removed from the display title. Folder membership selects the playlist. The importer keeps Ø, trims surrounding whitespace and displays the artist as CrashØut NetwØrk.
