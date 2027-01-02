@@ -40,6 +40,8 @@ async function mockNetwork(page: Page, signedIn: boolean, motionFixture: {
     author: { username: people[index].username, name: people[index].display_name, avatar: null },
     reaction_count: index + 1, reply_count: 0, reacted: false,
   }));
+  let tourStatus = motionFixture.recentSignup ? 'welcome' : 'idle';
+  let tourRevision = 0;
   const published: { body: string; audience: string }[] = [];
   const launched: string[] = [];
   let lockedIn = false;
@@ -101,6 +103,9 @@ async function mockNetwork(page: Page, signedIn: boolean, motionFixture: {
         expect(args.auth_code).toBe('qa-pkce-code');
         expect(args.code_verifier).toBeTruthy();
         return json(motionFixture.recentSignup ? { ...session, user: { ...session.user, created_at: new Date().toISOString() } } : session);
+      case 'network_onboarding_v1':
+        if (args?.p_action === 'skip') { tourStatus = 'skipped'; tourRevision++; }
+        return json({ status: tourStatus, revision: tourRevision, step: null, completedAt: null });
       case 'network_announcements':
         return json([
           { id: 'ab080000-0000-4000-8000-000000000051', title: 'Killeя Amøng Us patch notes', body: 'Full playtest notes for the test environment.', published_at: created_at },
@@ -612,10 +617,10 @@ test('plays the standalone website arrival, completes OAuth signup and opens the
   await page.screenshot({ path: info.outputPath('03-login-desktop.png') });
   await page.getByRole('button', { name: 'Create an account' }).click();
   await page.getByRole('button', { name: 'Continue with Discord' }).click();
-  await expect(page.getByText('YOU’RE ONE OF US NOW.')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'MAKE YOURSELF AT FUCKING HOME.' })).toBeVisible();
+  await expect(page.getByText('YØU’RE ONE OF US NOW.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'WELCØME, FUCKER.' })).toBeVisible();
   await page.screenshot({ path: info.outputPath('04-member-initiation-desktop.png') });
-  await page.getByRole('button', { name: 'Continue to Home' }).click();
+  await page.getByRole('button', { name: 'I’LL FIGURE IT OUT.' }).click();
   await expect(page).toHaveURL(/\/home$/);
   const main = page.getByRole('main');
   await expect(main.getByRole('link', { name: 'Add your DeØen' })).toHaveAttribute('href','/degen');
@@ -627,16 +632,7 @@ test('plays the standalone website arrival, completes OAuth signup and opens the
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
   expect(await nav.getByRole('group', { name: 'NETWØRK', exact: true }).getByRole('link').first().textContent()).toBe('Home');
   await main.getByRole('button', { name: 'Next story' }).click();
-  const openTour = main.getByRole('button', { name: 'Take the tour' });
-  await openTour.click();
-  const tour = page.getByRole('dialog', { name: 'The Workshop' });
-  await expect(tour.getByRole('link', { name: 'Visit the Workshop' })).toHaveAttribute('href', '/degen');
-  await tour.getByRole('button', { name: 'Next' }).click();
-  await expect(page.getByRole('dialog').getByRole('link', { name: 'Visit AFTERHØURS' })).toHaveAttribute('href', '/afterhours');
-  await page.getByRole('dialog').getByRole('button', { name: 'Next' }).click();
-  await expect(page.getByRole('dialog').getByRole('link', { name: 'Browse games' })).toHaveAttribute('href', '/games');
-  await page.keyboard.press('Escape');
-  await expect(openTour).toBeFocused();
+  await expect(main.getByRole('button', { name: 'Take the tour' })).toBeVisible();
   await main.getByRole('button', { name: 'Next story' }).click();
   await expect(main.getByRole('heading', { name: /DEGEN KILLERS CLUB patch notes/i })).toBeInViewport();
   await main.getByRole('button', { name: 'Next story' }).click();
@@ -658,7 +654,7 @@ test('plays the standalone website arrival, completes OAuth signup and opens the
   await arrival.getByRole('button').click();
   await expect(page).toHaveURL(/\/home$/);
   await expect(arrival).toHaveCount(0);
-  await expect(page.getByText('YOU’RE ONE OF US NOW.')).toHaveCount(0);
+  await expect(page.getByText('YØU’RE ONE OF US NOW.')).toHaveCount(0);
   const newTab = await page.context().newPage();
   try {
     await mockNetwork(newTab, true);
@@ -686,7 +682,7 @@ test('waits for an existing member at every root visit and preserves mobile navi
   await arrival.getByRole('button', { name: '• ENTER THE Ø •' }).click();
   await expect(page).toHaveURL(/\/home$/);
   await expect(page.getByRole('heading', { name: 'fixture_player', exact: true })).toBeVisible();
-  await expect(page.getByText('YOU’RE ONE OF US NOW.')).toHaveCount(0);
+  await expect(page.getByText('YØU’RE ONE OF US NOW.')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Add your DeØen' })).toBeVisible();
   await expect(page.locator('.member-home-hero')).toHaveAttribute('data-moving', 'false');
   for (const width of [320, 375, 390, 430, 768]) {

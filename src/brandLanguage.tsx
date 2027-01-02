@@ -3,13 +3,20 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 export const brand = {
   tagline: 'THE CALM BEFORE THE Ø.',
   enter: '• ENTER THE Ø •',
-  initiation: 'YOU’RE ONE OF US NOW.',
+  initiation: 'YØU’RE ONE OF US NOW.',
   editorial: 'BEAUTIFULLY DYSFUNCTIONAL.',
 } as const;
 
 const expressions = {
   community: ['WE’RE ALL A LITTLE FUCKED UP HERE.', 'GOOD TO HAVE YOU HERE.'],
   welcome: ['MAKE YOURSELF AT FUCKING HOME.', 'MAKE YOURSELF AT HOME.'],
+  tourWelcome: ['WELCØME, FUCKER.', 'WELCØME TO THE NETWØRK.'],
+  tourInvite: [
+    'Well, {name}, you found us. Congratulations on your questionable taste. We’re all a little fucked up here.',
+    'Well, {name}, you found us. Congratulations on your questionable taste. You’ll fit right in.',
+  ],
+  tourAccept: ['FUCK YEAH. LET’S GO.', 'YEAH. LET’S GO.'],
+  tourFinish: ['LET ME LOOSE.', 'Finish tour'],
   login: ['Back for more?', 'Welcome back.'],
   purchase: ['Questionable financial decisions look good on you.', 'Nice addition to your collection.'],
   objective: ['You actually did something.', 'Nice work.'],

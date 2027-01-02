@@ -1,4 +1,4 @@
-import { useId, useSyncExternalStore } from 'react';
+import { useEffect, useId, useSyncExternalStore } from 'react';
 import { AudioLines, Radio, SkipBack, SkipForward } from 'lucide-react';
 import { createStation, STATION_NAME, stationManifestUrl } from '../packages/crashout-station/index.js';
 
@@ -19,7 +19,9 @@ export default function CrashoutFM() {
   const playing = state.status === 'playing' || state.status === 'buffering';
   const current = state.playlists.find(playlist => playlist.id === state.playlistId);
 
-  return <section className="hangout-panel-section fm-panel" data-fm-controls aria-label={STATION_NAME}>
+  useEffect(() => { if (station.getSnapshot().status === 'idle') void station.load(); }, []);
+
+  return <section className="hangout-panel-section fm-panel" data-fm-controls data-playing={state.status === 'playing'} aria-label={STATION_NAME}>
     <details className="fm-chooser">
       <summary><Radio size={18} aria-hidden="true" /> {STATION_NAME}
         {current && <span className="fm-selection">{current.title}</span>}
