@@ -44,7 +44,8 @@ jobs:
           source <(supabase status -o env)
           export VITE_SUPABASE_URL="$API_URL"
           export VITE_SUPABASE_ANON_KEY="$ANON_KEY"
-          npm run test:browser
+          # Run the software-rendered 3D browser cases without competing browser workers.
+          npm run test:browser -- --workers=1
       - uses: actions/upload-artifact@v4
         if: always()
         with:
