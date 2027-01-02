@@ -20,12 +20,4 @@ Send from the player directory or Challenges using a Player ID, game, and messag
 
 ## CrashØut FM
 
-The station reads [the playlist manifest](../public/audio/playlist.json). Add approved tracks under `public/audio/` and add an entry for each track. Each entry has a `title`, `artist`, and `src`. Source paths can point to a local file under `/audio/` or to an HTTPS media URL. A file added under `public/audio/` is served as a public asset. Use this only for tracks approved for public playback.
-
-```json
-[
-  { "title": "Track title", "artist": "Artist name", "src": "/audio/track.mp3" }
-]
-```
-
-Playback starts when the listener presses play and continues when the panel is minimized or the listener changes Network pages. The shipped playlist is empty until the owner’s music is supplied.
+CrashØut FM uses the [shared FM catalog](https://crashout-fm.pages.dev/station/manifest.json). Click the player name to choose FØlded or CrashØut NetwØrk. Playback continues across Network pages, and selection starts with CrashØut NetwØrk in a fresh session. See [the FM import runbook](../fm/README.md) for track updates.

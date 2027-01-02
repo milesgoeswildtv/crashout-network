@@ -13,7 +13,8 @@
     "degen:generate": "node scripts/degen/generate.mjs",
     "degen:validate": "node scripts/degen/validate.mjs",
     "degen:render": "node scripts/degen/render.mjs",
-    "degen:factory": "node scripts/degen/factory/cli.mjs"
+    "degen:factory": "node scripts/degen/factory/cli.mjs",
+    "fm:publish": "node scripts/publish-fm.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.117.1",

@@ -1,11 +1,10 @@
 import { avatarName } from './degen/brand';
 import { DestinationCatalogProvider, matchesGame, useDestinationCatalog } from './useListedGames';
-import { FigureProvider, type WorkshopAccount } from './degen/ActiveFigure';
-import { canChooseOriginal } from './degen/originals/catalog';
+import { FigureProvider } from './degen/ActiveFigure';
 import { ResidentLayer } from './degen/ResidentLayer';
 import ProfileStudio from './profile/ProfileStudio';
 import CreatorStudio from './profile/CreatorStudio';
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Radio, X } from 'lucide-react';
 import ApplicationShell from './ApplicationShell';
 import { navigate, routes, useAppRoute, validatedReturnPath, type Route } from './navigation';
@@ -24,24 +23,22 @@ import RepExperience, { RepFeedback } from './RepExperience';
 import LegacyExperience from './LegacyExperience';
 import NetworkHub, { type Profile } from './NetworkHub';
 import HangoutProvider from './HangoutProvider';
-import CrashoutFM from './CrashoutFM';
+import CrashoutFM, { startStationAutoplay } from './CrashoutFM';
 import NetworkEvents from './NetworkEvents';
 import NetworkChallenges, { useChallenges } from './NetworkChallenges';
 import type { Session } from '@supabase/supabase-js';
 import type { AppAppearance } from './AppPreview';
 import { MotionControls, useMotion } from './motion/Motion';
 import { BrandLanguagePreference, brand, useBrandCopy } from './brandLanguage';
-import { FirstArrival, SignInStage, WebsiteArrival } from './BrandSurfaces';
+import { SignInStage, WebsiteArrival } from './BrandSurfaces';
 import PersonalHome, { StudioNews } from './PersonalHome';
 import { LifeAtmosphere } from './motion/Life';
-import { economyRequest, useNetworkEconomy } from './NetworkEconomy';
+import { useNetworkEconomy } from './NetworkEconomy';
+import { OnboardingProvider, TourPreference, useTour } from './onboarding/Onboarding';
 
 const DegenWorkshop = lazy(() => import('./degen/Workshop'));
 
-const signupIntent = 'crashout.brand.signup.v1';
 const authReturn = 'crashout.brand.auth-return.v2';
-
-const signupWindow = 15 * 60_000;
 
 type AuthMode = 'signin' | 'signup';
 type AppRole = 'player' | 'moderator' | 'admin' | 'superadmin';
@@ -58,13 +55,6 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
   const [unreadCount, setUnreadCount] = useState<number | null>(null);
   const unreadSnapshot = useRef<{ userId: string; since: string | null; ids: Set<string> }>();
   const [authOpen, setAuthOpen] = useState(false);
-  const [initiated, setInitiated] = useState<string>();
-  const [starterArrival, setStarterArrival] = useState<{ userId: string; eligible: boolean }>();
-  const starterEligible = starterArrival && starterArrival.userId === initiated ? starterArrival.eligible : undefined;
-  const finishInitiation = useCallback(() => {
-    setInitiated(undefined);
-    if (starterEligible) navigate(routes.degen, true);
-  }, [starterEligible]);
   const authCommunity = useBrandCopy('community');
   const authLogin = useBrandCopy('login');
   const [authMode, setAuthMode] = useState<AuthMode>('signin');
@@ -89,38 +79,6 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
     } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
     return () => subscription.unsubscribe();
   }, []);
-
-  useEffect(() => {
-    const user = session?.user;
-    if (!user) return;
-    try {
-      const intent = Number(sessionStorage.getItem(signupIntent));
-      if (!intent) return;
-      sessionStorage.removeItem(signupIntent);
-      const created = Date.parse(user.created_at);
-      if (Date.now() - intent > signupWindow || created < intent - 10_000 || created > intent + signupWindow || !Number.isFinite(created)) return;
-      const welcomed = 'crashout.arrival.welcomed.' + user.id;
-      try {
-        if (localStorage.getItem(welcomed)) return;
-        localStorage.setItem(welcomed, '1');
-      } catch { /* The sign-in intent has already been consumed. */ }
-      setInitiated(user.id);
-    } catch { /* The standard welcome remains available. */ }
-  }, [session?.user]);
-
-  useEffect(() => {
-    if (!initiated) return;
-    let current = true;
-    const finish = (eligible: boolean) => {
-      if (current) setStarterArrival({ userId: initiated, eligible });
-    };
-    const timer = window.setTimeout(() => finish(false), 3_000);
-    void economyRequest<WorkshopAccount>('network_degen_loadouts_v1').then(account => {
-      const originals = account?.starterOriginals;
-      finish(!originals?.selected && canChooseOriginal(originals?.choices));
-    }).catch(() => finish(false)).finally(() => window.clearTimeout(timer));
-    return () => { current = false; window.clearTimeout(timer); };
-  }, [initiated]);
 
   useEffect(() => {
     const arrival = route.page === 'entry';
@@ -244,15 +202,13 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
       const returnPath = getOAuthReturnPath();
       try {
         if (!returnPath) {
-          sessionStorage.setItem(signupIntent, String(Date.now()));
           const next = validatedReturnPath(new URLSearchParams(route.search).get('next'));
           if (next) sessionStorage.setItem(authReturn, next);
           else sessionStorage.removeItem(authReturn);
         } else {
-          sessionStorage.removeItem(signupIntent);
           sessionStorage.removeItem(authReturn);
         }
-      } catch { /* Sign-in also works without the optional welcome marker. */ }
+      } catch { /* Home remains the default sign-in destination. */ }
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
         options: { redirectTo: window.location.origin + (returnPath || '/') },
@@ -260,7 +216,6 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
       if (error) throw error;
     } catch (cause) {
       try {
-        sessionStorage.removeItem(signupIntent);
         sessionStorage.removeItem(authReturn);
       } catch { /* Optional preferences for the authentication return. */ }
       setAuthError(cause instanceof Error ? cause.message : 'Sign-in could not start.');
@@ -276,7 +231,6 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
     else {
       navigate(routes.entry, true);
       setIdentity(undefined);
-      setInitiated(undefined);
       setNotice('Signed out. See you after dark.');
     }
   }
@@ -304,9 +258,6 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
 
   if (route.page === 'entry' && !providerReturn) return <WebsiteArrival Mark={appearance.ArrivalBrand}
     Backdrop={appearance.Backdrop} onContinue={completeArrival} />;
-  if (userId && initiated === userId && (fullSignIn || route.page === 'home')) {
-    return <FirstArrival onContinue={finishInitiation} starterEligible={starterEligible} />;
-  }
   if (fullSignIn || !userId) {
     return <SignInStage Brand={appearance.Brand}>
       {session === undefined || session ? <p role="status">Opening your account…</p> : <>
@@ -321,7 +272,8 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
     </SignInStage>;
   }
   return (
-    <DestinationCatalogProvider><FigureProvider key={userId}><ResidentLayer><HangoutProvider userId={userId} onSignIn={signIn}>
+    <DestinationCatalogProvider><FigureProvider key={userId}><OnboardingProvider route={route} username={profile?.username} identityReady={!!ownIdentity}>
+      <ResidentLayer><HangoutProvider userId={userId} onSignIn={signIn}>
     <div className="asset08-root">
       <AppContent route={route} appearance={appearance} session={session ?? null} profile={profile} role={role}
         unreadCount={unreadCount} signIn={signIn} register={register}
@@ -352,7 +304,7 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
         {authControls}
       </dialog>
     </div>
-    </HangoutProvider></ResidentLayer></FigureProvider></DestinationCatalogProvider>
+    </HangoutProvider></ResidentLayer></OnboardingProvider></FigureProvider></DestinationCatalogProvider>
   );
 }
 
@@ -363,6 +315,11 @@ function AppContent({
   unreadCount: number | null; signIn: () => void; register: () => void;
   onSignOut: () => void; onProfileUpdated: (profile: Profile) => void;
 }) {
+  const { status: tourStatus } = useTour();
+  useEffect(() => {
+    if (tourStatus === 'welcome' || tourStatus === 'guided') return;
+    return startStationAutoplay();
+  }, [tourStatus]);
   const active = route.page;
   const userId = session?.user.id;
   const economy = useNetworkEconomy(userId);
@@ -447,6 +404,7 @@ function AppContent({
         <header className="app-page-title"><h1>Application Preferences</h1></header>
         <MotionControls />
         <BrandLanguagePreference />
+        <TourPreference />
       </section>;
       break;
     case 'shop':

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useRef, useState, type CSSProperties } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Box, Check, RotateCcw, RotateCw } from 'lucide-react';
+import { useMotion } from '../../motion/Motion';
 import { requestError } from '../../hangout';
 import type { Loadout, Pose } from '../domain';
 import type { ViewportActions } from '../Viewport';
@@ -8,12 +9,13 @@ import './originals.css';
 
 const Viewport = lazy(() => import('../Viewport'));
 
-export default function StarterOriginals({ review = false, reviewArt, choose, continueToWorkshop }: {
+export default function StarterOriginals({ review = false, reviewArt, choose, continueToWorkshop, startIn3D = false }: {
   reviewArt?: Readonly<Record<string, string>>;
-  review?: boolean; choose?: (id: string) => Promise<void>; continueToWorkshop?: () => void;
+  review?: boolean; startIn3D?: boolean; choose?: (id: string) => Promise<void>; continueToWorkshop?: () => void;
 }) {
   const [index, setIndex] = useState(0);
-  const [interactive, setInteractive] = useState(false);
+  const [interactive, setInteractive] = useState(startIn3D);
+  const reduced = useMotion()?.reduced;
   const [pose, setPose] = useState<Pose>('still');
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -73,7 +75,7 @@ export default function StarterOriginals({ review = false, reviewArt, choose, co
       <div className="originals-art">
         {interactive && modelReady
           ? <Suspense fallback={<img src={art(collection.id, 'hero')} alt={collection.name} />}>
-            <Viewport ref={view} parts={parts} pose={pose} poster={art(collection.id, 'hero')} />
+            <Viewport ref={view} parts={parts} pose={reduced ? 'still' : pose} poster={art(collection.id, 'hero')} />
           </Suspense>
           : <img key={collection.id} src={art(collection.id, 'hero')} alt={collection.name + ' outfit'}
             fetchPriority="high" />}
@@ -125,7 +127,7 @@ export default function StarterOriginals({ review = false, reviewArt, choose, co
       onCancel={event => { if (busy) event.preventDefault(); }}>
       {confirming && <>
         <h2 id="originals-confirm-title">Choose {collection.name}?</h2>
-        <p>All five pieces go into your Stash for 0 CØIN. The set equips immediately, and your previous outfits stay saved.</p>
+        <p>All five pieces go into your Stash for 0 CØIN. Your starter choice is permanent. The set equips immediately, and your previous outfits stay saved.</p>
         {error && <p role="alert" className="originals-error">{error}</p>}
         <div>
           <button className="originals-quiet" disabled={busy} onClick={() => confirmation.current?.close()}>Cancel</button>

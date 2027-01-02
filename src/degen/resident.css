@@ -31,3 +31,14 @@
 @media (prefers-reduced-motion: reduce) {
   .resident-range .resident, .resident .figure-fallback-art { animation: none; transition: none; }
 }
+
+.resident-range[data-guide-motion=true] .resident {
+  transition: left .72s ease-in-out, top .72s ease-in-out, transform .72s ease-in-out;
+}
+.resident-range[data-companion-phase=guided] {
+  --figure-height: min(clamp(125px, 27vmin, 230px), 34dvh);
+}
+body:has(.app-sidebar[data-open=true]) .resident-range[data-companion-phase=guided] { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .resident-range[data-guide-motion=true] .resident { transition: none; }
+}

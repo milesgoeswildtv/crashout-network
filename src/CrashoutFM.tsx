@@ -1,78 +1,72 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useSyncExternalStore } from 'react';
 import { AudioLines, Radio, SkipBack, SkipForward } from 'lucide-react';
-import { requestError } from './hangout';
+import { createStation, STATION_NAME, stationManifestUrl } from '../packages/crashout-station/index.js';
 
-type Track = { title: string; artist: string; src: string };
+// The shell owns playback. The radio route and any secondary view subscribe to the same player.
+const station = createStation({
+  manifestUrl: import.meta.env.VITE_CRASHOUT_STATION_MANIFEST || stationManifestUrl,
+  defaultPlaylistId: 'crashout-network',
+});
 
-function validTracks(data: unknown): Track[] {
-  if (!Array.isArray(data)) throw new Error('The station playlist is invalid.');
-  return data.map(track => {
-    if (!track || typeof track.title !== 'string' || !track.title.trim()
-      || typeof track.artist !== 'string' || typeof track.src !== 'string'
-      || !(track.src.startsWith('/audio/') && !track.src.includes('..') || /^https:\/\/[^\s]+$/.test(track.src))) {
-      throw new Error('The station playlist contains an invalid track.');
-    }
-    return { title: track.title, artist: track.artist, src: track.src };
-  });
-}
+if (import.meta.hot) import.meta.hot.dispose(() => station.destroy());
+
+export const startStationAutoplay = () => station.startAutoplay();
 
 export default function CrashoutFM() {
-  const [tracks, setTracks] = useState<Track[]>();
-  const [index, setIndex] = useState(0);
-  const [playing, setPlaying] = useState(false);
-  const [error, setError] = useState('');
-  const [attempt, setAttempt] = useState(0);
-  const audio = useRef<HTMLAudioElement>(null);
-  const playNext = useRef(false);
-  const track = tracks?.[index];
+  const panelId = useId();
+  const state = useSyncExternalStore(station.subscribe, station.getSnapshot);
+  const { track, preferences } = state;
+  const playing = state.status === 'playing' || state.status === 'buffering';
+  const current = state.playlists.find(playlist => playlist.id === state.playlistId);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    void fetch('/audio/playlist.json', { signal: controller.signal }).then(response => {
-      if (!response.ok) throw new Error('The station playlist could not be loaded.');
-      return response.json() as Promise<unknown>;
-    }).then(data => setTracks(validTracks(data))).catch(cause => {
-      if (!controller.signal.aborted) setError(requestError(cause));
-    });
-    return () => controller.abort();
-  }, [attempt]);
+  useEffect(() => { if (station.getSnapshot().status === 'idle') void station.load(); }, []);
 
-  useEffect(() => {
-    if (!playNext.current || !track || !audio.current) return;
-    playNext.current = false;
-    void audio.current.play().catch(() => setError('Playback could not start. Press play to retry.'));
-  }, [track]);
-
-  function move(direction: number, autoplay = playing) {
-    if (!tracks || tracks.length < 2) return;
-    playNext.current = autoplay;
-    setError('');
-    setIndex(current => (current + direction + tracks.length) % tracks.length);
-  }
-
-  return <section className="hangout-panel-section fm-panel" aria-labelledby="fm-title">
-    <div className="hangout-section-heading">
-      <h2 id="fm-title"><Radio size={18} aria-hidden="true" /> CrashØut FM</h2>
-      {playing && <AudioLines size={20} className="fm-signal" aria-hidden="true" />}
-    </div>
-    {track ? <>
-      <div className="fm-track"><strong>{track.title}</strong><small>{track.artist}</small></div>
-      <audio ref={audio} aria-label="CrashØut FM playback" src={track.src} controls preload="metadata"
-        onPlay={() => { setPlaying(true); setError(''); }} onPause={() => setPlaying(false)}
-        onEnded={() => { setPlaying(false); move(1, true); }}
-        onError={() => { setPlaying(false); setError('This track could not be loaded.'); }} />
-      {tracks && tracks.length > 1 && <div className="hangout-actions fm-controls">
-        <button className="hangout-icon" aria-label="Previous track" onClick={() => move(-1)}><SkipBack size={17} /></button>
-        <span>{index + 1} / {tracks.length}</span>
-        <button className="hangout-icon" aria-label="Next track" onClick={() => move(1)}><SkipForward size={17} /></button>
-      </div>}
-    </> : !error && <p className="hangout-empty">{tracks ? 'Off air. The first tracks are on the way.' : 'Tuning in…'}</p>}
-    {error && <div className="hangout-empty"><p role="alert">{error}</p>
-      <button className="hangout-action" onClick={() => {
-        setError('');
-        if (track && audio.current) audio.current.load();
-        else setAttempt(value => value + 1);
-      }}>Try again</button>
+  return <section className="hangout-panel-section fm-panel" data-fm-controls data-playing={state.status === 'playing'} aria-label={STATION_NAME}>
+    <details className="fm-chooser">
+      <summary><Radio size={18} aria-hidden="true" /> {STATION_NAME}
+        {current && <span className="fm-selection">{current.title}</span>}
+        {playing && <AudioLines size={20} className="fm-signal" aria-hidden="true" />}
+      </summary>
+      <fieldset>
+        <legend>Playlist</legend>
+        {state.playlists.map(item => <label key={item.id}>
+          <input type="radio" name={panelId + '-playlist'} checked={item.id === state.playlistId}
+            disabled={!item.tracks.length} onChange={() => station.setPlaylist(item.id)} />
+          {item.title}
+        </label>)}
+      </fieldset>
+    </details>
+    {track && <>
+      <div className="fm-track"><strong>{track.title}</strong><small>{track.creator}</small></div>
+      <span role="status" className="fm-status">{state.status === 'playing' ? 'Now playing' : state.status === 'buffering'
+        ? 'Buffering audio…' : state.status === 'paused' ? 'Paused' : 'Ready to play'}</span>
+      {state.duration && <progress className="fm-progress" aria-label="Track progress"
+        value={Math.min(state.elapsed, state.duration)} max={state.duration} />}
+      <div className="hangout-actions fm-controls">
+        <button type="button" className="hangout-icon" aria-label="Previous track" onClick={station.previous}>
+          <SkipBack size={17} aria-hidden="true" />
+        </button>
+        <button type="button" className="hangout-action" disabled={!preferences.enabled}
+          onClick={playing ? station.pause : station.play}>
+          {playing ? 'Pause FM' : state.status === 'error' ? 'Retry track' : 'Play FM'}
+        </button>
+        <button type="button" className="hangout-icon" aria-label="Next track" onClick={station.next}>
+          <SkipForward size={17} aria-hidden="true" />
+        </button>
+      </div>
+      <div className="hangout-actions fm-controls">
+        <button type="button" className="hangout-action" aria-pressed={preferences.muted}
+          onClick={() => station.setPreferences({ muted: !preferences.muted })}>Mute FM</button>
+        <label>FM volume <input type="range" min="0" max="100" value={Math.round(preferences.volume * 100)}
+          onChange={event => station.setPreferences({ volume: Number(event.target.value) / 100 })} /></label>
+      </div>
+    </>}
+    {!track && !state.error && <p className="hangout-empty" role="status">
+      {state.status === 'empty' ? 'Off air. The first tracks are on the way.' : 'Tuning in…'}
+    </p>}
+    {state.error && <div className="hangout-empty">
+      <p role="alert">{state.error}</p>
+      {!track && <button type="button" className="hangout-action" onClick={() => void station.load()}>Reload catalog</button>}
     </div>}
   </section>;
 }

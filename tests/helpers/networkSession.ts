@@ -7,7 +7,7 @@ export function localSql(query: string) {
     '-U', 'postgres', '-d', 'postgres', '-c', query]);
 }
 
-export async function seedNetworkSession(page: Page, name: string, existingUserId?: string) {
+export async function seedNetworkSession(page: Page, name: string, existingUserId?: string, firstTime = false) {
   const url = process.env.VITE_SUPABASE_URL;
   if (!url || new URL(url).hostname !== '127.0.0.1') {
     throw new Error('Browser identity tests require a local Supabase stack.');
@@ -24,12 +24,15 @@ export async function seedNetworkSession(page: Page, name: string, existingUserI
       recovery_token, email_change, email_change_token_new, email_change_token_current,
       phone_change, phone_change_token, reauthentication_token, raw_app_meta_data, raw_user_meta_data
     ) values (
-      '${userId}', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', now() - interval '1 day', now(),
+      '${userId}', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', ${firstTime ? 'now()' : "now() - interval '1 day'"}, now(),
       '', '', '', '', '', '', '', '', '{"provider":"discord","providers":["discord"]}', '${metadata}'
     );`;
   const seedSession = `insert into auth.sessions(id, user_id, created_at, updated_at)
       values ('${sessionId}', '${userId}', now(), now());`;
-  localSql(seedUser + seedSession);
+  // Most fixtures represent returning accounts created before onboarding.
+  const returning = !existingUserId && !firstTime
+    ? `delete from network_onboarding.tours where user_id = '${userId}';` : '';
+  localSql(seedUser + seedSession + returning);
 
   const issuedAt = Math.floor(Date.now() / 1000);
   const expires = issuedAt + 1800;
