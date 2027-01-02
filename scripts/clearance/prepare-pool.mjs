@@ -35,11 +35,37 @@ assert.ok(Number.isInteger(requested) && requested > 0 && requested <= Math.min(
 const initialCoin = approval.initialCoinPerFixture;
 assert.ok(Number.isSafeInteger(initialCoin) && initialCoin >= 1500 && initialCoin <= 1000000, 'Record an authorized synthetic opening balance per fixture');
 const pace = Number(process.env.FOLDED_FIXTURE_PAUSE_MS ?? 4_000);
-assert.ok(Number.isInteger(pace) && pace >= 3_000, 'Provisioning must be paced against the staging Auth project');
+assert.ok(Number.isInteger(pace) && pace >= 3_000, 'Staging fixture starts must be at least three seconds apart');
+
+const transient = new Set([408, 500, 502, 503, 504, 520, 522, 524]);
+
+async function retry(label, operation) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await operation();
+    } catch (error) {
+      const networkFailure = error.name === 'TimeoutError' || error.name === 'AbortError' ||
+        (error instanceof TypeError && error.message === 'fetch failed');
+      if (attempt === 4 || (!networkFailure && !error.retryable)) throw error;
+      const wait = Math.max(3000 * attempt, error.retryAfterMs ?? 0);
+      console.log(`${label} had a transient failure. Retrying in ${wait / 1000}s (${attempt}/3).`);
+      await sleep(wait);
+    }
+  }
+}
 
 async function call(url, opts = {}) {
-  const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(25_000), ...opts });
-  if (response.status === 429) throw Error('Staging API rate limit reached. Preserve the pool and resume after the provider cooldown.');
+  const timeout = AbortSignal.timeout(25_000);
+  const signal = opts.signal ? AbortSignal.any([timeout, opts.signal]) : timeout;
+  const response = await fetch(url, { redirect: 'manual', ...opts, signal });
+  const retryAfter = response.headers.get('Retry-After');
+  const retryAfterMs = retryAfter && /^\d+$/.test(retryAfter) ? Number(retryAfter) * 1000 : null;
+  if (response.status === 429 || transient.has(response.status)) {
+    await response.body?.cancel();
+    throw Object.assign(Error(`Staging provider returned HTTP ${response.status} for ${new URL(url).pathname}`), {
+      retryable: response.status !== 429 || (retryAfterMs !== null && retryAfterMs <= 60_000), retryAfterMs,
+    });
+  }
   return response;
 }
 async function manage(path, body) {
@@ -52,7 +78,11 @@ async function manage(path, body) {
 }
 const sql = query => manage('/database/query', { query, read_only: false });
 function data(reply, name) {
-  assert.ok(!reply.error, `${name} failed (${reply.error?.status ?? reply.error?.code ?? 'unknown'})`);
+  if (reply.error) {
+    throw Object.assign(Error(`${name} failed (${reply.error.status ?? reply.error.code ?? 'unknown'})`), {
+      retryable: transient.has(reply.error.status) || reply.error.name === 'AuthRetryableFetchError',
+    });
+  }
   return reply.data;
 }
 async function proveTargets() {
@@ -100,11 +130,18 @@ async function gameSession(member, clientId, player) {
   return cookie;
 }
 
-await proveTargets();
-const clientId = authorize(await call(`${game}/api/auth/crashout/start`)).id;
+await retry('Verify paired staging deployments', proveTargets);
+const clientId = await retry('Start staging OAuth', async () => authorize(await call(`${game}/api/auth/crashout/start`)).id);
 const pool = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : { scope, accounts: [] };
 assert.deepEqual(pool.scope, scope);
 assert.ok(pool.accounts.every(member => uuid.test(member.id) && /^ftp_account=[^;\s]+$/.test(member.cookie)));
+assert.equal(new Set(pool.accounts.map(member => member.id)).size, pool.accounts.length);
+if (pool.pending) {
+  assert.equal(pool.pending.index, pool.accounts.length);
+  assert.equal(pool.pending.clientId, clientId);
+  assert.match(pool.pending.tag, /^[0-9a-f]{12}$/);
+  assert.match(pool.pending.password, /^[A-Za-z0-9_-]{43}$/);
+}
 const hosts = new Set();
 for (const { tournaments, tables } of [
   { tournaments: 2, tables: 2 }, { tournaments: 5, tables: 5 }, { tournaments: 10, tables: 10 }, { tournaments: 20, tables: 15 }, approval.soak,
@@ -112,28 +149,52 @@ for (const { tournaments, tables } of [
   if (!Number.isInteger(tournaments) || !Number.isInteger(tables) || tournaments < 1 || tournaments > approval.maxTournaments || tables < 1 || tables > approval.maxTables) continue;
   for (let i = 0; i < tournaments; i++) hosts.add(tables * 8 + i * 50);
 }
-for (let i=pool.accounts.length; i<requested; i++) {
-  const tag = randomBytes(6).toString('hex'), email = `progression-${tag}@example.net`, password = randomBytes(32).toString('base64url');
-  await sql(`insert into network_economy.staging_auth_fixtures(email,client_id,expires_at)
-    values (${literal(email)},${literal(clientId)},now()+interval '8 hours');`);
-  const { user } = data(await admin.createUser({ email, password, email_confirm: true,
-    app_metadata: { staging_verification: true }, user_metadata: { username: `stage_${tag}` } }), 'Create staging load account');
+function checkpoint() {
+  writeFileSync(`${path}.new`, JSON.stringify(pool), { mode: 0o600 });
+  renameSync(`${path}.new`, path);
+}
+
+for (let i = pool.accounts.length; i < requested; i++) {
+  const beganAt = Date.now();
+  pool.pending ??= { index: i, clientId, tag: randomBytes(6).toString('hex'), password: randomBytes(32).toString('base64url') };
+  checkpoint();
+  const { tag, password } = pool.pending;
+  const email = `progression-${tag}@example.net`;
+  await retry('Reserve the staging fixture login', () => sql(`insert into network_economy.staging_auth_fixtures(email,client_id,expires_at)
+    values (${literal(email)},${literal(clientId)},now()+interval '8 hours')
+    on conflict (email) do update set expires_at = excluded.expires_at
+    where network_economy.staging_auth_fixtures.client_id = excluded.client_id;`));
+  const user = await retry('Create or recover the staging fixture identity', async () => {
+    const [existing] = await sql(`select id, raw_app_meta_data->>'staging_verification' as fixture
+      from auth.users where email = ${literal(email)};`);
+    if (existing) {
+      assert.equal(existing.fixture, 'true', 'The reserved email belongs to a different account');
+      return existing;
+    }
+    return data(await admin.createUser({ email, password, email_confirm: true,
+      app_metadata: { staging_verification: true }, user_metadata: { username: `stage_${tag}` } }), 'Create staging load account').user;
+  });
   assert.ok(uuid.test(user.id));
   const hostOrder = hosts.has(i) ? `insert into public.poker_host_orders(user_id,status,amount_cents,complimentary_reason)
-    values (${literal(user.id)},'paid',0,'Isolated hosted capacity fixture');` : '';
-  await sql(`begin;
+    values (${literal(user.id)},'paid',0,'Isolated hosted capacity fixture')
+    on conflict (user_id) where status in ('pending','paid') do nothing;` : '';
+  await retry('Seed the staging fixture wallet and hosting entitlement', () => sql(`begin;
     select network_economy.coin(id,${initialCoin},'test',id,'Final Clearance staging load fixture')
       from public.profiles where id=${literal(user.id)};
     ${hostOrder}
-    commit;`);
-  const player = createClient(supabase, publishableKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  try {
-    data(await player.auth.signInWithPassword({ email, password }), 'Sign in to staging Auth');
-    const cookie = await gameSession(user.id, clientId, player);
-    pool.accounts.push({ id: user.id, cookie });
-    writeFileSync(`${path}.new`, JSON.stringify(pool), { mode: 0o600 });
-    renameSync(`${path}.new`, path);
-  } finally { await player.auth.signOut().catch(()=>{}); }
+    commit;`));
+  const cookie = await retry('Complete the staging fixture OAuth session', async () => {
+    const player = createClient(supabase, publishableKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    try {
+      data(await player.auth.signInWithPassword({ email, password }), 'Sign in to staging Auth');
+      return await gameSession(user.id, clientId, player);
+    } finally {
+      await player.auth.signOut().catch(() => {});
+    }
+  });
+  pool.accounts.push({ id: user.id, cookie });
+  delete pool.pending;
+  checkpoint();
   if (pool.accounts.length % 20 === 0 || pool.accounts.length === requested) console.log(`Provisioned ${pool.accounts.length}/${requested} staging player sessions.`);
-  if (i + 1 < requested) await sleep(pace);
+  if (i + 1 < requested) await sleep(Math.max(0, pace - (Date.now() - beganAt)));
 }
