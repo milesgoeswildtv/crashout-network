@@ -130,18 +130,8 @@
 .launch-poster .personal-meta { color:#374817; }
 .launch-poster h3 { max-width:10em; font-size:clamp(2.9rem,7vw,7rem); line-height:.9; letter-spacing:-.035em; }
 .launch-poster p { font-size:.95rem; margin-top:5px; }
-.tour-poster button, .network-tour a, .tour-controls button { display:inline-flex; align-items:center; justify-content:center; gap:6px;
+.tour-poster button { display:inline-flex; align-items:center; justify-content:center; gap:6px;
   width:fit-content; min-height:42px; padding:8px 14px; background:#d2ff70; color:#141910; font-weight:700; border:0; text-decoration:none; }
-.network-tour { position:fixed; width:min(410px,calc(100% - 32px)); max-height:85dvh; overflow:auto; padding:30px;
-  background:#1b1d19; color:#fff9e9; border:1px solid #586047; border-top:4px solid #c6ff34; }
-.network-tour::backdrop { background:#09090acc; }
-.network-tour h2 { margin:16px 0 8px; font:800 2.5rem/1 'Barlow Condensed',sans-serif; }
-.network-tour p { margin:0 0 16px; line-height:1.5; }
-.network-tour a { color:#141910; }
-.tour-close { position:absolute; top:6px; right:6px; display:grid; place-items:center; width:40px; height:40px; background:transparent; color:inherit; border:0; }
-.tour-controls { margin-top:20px; padding-top:12px; border-top:1px solid #505745; display:flex; justify-content:space-between; }
-.tour-controls button { background:none; color:#eee; padding-inline:2px; }
-.tour-controls button:disabled { opacity:.35; }
 @media(max-width:650px) {
   .member-home-hero { min-height:0; padding-top:clamp(205px,58vw,325px); }
   .member-home-copy { width:100%; padding:0 16px 22px; }

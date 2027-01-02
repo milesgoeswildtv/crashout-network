@@ -1,4 +1,4 @@
-import { createContext, lazy, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createContext, lazy, Suspense, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Backpack, Bell, MessageCircle, Pause, Play, Wrench } from 'lucide-react';
 import { useMotion } from '../motion/Motion';
@@ -6,6 +6,7 @@ import { useActiveFigure } from './ActiveFigure';
 import { loadoutPresentation, type Loadout, type Pose } from './domain';
 import { emotes, type EmoteSelection } from './emotes/library';
 import FigureFallback from './FigureFallback';
+import { useTour, type Direction } from '../onboarding/Onboarding';
 import { navigate, routes } from '../navigation';
 import { economySchemaMissing } from '../NetworkEconomy';
 import { requestError } from '../hangout';
@@ -20,13 +21,19 @@ type ResidentSpot = { x: number; y: number; depth: number; facing: number; pose:
 const home: ResidentSpot = { x: 72, y: 23, depth: .96, facing: 1, pose: 'idle' };
 
 // Use a fresh bag each time through so every resident eventually does all seven things.
-type FigurePhase = 'roaming' | 'idle' | 'interacting' | 'departing' | 'returned' | 'awaiting-reward' | 'notification';
-function Resident({ parts, moving, staticScene, phase, pose, children }: {
+type FigurePhase = 'guided' | 'roaming' | 'idle' | 'interacting' | 'departing' | 'returned' | 'awaiting-reward' | 'notification';
+function Resident({ parts, moving, staticScene, phase, pose, direction, guideMotion, children }: {
   parts: Loadout; moving: boolean; staticScene: boolean; phase: FigurePhase; pose?: Pose;
+  direction?: Direction; guideMotion: boolean;
   children: (pauseAtCurrentPosition: () => void) => ReactNode;
 }) {
   const [spot, setSpot] = useState(home);
   const lastX = useRef(home.x);
+  const lastGuide = useRef<Direction>();
+  const [walking, setWalking] = useState(false);
+  const guideId = direction?.id;
+  const emoteId = direction?.emote;
+  const guideEmote = useMemo<EmoteSelection | undefined>(() => emoteId ? { id: emoteId } : undefined, [emoteId]);
   const figure = useRef<HTMLDivElement>(null);
   const { poster } = loadoutPresentation(parts);
   const possum = parts.head === 'starter-pavement-possum-head';
@@ -55,6 +62,24 @@ function Resident({ parts, moving, staticScene, phase, pose, children }: {
     timer = window.setTimeout(wander, 2100);
     return () => window.clearTimeout(timer);
   }, [moving, possum]);
+  useLayoutEffect(() => {
+    if (direction) {
+      lastGuide.current = direction;
+    } else if (lastGuide.current) {
+      const { x, y, facing } = lastGuide.current;
+      lastGuide.current = undefined;
+      lastX.current = x;
+      setSpot({ x, y, facing, depth: 1, pose: 'idle' });
+    }
+  }, [direction]);
+
+  useEffect(() => {
+    if (!guideId || !guideMotion) { setWalking(false); return; }
+    setWalking(true);
+    const timer = window.setTimeout(() => setWalking(false), 720);
+    return () => window.clearTimeout(timer);
+  }, [guideId, guideMotion]);
+
   function pauseAtCurrentPosition() {
     const element = figure.current;
     const range = element?.parentElement;
@@ -66,11 +91,15 @@ function Resident({ parts, moving, staticScene, phase, pose, children }: {
     lastX.current = x;
     setSpot({ ...spot, x, y, depth });
   }
-  const current = moving ? spot : { ...spot, pose: pose ?? 'still' as Pose, emote: undefined };
-  return <div className="resident-range" data-moving={moving} data-companion-phase={phase} role="group" aria-label="Your Workshop figure">
+  const current: ResidentSpot = direction ? {
+    x: direction.x, y: direction.y, facing: direction.facing, depth: .82,
+    pose: !guideMotion ? 'still' : walking ? 'walk' : direction.pose,
+    emote: guideMotion && !walking ? guideEmote : undefined,
+  } : moving ? spot : { ...spot, pose: pose ?? 'still', emote: undefined };
+  return <div className="resident-range" data-moving={moving} data-companion-phase={phase} data-guide-motion={guideMotion || undefined} role="group" aria-label="Your Workshop figure">
     <div ref={figure} className="resident" data-pose={current.pose} style={{ '--x': current.x + '%', '--y': current.y + '%', '--depth': current.depth, '--facing': current.facing } as CSSProperties}>
-      {staticScene ? <FigureFallback parts={parts} poster={poster} /> : <Suspense fallback={<FigureFallback parts={parts} poster={poster} />}>
-        <Viewport ambient facing={current.facing} parts={parts} pose={current.pose} emote={current.emote} poster={poster} />
+      {staticScene && !direction ? <FigureFallback parts={parts} poster={poster} /> : <Suspense fallback={<FigureFallback parts={parts} poster={poster} />}>
+        <Viewport ambient facing={current.facing} parts={parts} pose={current.pose} emote={current.emote} poster={poster} reducedMotion={!!direction && !guideMotion} />
       </Suspense>}
       {children(pauseAtCurrentPosition)}
     </div>
@@ -86,6 +115,9 @@ export const useScenePlayback = () => useContext(ScenePlaybackContext);
 // route transitions, scroll containers and the mobile drawer's stacking context.
 export function ResidentLayer({ children }: { children: ReactNode }) {
   const { account, parts } = useActiveFigure();
+  const { direction } = useTour();
+  const guidedStep = direction?.id;
+  const interactive = !guidedStep || guidedStep === 'life';
   const equipped = account?.loadouts.some(row => row.active) ?? false;
   const motion = useMotion();
   const canAnimate = !motion?.reduced && motion?.settings.profile !== 'dead' && motion?.settings.switches.atmosphere !== false;
@@ -103,7 +135,7 @@ export function ResidentLayer({ children }: { children: ReactNode }) {
   const away = state?.trip?.phase === 'away' && !departing;
   const readyToRender = !!state || !!error;
   const returned = state?.trip?.phase === 'returned';
-  const moving = canAnimate && !paused && visible && !surface && !state?.trip && !departing;
+  const moving = !direction && canAnimate && !paused && visible && !surface && !state?.trip && !departing;
 
   useEffect(() => {
     const sync = () => setVisible(!document.hidden);
@@ -113,6 +145,8 @@ export function ResidentLayer({ children }: { children: ReactNode }) {
       window.clearTimeout(departureTimer.current);
     };
   }, []);
+
+  useEffect(() => { setSurface(undefined); }, [guidedStep]);
 
   useEffect(() => {
     if (away || !equipped) setSurface(undefined);
@@ -176,19 +210,20 @@ export function ResidentLayer({ children }: { children: ReactNode }) {
     accept(next);
   }
 
-  const phase: FigurePhase = departing ? 'departing' :
+  const phase: FigurePhase = direction ? 'guided' : departing ? 'departing' :
     returned ? (surface === 'adventure' ? 'awaiting-reward' : 'returned') :
     surface ? 'interacting' : state?.unread ? 'notification' : moving ? 'roaming' : 'idle';
 
   return <ScenePlaybackContext.Provider value={{ canAnimate, moving, paused, toggle }}>
     {children}
-    {equipped && parts && readyToRender && createPortal(<>
-      {!away && <Resident parts={parts} moving={moving} staticScene={!canAnimate} phase={phase}
+    {equipped && parts && (readyToRender || direction) && createPortal(<>
+      {(!away || direction) && <Resident parts={parts} moving={moving} staticScene={!canAnimate} phase={phase}
+        direction={direction} guideMotion={!!direction && canAnimate && !paused && visible}
         pose={departing ? 'walk' : returned && !surface && state?.unlocks.some(item => item.id === 'return-wave') ? 'wave' : undefined}>
-        {hold => <>
+        {hold => interactive && <>
           <button type="button" ref={trigger} className="deoen-hit" data-deoen-interaction
             aria-label="Interact with your DeØen" aria-expanded={!!surface} disabled={departing}
-            onClick={() => { hold(); setSurface(surface ? undefined : returned ? 'adventure' : 'radial'); }} />
+            onClick={() => { hold(); setSurface(surface ? undefined : returned || away ? 'adventure' : 'radial'); }} />
           {!departing && returned && <button type="button" className="deoen-signal deoen-return" data-deoen-interaction
             onClick={() => setSurface('adventure')}><Backpack size={14} /> Your DeØen is back</button>}
           {!departing && state?.unread && <button type="button" className="deoen-signal deoen-mail" data-deoen-interaction
@@ -197,13 +232,13 @@ export function ResidentLayer({ children }: { children: ReactNode }) {
       </Resident>}
       <div className="deoen-sr" role="status">{!away && returned ? 'Your DeØen is back.' : ''}</div>
       {pauseError && <p className="deoen-life-error" role="alert">{pauseError}</p>}
-      {!away && surface === 'radial' && <Radial anchor={trigger} paused={paused} choose={action => {
+      {!away && interactive && surface === 'radial' && <Radial anchor={trigger} paused={paused} choose={action => {
         if (action === 'workshop') { setSurface(undefined); navigate(routes.degen); }
         if (action === 'adventure' || action === 'd2d') setSurface(action);
         if (action === 'idle') { void toggle(); close(); }
       }} />}
-      {!away && surface === 'adventure' && <AdventurePanel state={state} accept={accept} depart={depart} close={close} refresh={refresh} />}
-      {!away && surface === 'd2d' && <D2DPanel state={state} accept={accept} close={close} refresh={refresh} />}
+      {(!away || guidedStep === 'life') && interactive && surface === 'adventure' && <AdventurePanel state={state} accept={accept} depart={depart} close={close} refresh={refresh} />}
+      {!away && interactive && surface === 'd2d' && <D2DPanel state={state} accept={accept} close={close} refresh={refresh} />}
     </>, document.body)}
   </ScenePlaybackContext.Provider>;
 }
@@ -261,7 +296,8 @@ function Radial({ anchor, paused, choose }: {
 export function ResidentPlaybackControl() {
   const { account } = useActiveFigure();
   const { canAnimate, paused, toggle } = useScenePlayback();
-  if (!canAnimate || !account?.loadouts.some(row => row.active)) return null;
+  const { direction } = useTour();
+  if (direction || !canAnimate || !account?.loadouts.some(row => row.active)) return null;
   const label = paused ? 'Resume DeØen motion' : 'Pause DeØen motion';
   return <button type="button" className="app-nav-link" title={label} aria-label={label} onClick={toggle}>
     {paused ? <Play size={19} /> : <Pause size={19} />}<span className="app-nav-label">{label}</span>

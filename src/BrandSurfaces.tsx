@@ -24,24 +24,6 @@ export function WebsiteArrival({ Mark, Backdrop, onContinue }: {
   </main>;
 }
 
-export function FirstArrival({ onContinue, starterEligible }: { onContinue: () => void; starterEligible?: boolean }) {
-  const welcome = useBrandCopy('welcome');
-  useEffect(() => {
-    if (starterEligible === undefined) return;
-    const next = window.setTimeout(onContinue, 2_600);
-    return () => window.clearTimeout(next);
-  }, [onContinue, starterEligible]);
-  return <main className="arrival-scene initiation-scene">
-    <div className="arrival-copy">
-      <p className="initiation-first">{brand.initiation}</p>
-      <h1>{welcome}</h1>
-      <button type="button" className="arrival-enter" onClick={onContinue} disabled={starterEligible === undefined}>
-        {starterEligible ? 'Choose your DeØen' : 'Continue to Home'}<ArrowRight size={17} aria-hidden="true" />
-      </button>
-    </div>
-  </main>;
-}
-
 export function SignInStage({ Brand, children }: { Brand: ComponentType; children: ReactNode }) {
   const main = useRef<HTMLElement>(null);
   useEffect(() => { main.current?.focus({ preventScroll: true }); }, []);

@@ -1,5 +1,6 @@
+import { useTour } from './onboarding/Onboarding';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUpRight, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { readAnnouncements, type Announcement, type Profile } from './NetworkHub';
 import { experienceArt } from './experienceArt';
 import { LifeAtmosphere } from './motion/Life';
@@ -23,22 +24,14 @@ function studioArt(headline: string, games: DestinationCard[]) {
     (/collection|exchange/i.test(current) ? experienceArt.exchange : experienceArt.community);
 }
 
-const tourStops = [
-  { title: 'The Workshop', body: 'Pick your parts and hit Equip. The DeØen you build lives here on Home.', action: 'Visit the Workshop', href: routes.degen },
-  { title: 'AFTERHØURS', body: 'Talk your shit, post a highlight, or watch someone else’s. Open a FØlded clip with a linked table to jump into the game.', action: 'Visit AFTERHØURS', href: routes.feed },
-  { title: 'Game Library', body: 'Pick a game when you feel like playing. Home is here whenever you come back.', action: 'Browse games', href: routes.destinations },
-];
-
 function NewsReel() {
   const { games } = useDestinationCatalog();
   const [news, setNews] = useState<Announcement[]>([]);
   const [index, setIndex] = useState(0);
-  const [step, setStep] = useState(0);
   const [automatic, setAutomatic] = useState(true);
   const [inView, setInView] = useState(false);
   const strip = useRef<HTMLDivElement>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
-  const tourButton = useRef<HTMLButtonElement>(null);
+  const tour = useTour();
   const motion = useMotion();
   const still = motion?.reduced || motion?.settings.profile === 'dead' || motion?.settings.switches.interface === false;
   useEffect(() => {
@@ -70,7 +63,6 @@ function NewsReel() {
     setAutomatic(false);
     reel?.scrollTo({ left: next * reel.clientWidth, behavior: still ? 'instant' : 'smooth' });
   };
-  const stop = tourStops[step];
   const count = news.length + 2;
   return <section className="personal-news" aria-labelledby="home-live-heading"
     onFocusCapture={() => setAutomatic(false)} onPointerDown={() => setAutomatic(false)}>
@@ -86,9 +78,11 @@ function NewsReel() {
         <img src={experienceArt.community} alt="" />
         <div className="personal-story-copy"><span className="personal-meta">Around the NetwØrk</span>
           <h3>Find your way around.</h3>
-          <button ref={tourButton} tabIndex={index === 1 ? 0 : -1} onClick={() => {
-            setStep(0); dialog.current?.showModal();
-          }}>Take the tour <ArrowUpRight size={16} /></button>
+          <button type="button" tabIndex={index === 1 ? 0 : -1}
+            disabled={tour.busy || (!tour.status && !tour.retry) || tour.status === 'welcome'}
+            onClick={tour.retry ?? (tour.status === 'guided' ? tour.resume : tour.start)}>
+            {tour.status === 'guided' ? 'Resume the tour' : 'Take the tour'} <ArrowUpRight size={16} /></button>
+          {tour.error && <p role="alert">{tour.error}</p>}
         </div>
       </article>
       {news.map((item, i) => <article className="personal-story life-surface" key={item.id} aria-hidden={i + 2 !== index}>
@@ -106,15 +100,6 @@ function NewsReel() {
       <button onClick={() => select(index - 1)} disabled={!index} aria-label="Previous story"><ArrowLeft size={19} /></button>
       <button onClick={() => select(index + 1)} disabled={index >= count - 1} aria-label="Next story"><ArrowRight size={19} /></button>
     </div>
-    <dialog className="network-tour" ref={dialog} aria-labelledby="tour-title" onClose={() => tourButton.current?.focus()}>
-      <button className="tour-close" aria-label="Close tour" onClick={() => dialog.current?.close()}><X size={20} /></button>
-      <div aria-live="polite"><span className="personal-meta">NetwØrk tour · {step + 1} / {tourStops.length}</span>
-        <h2 id="tour-title">{stop.title}</h2><p>{stop.body}</p>
-        <a href={stop.href}>{stop.action} <ArrowUpRight size={15} /></a></div>
-      <div className="tour-controls"><button disabled={!step} onClick={() => setStep(step - 1)}>Back</button>
-        {step < tourStops.length - 1 ? <button onClick={() => setStep(step + 1)}>Next <ArrowRight size={16} /></button>
-          : <button onClick={() => dialog.current?.close()}>Finish tour</button>}</div>
-    </dialog>
   </section>;
 }
 

@@ -3,7 +3,7 @@ import catalog from './catalog.json';
 import launchStaging from './launch/staging';
 
 export type Slot = 'head' | 'arms' | 'torso' | 'legs' | 'feet';
-export type Pose = 'idle' | 'walk' | 'wave' | 'still' | 'sit' | 'sleep' | 'dice' | 'smoke' | 'blunt';
+export type Pose = 'idle' | 'walk' | 'wave' | 'still' | 'sit' | 'sleep' | 'dice' | 'smoke' | 'blunt' | 'dance';
 export type Vector = readonly [number, number, number];
 export type Loadout = Record<string, string>;
 export type Socket = { id: string; bone: string; position: Vector; rotation?: Vector; fit: string };

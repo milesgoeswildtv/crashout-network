@@ -1,3 +1,4 @@
+import { useTour } from '../onboarding/Onboarding';
 import { avatarCopy, avatarName } from './brand';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
@@ -75,6 +76,7 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
   const set = collections.find(collection => collection.id === head?.collection) ?? starterCollection;
   const choices = items.filter(item => item.slot === slot && item.kind === kind && (!ownedOnly || owned.has(item.id)));
   const { poster, matchedSet } = loadoutPresentation(displayed);
+  const { step: tourStep } = useTour();
   const originals = figure.account?.starterOriginals;
   const eligibleForOriginal = signedIn && !originals?.selected && canChooseOriginal(originals?.choices);
   const original = saved.find(entry => entry.slot === originalLoadoutSlot);
@@ -197,8 +199,12 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
   const activeOffer = tryOn?.item ? findOffer(tryOn.item) : tryOn?.collection ? findSetOffer(tryOn.collection) : undefined;
   const optionName = (item: Cosmetic) => collections.find(collection => collection.id === item.collection)!.name;
 
-  if (eligibleForOriginal && !originalsDismissed && !search) return <Suspense fallback={<p role="status">Loading Starter Originals…</p>}>
-    <StarterOriginals choose={chooseOriginal} continueToWorkshop={() => setOriginalsDismissed(true)} />
+  const showOriginals = tourStep === 'adopt'
+    ? !figure.account?.loadouts.some(row => row.active)
+    : !tourStep && !originalsDismissed;
+  if (eligibleForOriginal && showOriginals && !search) return <Suspense fallback={<p role="status">Loading Starter Originals…</p>}>
+    <StarterOriginals choose={chooseOriginal} startIn3D={tourStep === 'adopt'}
+      continueToWorkshop={tourStep === 'adopt' ? undefined : () => setOriginalsDismissed(true)} />
   </Suspense>;
 
   return <section className="degen-workshop" aria-labelledby="degen-title">
@@ -210,7 +216,7 @@ export default function Workshop({ signedIn, economy, search, onSignIn }: {
       </div>
       <a href={routes.shop + '/degen'} className="degen-button degen-exchange">The Exchange <ArrowUpRight size={15} /></a>
     </header>
-    {eligibleForOriginal && (search ? <a href={routes.degen} className="degen-button">Choose your Starter Original <ArrowUpRight size={15} /></a>
+    {eligibleForOriginal && !tourStep && (search ? <a href={routes.degen} className="degen-button">Choose your Starter Original <ArrowUpRight size={15} /></a>
       : <button className="degen-button" onClick={() => setOriginalsDismissed(false)}>Choose your Starter Original <ArrowUpRight size={15} /></button>)}
 
     <div className="degen-workbench">

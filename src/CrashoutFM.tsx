@@ -21,7 +21,7 @@ export default function CrashoutFM() {
     if (station.getSnapshot().status === 'idle') void station.load();
   }, []);
 
-  return <section className="hangout-panel-section fm-panel" aria-label={STATION_NAME}>
+  return <section className="hangout-panel-section fm-panel" aria-label={STATION_NAME} data-playing={state.status === 'playing'}>
     <details className="fm-chooser">
       <summary><Radio size={18} aria-hidden="true" /> {STATION_NAME}
         {current && <span className="fm-selection">{current.title}</span>}
