@@ -28,6 +28,7 @@ import NetworkChallenges, { useChallenges } from './NetworkChallenges';
 import type { Session } from '@supabase/supabase-js';
 import type { AppAppearance } from './AppPreview';
 import { MotionControls, useMotion } from './motion/Motion';
+import NetworkLayout from './motion/NetworkLayout';
 import { BrandLanguagePreference, brand, useBrandCopy } from './brandLanguage';
 import { SignInStage, WebsiteArrival } from './BrandSurfaces';
 import PersonalHome, { StudioNews } from './PersonalHome';
@@ -255,10 +256,14 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
         {authError && <div className="auth-error" role="alert">{authError}</div>}
   </>;
 
-  if (route.page === 'entry' && !providerReturn) return <WebsiteArrival Mark={appearance.ArrivalBrand}
-    Backdrop={appearance.Backdrop} onContinue={completeArrival} />;
-  if (fullSignIn || !userId) {
-    return <SignInStage Brand={appearance.Brand}>
+  const scene = route.page === 'entry' && !providerReturn ? 'gate'
+    : fullSignIn || !userId ? 'signin' : 'network';
+
+  return <NetworkLayout scene={scene}>{renderPage()}</NetworkLayout>;
+
+  function renderPage() {
+    if (scene === 'gate') return <WebsiteArrival Mark={appearance.ArrivalBrand} onContinue={completeArrival} />;
+    if (scene === 'signin') return <SignInStage Brand={appearance.Brand}>
       {session === undefined || session ? <p role="status">Opening your account…</p> : <>
         {authControls}
         <div className="signin-options">
@@ -269,42 +274,47 @@ export default function App({ appearance }: { appearance: AppAppearance }) {
         {notice && <p role="status">{notice}</p>}
       </>}
     </SignInStage>;
+    return <DestinationCatalogProvider>
+      <FigureProvider key={userId}>
+        <OnboardingProvider route={route} username={profile?.username} identityReady={!!ownIdentity}>
+          <ResidentLayer>
+            <HangoutProvider userId={userId} onSignIn={signIn}>
+              <div className="asset08-root">
+                <AppContent route={route} appearance={appearance} session={session ?? null} profile={profile} role={role}
+                  unreadCount={unreadCount} signIn={signIn} register={register}
+                  onSignOut={() => void signOut()} onProfileUpdated={next =>
+                    setIdentity(previous => previous && { ...previous, profile: { ...next, created_at: previous.profile?.created_at } })} />
+                {notice && (
+                  <div className="notice" role="status">
+                    <Radio size={17} />
+                    <span>{notice}</span>
+                    <button onClick={() => setNotice('')} aria-label="Dismiss">
+                      <X size={16} />
+                    </button>
+                  </div>
+                )}
+                <dialog
+                  ref={dialogRef}
+                  className="auth-modal life-surface"
+                  aria-labelledby="auth-heading"
+                  onClose={() => setAuthOpen(false)}
+                  onCancel={(e) => {
+                    if (busy) e.preventDefault();
+                  }}
+                >
+                  <button className="modal-close" onClick={() => setAuthOpen(false)} aria-label="Close" disabled={busy}>
+                    <X />
+                  </button>
+                  {authOpen && <LifeAtmosphere feature />}
+                  {authControls}
+                </dialog>
+              </div>
+            </HangoutProvider>
+          </ResidentLayer>
+        </OnboardingProvider>
+      </FigureProvider>
+    </DestinationCatalogProvider>;
   }
-  return (
-    <DestinationCatalogProvider><FigureProvider key={userId}><OnboardingProvider route={route} username={profile?.username} identityReady={!!ownIdentity}>
-      <ResidentLayer><HangoutProvider userId={userId} onSignIn={signIn}>
-    <div className="asset08-root">
-      <AppContent route={route} appearance={appearance} session={session ?? null} profile={profile} role={role}
-        unreadCount={unreadCount} signIn={signIn} register={register}
-        onSignOut={() => void signOut()} onProfileUpdated={next =>
-          setIdentity(previous => previous && { ...previous, profile: { ...next, created_at: previous.profile?.created_at } })} />
-      {notice && (
-        <div className="notice" role="status">
-          <Radio size={17} />
-          <span>{notice}</span>
-          <button onClick={() => setNotice('')} aria-label="Dismiss">
-            <X size={16} />
-          </button>
-        </div>
-      )}
-      <dialog
-        ref={dialogRef}
-        className="auth-modal life-surface"
-        aria-labelledby="auth-heading"
-        onClose={() => setAuthOpen(false)}
-        onCancel={(e) => {
-          if (busy) e.preventDefault();
-        }}
-      >
-        <button className="modal-close" onClick={() => setAuthOpen(false)} aria-label="Close" disabled={busy}>
-          <X />
-        </button>
-        {authOpen && <LifeAtmosphere feature />}
-        {authControls}
-      </dialog>
-    </div>
-    </HangoutProvider></ResidentLayer></OnboardingProvider></FigureProvider></DestinationCatalogProvider>
-  );
 }
 
 function AppContent({

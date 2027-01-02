@@ -4,7 +4,6 @@
   --app-surface: #141412;
   --app-line: #353530;
   --app-muted: #aaa89f;
-  background: radial-gradient(ellipse at 75% 5%, #24231c 0, transparent 44rem), #10100f;
   min-height: 100dvh;
 }
 .application-shell[data-compact='true'] { --app-sidebar: 68px; }
