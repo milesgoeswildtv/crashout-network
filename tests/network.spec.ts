@@ -101,6 +101,9 @@ test('destination consent carries a fresh return through provider sign-in', asyn
     authorize = new URL(route.request().url());
     return route.fulfill({ body: 'Provider redirect fixture' });
   });
+  await page.goto('/oauth/consent');
+  await expect(page.locator('.co-atmosphere')).toHaveAttribute('data-scene', 'signin');
+  await expect(page.locator('.oauth-consent-page')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await page.goto('/oauth/consent?authorization_id=guest-list-request');
   await expect(page).toHaveURL(/\/login\?oauth=signin$/);
   await expect(page.getByRole('heading', { name: 'Sign in to CRASHØUT' })).toBeVisible();

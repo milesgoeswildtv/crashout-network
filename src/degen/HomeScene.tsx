@@ -14,7 +14,6 @@ export function HomeScene({ children }: { children: ReactNode }) {
     return () => observer.disconnect();
   }, []);
   return <section ref={scene} className="member-home-hero" aria-labelledby="member-handle" data-moving={moving && visible}>
-    <div className="home-room" aria-hidden="true" />
     <div className="home-sign" aria-hidden="true"><i /></div>
     {children}
     {error && <div className="home-load-error" role="status">Couldn’t load your DeØen. <button onClick={refresh}>Retry</button></div>}

@@ -98,12 +98,9 @@
 
 .member-home-hero {
   isolation:isolate; position:relative; display:grid; align-items:end; min-height:clamp(360px,37vw,550px);
-  overflow:hidden; color:#fff9e9; background:#161515;
+  overflow:hidden; color:#fff9e9;
+  background:linear-gradient(28deg,#100f10bf,transparent 68%);
 }
-.home-room { position:absolute; inset:0; z-index:-3; background:
-  linear-gradient(90deg,#100f10ef 0%,#171219bb 23%,transparent 62%),
-  linear-gradient(0deg,#151415 0%,#13101533 18%,transparent 69%),
-  url('/art/network/headquarters.webp') 54% 61% / cover; }
 .home-sign { position:absolute; z-index:-2; top:7%; left:66%; width:clamp(74px,9vw,150px);
   transform:translateX(-50%) rotate(-7deg); aspect-ratio:396/468; pointer-events:none; }
 .home-sign i { display:block; width:100%; height:100%;
@@ -136,17 +133,8 @@
   .member-home-hero { min-height:0; padding-top:clamp(205px,58vw,325px); }
   .member-home-copy { width:100%; padding:0 16px 22px; }
   .member-home-copy h1 { margin:8px 0; }
-  .home-room { background:
-    linear-gradient(0deg,#151415 5%,#141214e8 27%,transparent 65%),
-    url('/art/network/headquarters.webp') 58% top / auto 85% no-repeat; }
   .home-sign { left:51%; top:5%; width:clamp(67px,17vw,95px); }
 }
 @media(prefers-reduced-motion:reduce) {
   .member-home-hero .home-sign { animation:none!important; transition:none!important; }
 }
-
-.home-room::after { content:''; position:absolute; inset:0; pointer-events:none; opacity:.3;
-  background:radial-gradient(ellipse at 67% 78%,#baff4935,transparent 26%),radial-gradient(ellipse at 88% 41%,#b065ff3b,transparent 37%);
-  mix-blend-mode:screen; }
-.member-home-hero[data-moving=true] .home-room::after { animation:room-light 6.7s ease-in-out infinite alternate; }
-@keyframes room-light { from {opacity:.26;transform:translateX(-1%);} to {opacity:.86;transform:translateX(1%);} }

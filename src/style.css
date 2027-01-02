@@ -38,7 +38,7 @@
 
 
 /* CRASHOUT OAuth authorization screen */
-.oauth-consent-page{min-height:100vh;display:grid;place-items:center;padding:24px;background:#101010;color:#f2f0e9}
+.oauth-consent-page{min-height:100vh;display:grid;place-items:center;padding:24px;color:#f2f0e9}
 .oauth-consent-card{width:min(100%,560px);padding:clamp(24px,5vw,44px);border:1px solid #34342f;background:#171715;box-shadow:0 24px 80px #0008}
 .oauth-consent-brand{display:flex;align-items:center;gap:10px;margin-bottom:38px;font-weight:900;letter-spacing:.12em;font-size:13px}
 .oauth-consent-icon{display:grid;place-items:center;width:48px;height:48px;margin:22px 0 14px;border:1px solid #4c5831;color:#d8ff3e}

@@ -1,8 +1,6 @@
 import type { CSSProperties } from 'react';
 import type { DestinationCard } from './useListedGames';
 
-export const headquartersArt = '/art/network/headquarters.webp';
-
 export function gamePalette(game: DestinationCard) {
   return { '--game-accent': game.accent ?? '#c9ed77' } as CSSProperties;
 }

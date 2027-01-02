@@ -261,6 +261,11 @@ for (const width of [390, 1440]) {
     await page.getByRole('button', { name: /enter the ø/i }).click();
     await expect(page).toHaveURL(/\/home$/);
     await check(member, 'network');
+    const hero = page.locator('.member-home-hero');
+    await expect(hero).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    expect(await hero.evaluate(node => [node, ...node.querySelectorAll('*')].some(element =>
+      getComputedStyle(element).backgroundImage.includes('headquarters.webp')))).toBe(false);
+    await expect(hero.getByRole('button', { name: 'Edit status' })).toBeVisible();
     await (await openNavigation(page)).getByRole('link', { name: 'AFTERHØURS' }).click();
     await expect(page).toHaveURL(/\/afterhours$/);
     await check(member, 'network');
